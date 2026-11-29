@@ -58,7 +58,14 @@ Follow the applicable coding standards:
 
 ## 5. Verify and complete
 
-- Run relevant tests, lint, type-check, and build commands for the affected projects.
+- Verify in stages to get fast feedback and avoid competing heavy processes:
+  1. Run focused tests for the changed behavior and its closest dependencies. Fix failures before expanding validation.
+  2. Run lint and type checks for each affected project.
+  3. Run production builds for affected projects after focused checks pass.
+  4. Run full test suites when the change has broad impact, focused coverage cannot establish regression safety, or CI/repository policy requires them.
+- Avoid running multiple CPU- or memory-heavy checks concurrently; run them sequentially when they compete for the same resources.
+- If a command fails because the environment blocks a required process or native dependency, identify that cause and rerun with the required execution access once. Do not repeat the same blocked command unchanged.
+- Record the exact commands and results in `task.md`, including any broader checks that were attempted but did not complete.
 - Verify each acceptance criterion against its BDD scenarios and test evidence.
 - Check for regressions and unintended behavior changes.
 - Keep the implementation, specification, design, plan, and task evidence synchronized.
