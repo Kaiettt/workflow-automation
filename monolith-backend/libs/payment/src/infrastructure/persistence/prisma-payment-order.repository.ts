@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PaymentOrderStatus } from '@prisma/client';
 import { PrismaService } from '@app/database';
 import { PaymentOrderModel } from '../../domain/entities';
-import { PaymentOrderRepository } from '../../domain/repositories';
+import {
+  PaymentOrderRepository,
+  PendingOrderTransitionResult,
+} from '../../domain/repositories';
 
 @Injectable()
 export class PrismaPaymentOrderRepository implements PaymentOrderRepository {
@@ -74,7 +77,7 @@ export class PrismaPaymentOrderRepository implements PaymentOrderRepository {
       responseCode?: string | null;
       payDate?: Date | null;
     },
-  ): Promise<boolean> {
+  ): Promise<PendingOrderTransitionResult> {
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.paymentOrder.updateMany({
         where: { orderCode, status: PaymentOrderStatus.PENDING },
@@ -93,11 +96,13 @@ export class PrismaPaymentOrderRepository implements PaymentOrderRepository {
         },
       });
 
-      if (result.count === 1 && status === PaymentOrderStatus.COMPLETED) {
+      if (result.count !== 1) return { transitioned: false };
+
+      if (status === PaymentOrderStatus.COMPLETED) {
         const order = await tx.paymentOrder.findUniqueOrThrow({
           where: { orderCode },
         });
-        await tx.billingOutboxEvent.create({
+        const event = await tx.billingOutboxEvent.create({
           data: {
             idempotencyKey: `payment-completed:${orderCode}`,
             eventType: 'PaymentCompletedEvent',
@@ -108,8 +113,9 @@ export class PrismaPaymentOrderRepository implements PaymentOrderRepository {
             },
           },
         });
+        return { transitioned: true, outboxEventId: event.id };
       }
-      return result.count === 1;
+      return { transitioned: true };
     });
   }
 
@@ -125,6 +131,13 @@ export class PrismaPaymentOrderRepository implements PaymentOrderRepository {
       where: { processedAt: null },
       orderBy: { createdAt: 'asc' },
       take: limit,
+      select: { id: true, eventType: true, payload: true },
+    });
+  }
+
+  async findUnprocessedOutboxEventById(id: string) {
+    return this.prisma.billingOutboxEvent.findFirst({
+      where: { id, processedAt: null },
       select: { id: true, eventType: true, payload: true },
     });
   }

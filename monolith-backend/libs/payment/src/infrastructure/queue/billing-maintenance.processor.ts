@@ -21,6 +21,15 @@ function isPaymentCompletedPayload(
   );
 }
 
+function isEventJobData(value: unknown): value is { eventId: string } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'eventId' in value &&
+    typeof value.eventId === 'string'
+  );
+}
+
 @Processor(BILLING_MAINTENANCE_QUEUE)
 export class BillingMaintenanceProcessor
   extends WorkerHost
@@ -43,9 +52,14 @@ export class BillingMaintenanceProcessor
     );
   }
 
-  async process(_job: Job): Promise<void> {
-    void _job;
-    const events = await this.paymentOrders.findUnprocessedOutboxEvents(100);
+  async process(job: Job): Promise<void> {
+    const data: unknown = job.data;
+    const eventId = isEventJobData(data) ? data.eventId : null;
+    const events = eventId
+      ? [
+          await this.paymentOrders.findUnprocessedOutboxEventById(eventId),
+        ].filter((event) => event !== null)
+      : await this.paymentOrders.findUnprocessedOutboxEvents(100);
     for (const event of events) {
       if (event.eventType !== 'PaymentCompletedEvent') {
         throw new Error(`Unsupported billing outbox event: ${event.eventType}`);
@@ -60,6 +74,8 @@ export class BillingMaintenanceProcessor
       await this.paymentOrders.markOutboxEventProcessed(event.id, new Date());
     }
 
-    await this.subscriptionLifecycle.runScheduledLifecycle();
+    if (!eventId) {
+      await this.subscriptionLifecycle.runScheduledLifecycle();
+    }
   }
 }

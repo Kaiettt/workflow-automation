@@ -26,6 +26,7 @@ describe('GetPaymentHistoryHandler', () => {
       updatePendingOrder: jest.fn(),
       findByUserId: jest.fn().mockResolvedValue([order]),
       findUnprocessedOutboxEvents: jest.fn(),
+      findUnprocessedOutboxEventById: jest.fn(),
       markOutboxEventProcessed: jest.fn(),
     };
     const handler = new GetPaymentHistoryHandler(repository);

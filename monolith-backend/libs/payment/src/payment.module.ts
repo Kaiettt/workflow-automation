@@ -20,6 +20,8 @@ import {
   BILLING_MAINTENANCE_QUEUE,
   BillingMaintenanceProcessor,
 } from './infrastructure/queue/billing-maintenance.processor';
+import { PAYMENT_EVENT_DISPATCHER } from './application/ports/payment-event-dispatcher';
+import { BullMqPaymentEventDispatcher } from './infrastructure/queue/bullmq-payment-event-dispatcher';
 
 const CommandHandlers = [
   CreateCheckoutHandler,
@@ -51,6 +53,10 @@ const QueryHandlers = [
     ...CommandHandlers,
     ...QueryHandlers,
     BillingMaintenanceProcessor,
+    {
+      provide: PAYMENT_EVENT_DISPATCHER,
+      useClass: BullMqPaymentEventDispatcher,
+    },
   ],
   exports: [PAYMENT_ORDER_REPOSITORY, VNPayService],
 })

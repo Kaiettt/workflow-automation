@@ -9,6 +9,11 @@ export interface PaymentOutboxEventModel {
   payload: unknown;
 }
 
+export interface PendingOrderTransitionResult {
+  transitioned: boolean;
+  outboxEventId?: string;
+}
+
 export interface PaymentOrderRepository {
   create(
     data: Omit<PaymentOrderModel, 'id' | 'createdAt' | 'updatedAt'>,
@@ -34,10 +39,13 @@ export interface PaymentOrderRepository {
       responseCode?: string | null;
       payDate?: Date | null;
     },
-  ): Promise<boolean>;
+  ): Promise<PendingOrderTransitionResult>;
   findByUserId(userId: string): Promise<PaymentOrderModel[]>;
   findUnprocessedOutboxEvents(
     limit: number,
   ): Promise<PaymentOutboxEventModel[]>;
+  findUnprocessedOutboxEventById(
+    id: string,
+  ): Promise<PaymentOutboxEventModel | null>;
   markOutboxEventProcessed(id: string, processedAt: Date): Promise<void>;
 }

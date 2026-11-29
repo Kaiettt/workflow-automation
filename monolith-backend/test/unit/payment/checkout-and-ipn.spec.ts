@@ -25,6 +25,7 @@ import {
 } from '@app/payment/domain/repositories';
 import { PrismaPaymentOrderRepository } from '@app/payment/infrastructure/persistence/prisma-payment-order.repository';
 import { VNPayService } from '@app/payment/infrastructure/payment/vnpay/vnpay.service';
+import { PAYMENT_EVENT_DISPATCHER } from '@app/payment/application/ports/payment-event-dispatcher';
 
 function loggedEvent(
   spy: jest.SpyInstance,
@@ -44,6 +45,7 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
   let planRepo: jest.Mocked<SubscriptionPlanRepository>;
   let vnpayService: jest.Mocked<VNPayService>;
   let eventBus: jest.Mocked<EventBus>;
+  let paymentEventDispatcher: { enqueuePaymentCompletedEvent: jest.Mock };
   let logSpy: jest.SpyInstance;
   let warnSpy: jest.SpyInstance;
   let errorSpy: jest.SpyInstance;
@@ -84,6 +86,9 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
       processCallback: jest.fn(),
     } as any;
     eventBus = { publish: jest.fn() } as any;
+    paymentEventDispatcher = {
+      enqueuePaymentCompletedEvent: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -93,6 +98,7 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
         { provide: SUBSCRIPTION_PLAN_REPOSITORY, useValue: planRepo },
         { provide: VNPayService, useValue: vnpayService },
         { provide: EventBus, useValue: eventBus },
+        { provide: PAYMENT_EVENT_DISPATCHER, useValue: paymentEventDispatcher },
       ],
     }).compile();
 
@@ -313,7 +319,10 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
         status: PaymentOrderStatus.PENDING,
         provider: PaymentProvider.VNPAY,
       });
-      paymentOrderRepo.updatePendingOrder.mockResolvedValue(true);
+      paymentOrderRepo.updatePendingOrder.mockResolvedValue({
+        transitioned: true,
+        outboxEventId: 'outbox-123',
+      } as any);
 
       const result = await ipnHandler.execute(
         new HandleVNPayIpnCommand({
@@ -353,6 +362,41 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
         }),
       );
       expect(eventBus.publish).not.toHaveBeenCalled();
+      expect(
+        paymentEventDispatcher.enqueuePaymentCompletedEvent,
+      ).toHaveBeenCalledWith('outbox-123');
+    });
+
+    it('keeps the successful callback response if immediate enqueue fails', async () => {
+      vnpayService.verifyCallback.mockReturnValue(true);
+      paymentOrderRepo.findByOrderCode.mockResolvedValue({
+        id: 'order-123',
+        orderCode: 'FP12345678',
+        userId: 'user-123',
+        planId: mockPlan.id,
+        amountVnd: 299000,
+        status: PaymentOrderStatus.PENDING,
+        provider: PaymentProvider.VNPAY,
+      });
+      paymentOrderRepo.updatePendingOrder.mockResolvedValue({
+        transitioned: true,
+        outboxEventId: 'outbox-123',
+      } as any);
+      paymentEventDispatcher.enqueuePaymentCompletedEvent.mockRejectedValue(
+        new Error('queue unavailable'),
+      );
+
+      await expect(
+        ipnHandler.execute(
+          new HandleVNPayIpnCommand({
+            vnp_SecureHash: 'valid_hash',
+            vnp_TxnRef: 'FP12345678',
+            vnp_Amount: '29900000',
+            vnp_ResponseCode: '00',
+            vnp_TransactionStatus: '00',
+          }),
+        ),
+      ).resolves.toEqual({ RspCode: '00', Message: 'Confirm Success' });
     });
 
     it('should mark a non-success payment as FAILED without publishing a completion event', async () => {
@@ -366,7 +410,9 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
         status: PaymentOrderStatus.PENDING,
         provider: PaymentProvider.VNPAY,
       });
-      paymentOrderRepo.updatePendingOrder.mockResolvedValue(true);
+      paymentOrderRepo.updatePendingOrder.mockResolvedValue({
+        transitioned: true,
+      } as any);
 
       const result = await ipnHandler.execute(
         new HandleVNPayIpnCommand({
@@ -397,7 +443,9 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
         status: PaymentOrderStatus.PENDING,
         provider: PaymentProvider.VNPAY,
       });
-      paymentOrderRepo.updatePendingOrder.mockResolvedValue(false);
+      paymentOrderRepo.updatePendingOrder.mockResolvedValue({
+        transitioned: false,
+      } as any);
 
       const result = await ipnHandler.execute(
         new HandleVNPayIpnCommand({
@@ -427,7 +475,10 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
         status: PaymentOrderStatus.PENDING,
         provider: PaymentProvider.VNPAY,
       });
-      paymentOrderRepo.updatePendingOrder.mockResolvedValue(true);
+      paymentOrderRepo.updatePendingOrder.mockResolvedValue({
+        transitioned: true,
+        outboxEventId: 'outbox-return',
+      } as any);
       const commandBus = {
         execute: jest.fn((command: HandleVNPayIpnCommand) =>
           ipnHandler.execute(command),
@@ -465,6 +516,9 @@ describe('Checkout and IPN Handlers (Ticket 3 - Tasks 3.3 & 3.4)', () => {
           responseCode: '00',
         }),
       );
+      expect(
+        paymentEventDispatcher.enqueuePaymentCompletedEvent,
+      ).toHaveBeenCalledWith('outbox-return');
       expect(loggedEvent(logSpy, 'payment.return.transitioned')).toEqual(
         expect.objectContaining({
           transactionReference: 'FP12345678',
@@ -542,6 +596,7 @@ describe('PrismaPaymentOrderRepository conditional transition', () => {
       orderCode: 'FP12345678',
     });
     const create = jest.fn();
+    create.mockResolvedValue({ id: 'outbox-123' });
     const tx = {
       paymentOrder: { updateMany, findUniqueOrThrow },
       billingOutboxEvent: { create },
@@ -558,7 +613,7 @@ describe('PrismaPaymentOrderRepository conditional transition', () => {
           responseCode: '00',
         },
       ),
-    ).resolves.toBe(true);
+    ).resolves.toEqual({ transitioned: true, outboxEventId: 'outbox-123' });
 
     expect(updateMany).toHaveBeenCalledWith({
       where: {
@@ -595,6 +650,6 @@ describe('PrismaPaymentOrderRepository conditional transition', () => {
 
     await expect(
       repository.updatePendingOrder('FP12345678', PaymentOrderStatus.FAILED),
-    ).resolves.toBe(false);
+    ).resolves.toEqual({ transitioned: false });
   });
 });

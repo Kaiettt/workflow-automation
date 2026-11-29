@@ -4,6 +4,8 @@ import { PaymentOrderStatus } from '@prisma/client';
 import { PAYMENT_ORDER_REPOSITORY } from '../../domain/repositories';
 import type { PaymentOrderRepository } from '../../domain/repositories';
 import { VNPayService } from '../../infrastructure/payment/vnpay/vnpay.service';
+import { PAYMENT_EVENT_DISPATCHER } from '../ports/payment-event-dispatcher';
+import type { PaymentEventDispatcher } from '../ports/payment-event-dispatcher';
 
 export class HandleVNPayIpnCommand {
   constructor(
@@ -29,6 +31,8 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
     @Inject(PAYMENT_ORDER_REPOSITORY)
     private readonly paymentOrderRepo: PaymentOrderRepository,
     private readonly vnpayService: VNPayService,
+    @Inject(PAYMENT_EVENT_DISPATCHER)
+    private readonly paymentEventDispatcher: PaymentEventDispatcher,
   ) {}
 
   async execute(command: HandleVNPayIpnCommand): Promise<VNPayIpnResponse> {
@@ -103,7 +107,7 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
       payDate = new Date(Date.UTC(y, m, d, h - 7, min, s));
     }
 
-    const transitioned = await this.paymentOrderRepo.updatePendingOrder(
+    const transition = await this.paymentOrderRepo.updatePendingOrder(
       orderCode,
       isSuccess ? PaymentOrderStatus.COMPLETED : PaymentOrderStatus.FAILED,
       {
@@ -114,13 +118,30 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
       },
     );
 
-    if (!transitioned) {
+    if (!transition.transitioned) {
       this.log(`payment.${command.source}.duplicate`, {
         transactionReference: orderCode,
         status: 'already_transitioned',
         responseCode: '02',
       });
       return { RspCode: '02', Message: 'Order already confirmed' };
+    }
+
+    if (isSuccess && transition.outboxEventId) {
+      try {
+        await this.paymentEventDispatcher.enqueuePaymentCompletedEvent(
+          transition.outboxEventId,
+        );
+      } catch (error) {
+        this.logger.warn(
+          JSON.stringify({
+            event: `payment.${command.source}.dispatch_deferred`,
+            transactionReference: orderCode,
+            outboxEventId: transition.outboxEventId,
+            errorType: error instanceof Error ? error.name : 'UnknownError',
+          }),
+        );
+      }
     }
 
     this.log(`payment.${command.source}.transitioned`, {
