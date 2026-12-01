@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/unbound-method */
 import { BadRequestException, ExecutionContext } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { AdminController } from '@app/admin/presentation/admin.controller';
@@ -108,7 +107,12 @@ describe('Admin Connectors API (Slice 5 & 6)', () => {
           reason: 'Bảo trì connector',
           expectedRevision: 1,
         },
-        { id: 'admin-99', email: 'admin@flow.test', role: 'ADMIN' },
+        {
+          id: 'admin-99',
+          email: 'admin@flow.test',
+          name: 'Admin',
+          role: 'ADMIN',
+        },
       );
 
       expect(res.success).toBe(true);

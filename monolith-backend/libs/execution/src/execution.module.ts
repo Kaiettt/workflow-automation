@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { NodeLibraryModule, NodeTypePolicyPort } from '@app/node-library';
 import { CqrsModule } from '@nestjs/cqrs';
 import { PrismaModule } from '@app/database';
 import { AuthModule } from '@app/auth';
@@ -27,6 +28,7 @@ import { GeminiLlmAdapter } from './infrastructure/llm/gemini-llm.adapter';
 import { ManualTriggerExecutor } from './application/executors/manual-trigger-executor';
 import { packageExecutors } from './application/executors/package-action-executor';
 import { AppsModule, PackageRegistry } from '@app/apps';
+import { SubscriptionModule } from '@app/subscription';
 import { GoogleSheetReadRowsExecutor } from './application/executors/google-sheet-read-rows-executor';
 import { FilterExecutor } from './application/executors/filter-executor';
 import { IfExecutor } from './application/executors/if-executor';
@@ -55,8 +57,10 @@ import { NodeRunner } from './application/services/node-runner';
   imports: [
     CqrsModule,
     PrismaModule,
+    SubscriptionModule,
     AuthModule,
     AppsModule,
+    NodeLibraryModule,
     ...executionQueueImports,
   ],
   controllers: [ExecutionController],
@@ -168,6 +172,7 @@ import { NodeRunner } from './application/services/node-runner';
         onceStrategy: OnceExecutionStrategy,
         perItemStrategy: PerItemExecutionStrategy,
         executorsMap: ReadonlyMap<string, INodeExecutor>,
+        policy: NodeTypePolicyPort,
       ) =>
         new NodeRunner(
           configResolver,
@@ -175,6 +180,7 @@ import { NodeRunner } from './application/services/node-runner';
           onceStrategy,
           perItemStrategy,
           executorsMap,
+          policy,
         ),
       inject: [
         NodeConfigResolver,
@@ -182,6 +188,7 @@ import { NodeRunner } from './application/services/node-runner';
         OnceExecutionStrategy,
         PerItemExecutionStrategy,
         'NODE_EXECUTORS_MAP',
+        NodeTypePolicyPort,
       ],
     },
     {
