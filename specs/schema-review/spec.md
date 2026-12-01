@@ -23,3 +23,5 @@ model SubscriptionUsage {
 }
 
 2. 
+
+rename priceVNd to price
