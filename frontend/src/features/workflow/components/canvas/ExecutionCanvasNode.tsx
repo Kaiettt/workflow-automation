@@ -13,13 +13,14 @@ import {
   Check,
   X,
 } from 'lucide-react';
+import type { ExecutionNodeViewStatus } from '../../utils/execution-view.util';
 
 export interface ExecutionCanvasNodeData extends Record<string, unknown> {
   label: string;
   category: string;
   iconType: 'webhook' | 'filter' | 'database' | 'mail' | 'action' | 'ai';
   detail: string;
-  status: 'idle' | 'running' | 'success' | 'failed' | 'skipped';
+  status: ExecutionNodeViewStatus;
   hasTarget: boolean;
   hasSource: boolean;
   outputSummary?: string;
@@ -56,6 +57,8 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
         return 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-emerald-500/10';
       case 'failed':
         return 'border-rose-500 ring-2 ring-rose-500/20 shadow-rose-500/10';
+      case 'timeout':
+        return 'border-amber-500 ring-2 ring-amber-500/20 shadow-amber-500/10';
       case 'skipped':
         return 'border-dashed border-border opacity-60';
       case 'idle':
@@ -108,6 +111,12 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
           {data.status === 'skipped' && (
             <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">Skipped</span>
           )}
+          {data.status === 'timeout' && (
+            <span className="ml-1 shrink-0 text-[10px] text-amber-700 dark:text-amber-400">Timeout</span>
+          )}
+          {data.status === 'unknown' && (
+            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">Unknown</span>
+          )}
         </div>
 
         {/* Live Mini Output Pill */}
@@ -119,7 +128,7 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
         )}
 
         {/* Live Mini Error Pill */}
-        {data.errorMessage && data.status === 'failed' && (
+        {data.errorMessage && (data.status === 'failed' || data.status === 'timeout') && (
           <div className="text-[10px] font-mono text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 flex items-center gap-1">
             <X className="size-2.5 shrink-0" />
             <span className="truncate">{data.errorMessage}</span>

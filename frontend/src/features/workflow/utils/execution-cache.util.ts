@@ -1,6 +1,7 @@
 import type { ExecutionStreamEvent } from '../services/execution.service';
 import type {
   ExecutionResult,
+  NodeExecutionStatus,
   NodeLogRecord,
 } from '../types/execution.types';
 import { isTerminalExecutionState } from './execution-status.util';
@@ -20,6 +21,13 @@ const NODE_STATUS_RANK: Record<string, number> = {
   SKIPPED: 2,
   TIMEOUT: 2,
 };
+
+const NODE_EVENT_STATUS = new Map<string, NodeExecutionStatus>([
+  ['node.started', 'RUNNING'],
+  ['node.completed', 'SUCCESS'],
+  ['node.failed', 'FAILED'],
+  ['node.skipped', 'SKIPPED'],
+]);
 
 export function mergeExecutionSnapshot(
   current: ExecutionResult | undefined,
@@ -57,13 +65,16 @@ export function applyExecutionStreamEvent(
   current: ExecutionResult | undefined,
   event: ExecutionStreamEvent,
 ): ExecutionResult | undefined {
+  if (current && current.id !== event.executionId) return current;
+
   if (event.event === 'execution.snapshot') {
     const snapshot = event.payload;
     if (
       !snapshot ||
       typeof snapshot !== 'object' ||
       !('status' in snapshot) ||
-      !('id' in snapshot)
+      !('id' in snapshot) ||
+      snapshot.id !== event.executionId
     ) {
       return current;
     }
@@ -102,42 +113,48 @@ export function applyExecutionStreamEvent(
     });
   }
 
-  if (
-    event.event === 'node.started' ||
-    event.event === 'node.completed' ||
-    event.event === 'node.failed' ||
-    event.event === 'node.skipped'
-  ) {
-    if (typeof event.nodeId !== 'string') return current;
-    const eventLog: NodeLogRecord = {
-      nodeId: event.nodeId,
-      nodeKey: typeof event.nodeKey === 'string' ? event.nodeKey : 'unknown',
-      status:
-        typeof event.status === 'string'
-          ? event.status
-          : event.event === 'node.started'
-            ? 'RUNNING'
-            : 'SUCCESS',
-      input: null,
-      output: null,
-      errorMessage:
-        typeof event.errorMessage === 'string' ? event.errorMessage : null,
-      startedAt:
-        typeof event.startedAt === 'string'
-          ? event.startedAt
-          : new Date().toISOString(),
-      finishedAt:
-        typeof event.finishedAt === 'string' ? event.finishedAt : null,
-      durationMs:
-        typeof event.durationMs === 'number' ? event.durationMs : null,
-    };
-    return {
-      ...current,
-      nodeLogs: mergeNodeLogs(current.nodeLogs ?? [], [eventLog]),
-    };
-  }
+  const mappedStatus = NODE_EVENT_STATUS.get(event.event);
+  const nodeId = event.nodeId;
+  if (!mappedStatus || typeof nodeId !== 'string') return current;
 
-  return current;
+  const status = mappedStatus === 'FAILED' && event.status === 'TIMEOUT'
+    ? 'TIMEOUT'
+    : mappedStatus;
+  const previousLog = current.nodeLogs?.find((log) => log.nodeId === nodeId);
+  const eventLog: NodeLogRecord = {
+    nodeId,
+    nodeKey: typeof event.nodeKey === 'string' ? event.nodeKey : (previousLog?.nodeKey ?? 'unknown'),
+    status,
+    input: null,
+    output: null,
+    errorMessage:
+      typeof event.errorMessage === 'string' ? event.errorMessage : null,
+    startedAt: typeof event.startedAt === 'string'
+      ? event.startedAt
+      : status === 'RUNNING' ? event.ts : (previousLog?.startedAt ?? event.ts),
+    finishedAt: status === 'RUNNING'
+      ? null
+      : typeof event.finishedAt === 'string' ? event.finishedAt : event.ts,
+    durationMs: typeof event.durationMs === 'number' ? event.durationMs : null,
+  };
+  return {
+    ...current,
+    nodeLogs: mergeNodeLogs(current.nodeLogs ?? [], [eventLog]),
+  };
+}
+
+function isOlderNodeLog(current: NodeLogRecord, incoming: NodeLogRecord): boolean {
+  const currentRank = Object.hasOwn(NODE_STATUS_RANK, current.status)
+    ? NODE_STATUS_RANK[current.status] : 0;
+  const incomingRank = Object.hasOwn(NODE_STATUS_RANK, incoming.status)
+    ? NODE_STATUS_RANK[incoming.status] : 0;
+  const currentTime = Date.parse(current.finishedAt ?? current.startedAt);
+  const incomingTime = Date.parse(incoming.finishedAt ?? incoming.startedAt);
+
+  return incomingRank < currentRank ||
+    incomingTime < currentTime ||
+    (incomingRank === currentRank && incoming.status !== current.status &&
+      Number.isFinite(currentTime) && !(incomingTime > currentTime));
 }
 
 function mergeNodeLogs(
@@ -147,19 +164,16 @@ function mergeNodeLogs(
   const merged = new Map(currentLogs.map((log) => [log.nodeId, log]));
   for (const incoming of incomingLogs) {
     const current = merged.get(incoming.nodeId);
-    if (
-      current &&
-      (NODE_STATUS_RANK[current.status] ?? 0) >
-        (NODE_STATUS_RANK[incoming.status] ?? 0)
-    ) {
-      continue;
-    }
+    if (current && isOlderNodeLog(current, incoming)) continue;
     merged.set(incoming.nodeId, {
       ...current,
       ...incoming,
       input: incoming.input ?? current?.input ?? null,
       output: incoming.output ?? current?.output ?? null,
       errorMessage: incoming.errorMessage ?? current?.errorMessage ?? null,
+      durationMs: incoming.durationMs ?? (current?.status === incoming.status
+        ? current.durationMs
+        : incoming.durationMs),
     });
   }
   return [...merged.values()];
