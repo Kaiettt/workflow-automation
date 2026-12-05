@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createDeferred } from '../test-utils/deferred';
 import { executionService } from './execution.service';
 
 describe('executionService.subscribeExecution', () => {
@@ -136,7 +137,7 @@ describe('executionService.subscribeExecution', () => {
 
   it('discards a reconnect snapshot that resolves after unsubscribe', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(''));
-    const pending = Promise.withResolvers<Awaited<ReturnType<typeof executionService.getExecution>>>();
+    const pending = createDeferred<Awaited<ReturnType<typeof executionService.getExecution>>>();
     const getExecution = vi.spyOn(executionService, 'getExecution').mockReturnValue(pending.promise);
     const onEvent = vi.fn();
     const stop = executionService.subscribeExecution('execution-1', onEvent);
