@@ -7,6 +7,7 @@ import { executionApi } from '../api/execution.api';
 import { workflowApi } from '../api/workflow.api';
 import { workflowVersionApi } from '../api/workflow-version.api';
 import type { ExecutionCanvasNodeData } from '../components/canvas/ExecutionCanvasNode';
+import { createDeferred } from '../test-utils/deferred';
 import type { ExecutionResult } from '../types/execution.types';
 import { VersionDetailPage } from './VersionDetailPage';
 
@@ -52,7 +53,7 @@ it('clears the prior node and edge state while loading a selected execution', as
     status: 'FAILED',
     nodeLogs: first.nodeLogs?.map((log) => ({ ...log, nodeId: 'b', status: 'FAILED' })),
   };
-  const pending = Promise.withResolvers<ExecutionResult>();
+  const pending = createDeferred<ExecutionResult>();
   vi.spyOn(executionApi, 'getExecution').mockImplementation((id) =>
     id === 'first' ? Promise.resolve(first) : pending.promise,
   );
