@@ -7,6 +7,7 @@ import { ExecutionStreamService } from '@app/execution/application/services/exec
 import { ExecutionEventPublisher } from '@app/execution/application/ports/execution-event-publisher.port';
 import { ExecutionEvent } from '@app/execution/application/ports/execution-event-publisher.port';
 import { UserRole } from '@app/auth/domain/enums/user-role.enum';
+import { InMemoryExecutionEventPublisher } from '@app/execution/infrastructure/events/in-memory-execution-event.publisher';
 
 describe('ExecutionController SSE lifecycle', () => {
   const user = {
@@ -144,6 +145,54 @@ describe('ExecutionController SSE lifecycle', () => {
     expect((emitted[1] as { type: string }).type).toBe('execution.completed');
     expect(completed).toBe(true);
     expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('delivers later node events until the execution finishes', async () => {
+    const queryBus = {
+      execute: jest.fn().mockResolvedValue({ status: 'RUNNING' }),
+    } as unknown as QueryBus;
+    const publisher = new InMemoryExecutionEventPublisher();
+    const streamService = new ExecutionStreamService(queryBus, publisher, {
+      isActive: () => Promise.resolve(true),
+      isCurrent: () => Promise.resolve(true),
+    });
+    const controller = new ExecutionController(
+      {} as never,
+      queryBus,
+      streamService,
+    );
+    const names: string[] = [];
+    let completed = false;
+    const subscription = controller.stream('execution-1', user).subscribe({
+      next: (message) => names.push(message.type ?? ''),
+      complete: () => {
+        completed = true;
+      },
+    });
+    const events: Pick<ExecutionEvent, 'event' | 'status' | 'nodeId'>[] = [
+      { event: 'node.completed', nodeId: 'first', status: 'SUCCESS' },
+      { event: 'node.failed', nodeId: 'second', status: 'FAILED' },
+      { event: 'execution.failed', status: 'FAILED' },
+    ];
+    try {
+      await new Promise((resolve) => setImmediate(resolve));
+      for (const event of events) {
+        await publisher.publish({
+          ...event,
+          executionId: 'execution-1',
+          ts: '2026-11-08T00:00:00.000Z',
+        });
+      }
+      expect(names).toEqual([
+        'execution.snapshot',
+        'node.completed',
+        'node.failed',
+        'execution.failed',
+      ]);
+      expect(completed).toBe(true);
+    } finally {
+      subscription.unsubscribe();
+    }
   });
 
   it('does not open a stream when the execution is not accessible', async () => {
