@@ -3,9 +3,11 @@ import { Test } from '@nestjs/testing';
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Server } from 'node:http';
 import request from 'supertest';
+import { SessionAccessPort } from '@app/auth/application/session-access.port';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { ExecutionController } from '@app/execution/presentation/http/execution.controller';
 import { ExecutionEventPublisher } from '@app/execution/application/ports/execution-event-publisher.port';
+import { ExecutionStreamService } from '@app/execution/application/services/execution-stream.service';
 
 describe('Execution async API', () => {
   let app: INestApplication;
@@ -37,6 +39,14 @@ describe('Execution async API', () => {
       providers: [
         { provide: CommandBus, useValue: commandBus },
         { provide: QueryBus, useValue: queryBus },
+        ExecutionStreamService,
+        {
+          provide: SessionAccessPort,
+          useValue: {
+            isActive: () => Promise.resolve(true),
+            isCurrent: () => Promise.resolve(true),
+          } satisfies SessionAccessPort,
+        },
         {
           provide: ExecutionEventPublisher,
           useValue: {
@@ -63,7 +73,7 @@ describe('Execution async API', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('accepts a manual execution with 202 and returns its queued resource', async () => {

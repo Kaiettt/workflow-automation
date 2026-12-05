@@ -163,6 +163,19 @@ Some statuses may be grouped into `FAILED`, while others may be displayed incons
 
 ---
 
+### 2.1. Regression scenarios
+
+| Scenario | Bugs | Given | When | Then |
+|---|---|---|---|---|
+| BDD-FM-01 | BUG-03 | A live stream for a running execution | Node completion and failure events arrive before the execution finishes | The client receives later node events. The stream closes on an execution-level terminal event or snapshot. |
+| BDD-FM-02 | BUG-03 | A running execution with node logs | A supported node event omits `status`, an unknown event arrives, or a stale event or snapshot arrives | Supported events follow the mapping above, unknown events leave the state alone, and older data cannot regress the node or erase newer timing. |
+| BDD-FM-03 | BUG-04 | The canvas shows a prior execution | The user selects a different execution whose snapshot is pending, then receives its snapshot | The node badges and edge styling reset immediately. Only the selected snapshot and its events can populate the canvas and table. Reloading the same snapshot produces the same state. |
+| BDD-FM-04 | BUG-04 | A previous stream has a pending refresh | Its snapshot resolves after the user changes executions | The previous snapshot is discarded and cannot be written into the selected execution cache. |
+| BDD-FM-05 | BUG-01, BUG-05 | A node log has a supported or unfamiliar status | The canvas and log table render it | Both represent the same status. `TIMEOUT` has its own label and unrecognized values render as `UNKNOWN`. Existing node statuses continue to render. |
+| BDD-FM-06 | BUG-02 | Node logs have positive, zero, or missing durations | The Duration column renders them | It presents the elapsed time from `durationMs`, including `0 ms` and a dash for unavailable durations. |
+
+The monitor uses the execution IDs and node timestamps in the existing API payloads. It displays `TIMEOUT` when a snapshot reports it or a `node.failed` event explicitly carries it.
+
 ## 3. Architecture & Reliability – Proposed Improvements
 
 These improvements address architectural limitations and missing capabilities that may affect execution monitoring reliability, scalability, and usability.
