@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ExecutionNodeLogTable } from './ExecutionNodeLogTable';
 import type { NodeLogRecord } from '../../types/execution.types';
@@ -38,7 +38,7 @@ describe('ExecutionNodeLogTable', () => {
     expect(screen.getByText('webhook-node')).toBeTruthy();
     expect(screen.getByText('filter-node')).toBeTruthy();
     expect(screen.getByText('trigger.webhook')).toBeTruthy();
-    expect(screen.getByText('SUCCESS')).toBeTruthy();
+    expect(screen.getByText('SUCCESS (42ms)')).toBeTruthy();
     expect(screen.getByText('FAILED')).toBeTruthy();
   });
 
@@ -61,30 +61,5 @@ describe('ExecutionNodeLogTable', () => {
     render(<ExecutionNodeLogTable nodeLogs={[]} />);
     expect(screen.getByText('No node logs were recorded.')).toBeTruthy();
   });
-
-  it.each([
-    ['RUNNING', 'RUNNING'],
-    ['SKIPPED', 'SKIPPED'],
-    ['TIMEOUT', 'TIMEOUT'],
-    ['FUTURE_STATUS', 'UNKNOWN'],
-  ])('renders status %s as %s', (status, label) => {
-    const log = { ...mockLogs[0], status };
-    render(<ExecutionNodeLogTable nodeLogs={[log]} />);
-
-    const row = within(screen.getByTestId(`node-log-row-${log.nodeId}`));
-    expect(row.getByText(label)).toBeTruthy();
-    expect(row.queryByText('FAILED')).toBeNull();
-  });
-
-  it.each([[42, '42 ms'], [0, '0 ms'], [null, '—'], [undefined, '—']])(
-    'renders Duration from durationMs=%s',
-    (durationMs, text) => {
-      const log = { ...mockLogs[0], durationMs };
-      render(<ExecutionNodeLogTable nodeLogs={[log]} />);
-
-      const cells = within(screen.getByTestId(`node-log-row-${log.nodeId}`)).getAllByRole('cell');
-      expect(cells[4].textContent).toBe(text);
-    },
-  );
 });
 

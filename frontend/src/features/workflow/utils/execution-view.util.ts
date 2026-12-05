@@ -1,23 +1,11 @@
-import type { NodeExecutionStatus, NodeLogRecord } from '../types/execution.types';
+import type { NodeLogRecord } from '../types/execution.types';
 
-export type ExecutionNodeViewStatus = 'idle' | 'unknown' | Lowercase<NodeExecutionStatus>;
-
-const NODE_VIEW_STATUS: ReadonlyMap<string, Lowercase<NodeExecutionStatus>> = new Map([
-  ['RUNNING', 'running'],
-  ['SUCCESS', 'success'],
-  ['FAILED', 'failed'],
-  ['SKIPPED', 'skipped'],
-  ['TIMEOUT', 'timeout'],
-]);
-
-export function getExecutionNodeViewStatus(status: string): Exclude<ExecutionNodeViewStatus, 'idle'> {
-  return NODE_VIEW_STATUS.get(status) ?? 'unknown';
-}
-
-export function formatNodeExecutionDuration(durationMs?: number | null): string | undefined {
-  if (durationMs == null || !Number.isFinite(durationMs) || durationMs < 0) return undefined;
-  return `${durationMs.toLocaleString('en-US')} ms`;
-}
+export type ExecutionNodeViewStatus =
+  | 'idle'
+  | 'running'
+  | 'success'
+  | 'failed'
+  | 'skipped';
 
 export interface ExecutionNodeViewState {
   status: ExecutionNodeViewStatus;
@@ -38,14 +26,20 @@ export function mapExecutionNodeStates(
   for (const log of nodeLogs) {
     if (!states.has(log.nodeId)) continue;
 
-    const status = getExecutionNodeViewStatus(log.status);
+    const status: ExecutionNodeViewStatus =
+      log.status === 'RUNNING'
+        ? 'running'
+        : log.status === 'SUCCESS'
+          ? 'success'
+          : log.status === 'SKIPPED'
+            ? 'skipped'
+            : 'failed';
     const state: ExecutionNodeViewState = { status };
 
     if (status === 'success') {
-      const duration = formatNodeExecutionDuration(log.durationMs);
-      state.outputSummary = duration ? `Completed (${duration})` : 'Completed';
+      state.outputSummary = `Completed (${log.durationMs ?? 0}ms)`;
     }
-    if ((status === 'failed' || status === 'timeout') && log.errorMessage) {
+    if (status === 'failed' && log.errorMessage) {
       state.errorMessage = log.errorMessage;
     }
     if (log.durationMs != null) state.durationMs = log.durationMs;

@@ -15,27 +15,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronRight, CheckCircle2, Clock3, Loader2, XCircle } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronDown, ChevronRight, CheckCircle2, XCircle } from 'lucide-react';
 import type { NodeLogRecord } from '../../types/execution.types';
 import { countItems } from '../../utils/node-config';
-import {
-  formatNodeExecutionDuration,
-  getExecutionNodeViewStatus,
-} from '../../utils/execution-view.util';
 import { NodeLogDetailAccordion } from './NodeLogDetailAccordion';
-
-const STATUS_APPEARANCE: Record<
-  ReturnType<typeof getExecutionNodeViewStatus>,
-  { icon?: LucideIcon; color: string }
-> = {
-  running: { icon: Loader2, color: 'border-indigo-500/40 text-indigo-600 dark:text-indigo-400' },
-  success: { icon: CheckCircle2, color: 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400' },
-  failed: { icon: XCircle, color: '' },
-  skipped: { color: 'text-muted-foreground' },
-  timeout: { icon: Clock3, color: 'border-amber-500/40 text-amber-700 dark:text-amber-400' },
-  unknown: { color: 'text-muted-foreground' },
-};
 
 interface ExecutionNodeLogTableProps {
   nodeLogs?: NodeLogRecord[];
@@ -83,8 +66,8 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
             {nodeLogs.length > 0 ? (
               nodeLogs.map((log, index) => {
                 const isExpanded = !!expandedNodes[log.nodeId];
-                const status = getExecutionNodeViewStatus(log.status);
-                const { icon: StatusIcon, color } = STATUS_APPEARANCE[status];
+                const isNodeSuccess = log.status === 'SUCCESS';
+                const isNodeSkipped = log.status === 'SKIPPED';
 
                 return (
                   <React.Fragment key={log.id || log.nodeId}>
@@ -122,22 +105,36 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
                       </TableCell>
 
                       <TableCell>
-                        <Badge
-                          variant={status === 'failed' ? 'destructive' : 'outline'}
-                          className={`gap-1 text-[11px] ${color}`}
-                        >
-                          {StatusIcon && (
-                            <StatusIcon
-                              aria-hidden="true"
-                              className={status === 'running' ? 'size-3 animate-spin' : 'size-3'}
-                            />
-                          )}
-                          <span>{status.toUpperCase()}</span>
-                        </Badge>
+                        {isNodeSuccess ? (
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400 gap-1 text-[11px]"
+                          >
+                            <CheckCircle2 className="size-3" />
+                            <span>SUCCESS ({log.durationMs ?? 0}ms)</span>
+                          </Badge>
+                        ) : isNodeSkipped ? (
+                          <Badge
+                            variant="outline"
+                            className="gap-1 text-[11px] text-muted-foreground"
+                          >
+                            <span>SKIPPED</span>
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="destructive"
+                            className="gap-1 text-[11px]"
+                          >
+                            <XCircle className="size-3" />
+                            <span>FAILED</span>
+                          </Badge>
+                        )}
                       </TableCell>
 
                       <TableCell className="text-xs text-muted-foreground font-mono">
-                        {formatNodeExecutionDuration(log.durationMs) ?? '—'}
+                        {log.startedAt
+                          ? new Date(log.startedAt).toLocaleTimeString('en-US')
+                          : '—'}
                       </TableCell>
                     </TableRow>
 

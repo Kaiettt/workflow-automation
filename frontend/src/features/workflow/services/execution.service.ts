@@ -56,11 +56,9 @@ export const executionService = {
   ): (() => void) => {
     const url = executionApi.getEventStreamUrl(executionId);
     const token = useAuthStore.getState().token;
-    let active = true;
 
     const refreshSnapshot = async () => {
       const snapshot = await executionService.getExecution(executionId);
-      if (!active || snapshot.id !== executionId) return;
       onEvent({
         event: 'execution.snapshot',
         executionId,
@@ -69,16 +67,13 @@ export const executionService = {
       });
     };
 
-    const stop = sseConnectionManager.subscribe<ExecutionStreamEvent>({
+    return sseConnectionManager.subscribe<ExecutionStreamEvent>({
       url,
       token,
-      onEvent: (event) => {
-        if (active && event.executionId === executionId) onEvent(event);
-      },
+      onEvent,
       onConnectionChange,
       onReconnect: refreshSnapshot,
       isTerminal: (event) => {
-        if (event.executionId !== executionId) return false;
         const payload = event.payload;
         const snapshotStatus =
           payload && typeof payload === 'object' && 'status' in payload
@@ -92,9 +87,5 @@ export const executionService = {
         }
       },
     });
-    return () => {
-      active = false;
-      stop();
-    };
   },
 };

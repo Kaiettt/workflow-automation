@@ -33,32 +33,25 @@ export function useExecutionMonitor({
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedExecutionId = searchParams.get('execution');
   const queryClient = useQueryClient();
-  const [stream, setStream] = useState<{
-    executionId: string | null;
-    state: UseExecutionMonitorReturn['streamState'];
-  }>();
-  const streamState = stream?.executionId === selectedExecutionId
-    ? stream.state
-    : 'disconnected';
+  const [streamState, setStreamState] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected');
 
-  const { data: snapshot, isError: executionError } = useExecution(
+  const { data: executionResult, isError: executionError } = useExecution(
     selectedExecutionId,
     1000,
     streamState !== 'connected',
   );
-  const executionResult = snapshot?.id === selectedExecutionId ? snapshot : undefined;
 
   useExecutionStream(
     selectedExecutionId,
     (event) => {
-      if (!selectedExecutionId || event.executionId !== selectedExecutionId) return;
+      if (!selectedExecutionId) return;
 
       queryClient.setQueryData<ExecutionResult>(
         ['execution', selectedExecutionId],
         (current) => applyExecutionStreamEvent(current, event),
       );
     },
-    (state) => setStream({ executionId: selectedExecutionId, state }),
+    setStreamState,
   );
 
   const { data: historyPage } = useExecutionHistory(workflowId, versionId);
