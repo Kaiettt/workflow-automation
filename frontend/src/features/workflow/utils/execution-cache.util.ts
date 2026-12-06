@@ -1,10 +1,29 @@
 import type { ExecutionStreamEvent } from '../services/execution.service';
 import type {
+  ExecutionHistoryPage,
   ExecutionResult,
   NodeExecutionStatus,
   NodeLogRecord,
 } from '../types/execution.types';
 import { isTerminalExecutionState } from './execution-status.util';
+
+export function executionHistoryQueryKey(workflowId: string, workflowVersionId?: string) {
+  return ['execution-history', workflowId, workflowVersionId] as const;
+}
+
+export function updateExecutionHistoryStatus(
+  page: ExecutionHistoryPage,
+  execution: Pick<ExecutionResult, 'id' | 'status'>,
+): ExecutionHistoryPage {
+  const index = page.items.findIndex((item) => item.id === execution.id);
+  const item = page.items[index];
+  if (!item || item.status === execution.status) return page;
+  if (shouldPreserveExecutionStatus(item.status, execution.status)) return page;
+
+  const items = [...page.items];
+  items[index] = { ...item, status: execution.status };
+  return { ...page, items };
+}
 
 const EXECUTION_STATUS_RANK: Record<string, number> = {
   QUEUED: 0,
@@ -13,6 +32,12 @@ const EXECUTION_STATUS_RANK: Record<string, number> = {
   FAILED: 2,
   CANCELLED: 2,
 };
+
+function shouldPreserveExecutionStatus(current: string, incoming: string): boolean {
+  const incomingIsOlder =
+    (EXECUTION_STATUS_RANK[incoming] ?? 0) < (EXECUTION_STATUS_RANK[current] ?? 0);
+  return incomingIsOlder || (isTerminalExecutionState('', current) && incoming !== current);
+}
 
 const NODE_STATUS_RANK: Record<string, number> = {
   RUNNING: 1,
@@ -35,14 +60,7 @@ export function mergeExecutionSnapshot(
 ): ExecutionResult {
   if (!current) return incoming;
 
-  const currentTerminal = isTerminalExecutionState('', current.status);
-  const incomingTerminal = isTerminalExecutionState('', incoming.status);
-  const incomingIsOlder =
-    (EXECUTION_STATUS_RANK[incoming.status] ?? 0) <
-    (EXECUTION_STATUS_RANK[current.status] ?? 0);
-  const preserveCurrentState =
-    incomingIsOlder ||
-    (currentTerminal && (!incomingTerminal || incoming.status !== current.status));
+  const preserveCurrentState = shouldPreserveExecutionStatus(current.status, incoming.status);
 
   return {
     ...current,

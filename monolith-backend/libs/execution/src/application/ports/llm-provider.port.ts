@@ -27,12 +27,16 @@ export interface LlmProvider {
 }
 
 export class LlmProviderError extends Error {
+  readonly code?: 'ETIMEDOUT';
+
   constructor(
     message: string,
     readonly retryable: boolean,
+    options?: ErrorOptions & { code?: 'ETIMEDOUT' },
   ) {
-    super(message);
+    super(message, options);
     this.name = 'LlmProviderError';
+    this.code = options?.code;
   }
 }
 

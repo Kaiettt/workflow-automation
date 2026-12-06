@@ -63,8 +63,17 @@ export class HttpTransportError extends Error {
   constructor(
     message: string,
     readonly retryable: boolean,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
+  }
+}
+
+class HttpRequestTimeoutError extends HttpTransportError {
+  readonly code = 'ETIMEDOUT';
+
+  constructor() {
+    super('The request timed out', true);
   }
 }
 
@@ -165,7 +174,7 @@ function once(
     const transport = secure ? https : http;
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
-      reject(new HttpTransportError('The request timed out', true));
+      reject(new HttpRequestTimeoutError());
       return;
     }
 
@@ -226,7 +235,7 @@ function once(
       },
     );
     const timer = setTimeout(
-      () => req.destroy(new HttpTransportError('The request timed out', true)),
+      () => req.destroy(new HttpRequestTimeoutError()),
       remaining,
     );
     req.on('close', () => clearTimeout(timer));
@@ -240,6 +249,7 @@ function once(
               ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EPIPE'].includes(
                 error.code ?? '',
               ),
+              { cause: error },
             ),
       );
     });

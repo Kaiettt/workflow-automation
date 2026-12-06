@@ -39,6 +39,7 @@ export class GeminiLlmAdapter implements LlmProvider {
 
   async generate(request: LlmGenerateRequest): Promise<LlmGenerateResult> {
     const history = conversationHistory(request);
+    const timeoutSignal = AbortSignal.timeout(LlmLimits.REQUEST_TIMEOUT_MS);
     const params: GenerateContentParameters = {
       model: request.model,
       // Gemini calls the assistant "model".
@@ -55,7 +56,7 @@ export class GeminiLlmAdapter implements LlmProvider {
       config: {
         systemInstruction: buildSystemPrompt(request),
         maxOutputTokens: request.maxTokens,
-        abortSignal: AbortSignal.timeout(LlmLimits.REQUEST_TIMEOUT_MS),
+        abortSignal: timeoutSignal,
         ...(request.temperature !== undefined && {
           temperature: request.temperature,
         }),
@@ -71,7 +72,7 @@ export class GeminiLlmAdapter implements LlmProvider {
         request.apiKey,
       ).models.generateContent(params);
     } catch (error) {
-      throw toProviderError(error);
+      throw toProviderError(error, timeoutSignal.aborted);
     }
 
     const blockReason = response.promptFeedback?.blockReason;
@@ -105,18 +106,34 @@ export class GeminiLlmAdapter implements LlmProvider {
   }
 }
 
-function toProviderError(error: unknown): LlmProviderError {
+function toProviderError(
+  error: unknown,
+  deadlineExpired: boolean,
+): LlmProviderError {
   const message =
     error instanceof Error ? error.message : 'Gemini request failed';
-  if (error instanceof ApiError) {
-    return new LlmProviderError(message, isRetryableStatus(error.status));
+  const options = { cause: error };
+  if (
+    deadlineExpired ||
+    (error instanceof Error && error.name === 'TimeoutError')
+  ) {
+    return new LlmProviderError(message, true, {
+      ...options,
+      code: 'ETIMEDOUT',
+    });
   }
-  // A timeout (AbortSignal.timeout) or a dropped connection: nothing says it cannot work next time.
+  if (error instanceof ApiError) {
+    return new LlmProviderError(
+      message,
+      isRetryableStatus(error.status),
+      options,
+    );
+  }
   if (
     error instanceof Error &&
-    ['TimeoutError', 'AbortError', 'TypeError'].includes(error.name)
+    ['AbortError', 'TypeError'].includes(error.name)
   ) {
-    return new LlmProviderError(message, true);
+    return new LlmProviderError(message, true, options);
   }
-  return new LlmProviderError(message, false);
+  return new LlmProviderError(message, false, options);
 }

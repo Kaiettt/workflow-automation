@@ -133,7 +133,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
       output: jsonValue(log.output),
       errorMessage: log.errorMessage,
       errorCode:
-        log.status === ExecutionStatus.FAILED
+        log.status === ExecutionStatus.FAILED || log.status === 'TIMEOUT'
           ? safeExecutionErrorCode(log.errorCode ?? 'NODE_EXECUTION_FAILED')
           : null,
       startedAt: log.startedAt,
@@ -264,7 +264,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
         id: log.id,
         nodeId: log.nodeId,
         nodeKey: log.nodeKey,
-        status: log.status as ExecutionStatus,
+        status: log.status,
         input: log.input,
         output: log.output,
         errorMessage: log.errorMessage,
@@ -298,7 +298,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
         id: log.id,
         nodeId: log.nodeId,
         nodeKey: log.nodeKey,
-        status: log.status as ExecutionStatus,
+        status: log.status,
         input: log.input,
         output: log.output,
         errorMessage: log.errorMessage,
