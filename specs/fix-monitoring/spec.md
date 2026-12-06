@@ -163,6 +163,33 @@ Some statuses may be grouped into `FAILED`, while others may be displayed incons
 
 ---
 
+### 2.1. Regression scenarios
+
+| Scenario | Bugs | Given | When | Then |
+|---|---|---|---|---|
+| BDD-FM-01 | BUG-03 | A live stream for a running execution | Node completion and failure events arrive before the execution finishes | The client receives later node events. The stream closes on an execution-level terminal event or snapshot. |
+| BDD-FM-02 | BUG-03 | A running execution with node logs | A supported node event omits `status`, an unknown event arrives, or a stale event or snapshot arrives | Supported events follow the mapping above, unknown events leave the state alone, and older data cannot regress the node or erase newer timing. |
+| BDD-FM-03 | BUG-04 | The canvas shows a prior execution | The user selects a different execution whose snapshot is pending, then receives its snapshot | The node badges and edge styling reset immediately. Only the selected snapshot and its events can populate the canvas and table. Reloading the same snapshot produces the same state. |
+| BDD-FM-04 | BUG-04 | A previous stream has a pending refresh | Its snapshot resolves after the user changes executions | The previous snapshot is discarded and cannot be written into the selected execution cache. |
+| BDD-FM-05 | BUG-01, BUG-05 | A node log has a supported or unfamiliar status | The canvas and log table render it | Both represent the same status. `TIMEOUT` has its own label and unrecognized values render as `UNKNOWN`. Existing node statuses continue to render. |
+| BDD-FM-06 | BUG-02 | Node logs have positive, zero, or missing durations | The Duration column renders them | It presents the elapsed time from `durationMs`, including `0 ms` and a dash for unavailable durations. |
+| BDD-FM-07 | Execution history status | History shows two running executions and one is selected | A live event or a detail API response reports that the selected execution failed | Overall status and the matching history row both display `FAILED`. The other execution still displays `RUNNING`. |
+| BDD-FM-08 | Execution history status | A history request captured `RUNNING` before the selected execution failed | The user selects another execution and the earlier history response arrives | The failed execution's row retains `FAILED`, and the remaining history data comes from the response. |
+| BDD-FM-09 | BUG-05 | A node's HTTP request exceeds its deadline | The workflow engine handles the final request error | The node log and the `node.failed` event both carry `TIMEOUT`. The workflow ends with `FAILED`. |
+| BDD-FM-10 | BUG-05 | A provider reports a timeout or an ordinary connection error | The adapter translates the failure for the node runner | Timeout information survives wrapping and retries. An ordinary failure produces a `FAILED` node log and event. |
+
+The monitor uses the execution IDs and node timestamps in the existing API payloads. It displays `TIMEOUT` when a snapshot reports it or a `node.failed` event explicitly carries it.
+
+### 2.2. Execution history status
+
+- Show the latest known status for the selected execution in both Overall status and its history row. Match updates by execution ID. BDD-FM-07 covers updates from the live stream and the detail API.
+- Retain a known terminal status after switching executions and applying an earlier history response. BDD-FM-08 covers the delayed response.
+
+### 2.3. Node timeout reporting
+
+- Record confirmed node timeouts as `TIMEOUT` in the stored node log and the existing `node.failed` event. Use the timeout signal from the transport or provider. BDD-FM-09 and BDD-FM-10 cover these sources.
+- Apply the existing workflow failure outcome and retry rules. The workflow-level result for a timed-out node is `FAILED`. BDD-FM-09 verifies the workflow outcome.
+
 ## 3. Architecture & Reliability – Proposed Improvements
 
 These improvements address architectural limitations and missing capabilities that may affect execution monitoring reliability, scalability, and usability.

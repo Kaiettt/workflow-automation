@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { executionService } from '../services/execution.service';
 import type { ExecutionResult, StartExecutionInput } from '../types/execution.types';
+import { executionHistoryQueryKey } from '../utils/execution-cache.util';
 
 export function useStartExecution(options?: {
   workflowId?: string;
@@ -15,11 +16,10 @@ export function useStartExecution(options?: {
     onSuccess: (data) => {
       if (options?.workflowId && options.workflowVersionId) {
         void queryClient.invalidateQueries({
-          queryKey: [
-            'execution-history',
+          queryKey: executionHistoryQueryKey(
             options.workflowId,
             options.workflowVersionId,
-          ],
+          ),
         });
       }
       options?.onSuccess?.(data);

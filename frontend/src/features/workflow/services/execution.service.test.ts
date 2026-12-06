@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { createDeferred } from '../test-utils/deferred';
 import { executionService } from './execution.service';
 
 describe('executionService.subscribeExecution', () => {
@@ -69,6 +70,57 @@ describe('executionService.subscribeExecution', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps receiving later node events until the execution finishes', async () => {
+    const bytes = new TextEncoder();
+    const frames = [
+      { event: 'node.completed', nodeId: 'first', status: 'SUCCESS' },
+      { event: 'node.failed', nodeId: 'second', status: 'FAILED' },
+      { event: 'execution.failed', status: 'FAILED' },
+    ].map((event) =>
+      bytes.encode(
+        `event: ${event.event}\ndata: ${JSON.stringify({
+          ...event,
+          executionId: 'execution-1',
+          ts: '2026-11-08T00:00:00.000Z',
+        })}\n\n`,
+      ),
+    );
+    let index = 0;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(new ReadableStream({
+        pull(controller) {
+          if (index === frames.length) {
+            controller.close();
+            return;
+          }
+          controller.enqueue(frames[index++]);
+        },
+      })),
+    );
+    vi.spyOn(executionService, 'getExecution').mockResolvedValue({
+      id: 'execution-1',
+      workflowId: 'workflow-1',
+      workflowVersionId: 'version-1',
+      status: 'FAILED',
+      startedAt: null,
+    });
+    const names: string[] = [];
+    const stop = executionService.subscribeExecution(
+      'execution-1',
+      (event) => names.push(event.event),
+    );
+    try {
+      await vi.waitFor(() => expect(names).toEqual([
+        'node.completed',
+        'node.failed',
+        'execution.failed',
+        'execution.snapshot',
+      ]));
+    } finally {
+      stop();
+    }
+  });
+
   it('does not retry a permanent authorization failure', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -81,6 +133,30 @@ describe('executionService.subscribeExecution', () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(getExecutionSpy).not.toHaveBeenCalled();
+  });
+
+  it('discards a reconnect snapshot that resolves after unsubscribe', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(''));
+    const pending = createDeferred<Awaited<ReturnType<typeof executionService.getExecution>>>();
+    const getExecution = vi.spyOn(executionService, 'getExecution').mockReturnValue(pending.promise);
+    const onEvent = vi.fn();
+    const stop = executionService.subscribeExecution('execution-1', onEvent);
+
+    try {
+      await vi.waitFor(() => expect(getExecution).toHaveBeenCalledWith('execution-1'));
+    } finally {
+      stop();
+      pending.resolve({
+        id: 'execution-1',
+        workflowId: 'workflow-1',
+        workflowVersionId: 'version-1',
+        status: 'RUNNING',
+        startedAt: null,
+      });
+      await pending.promise;
+    }
+
+    expect(onEvent).not.toHaveBeenCalled();
   });
 
   it('treats a missing stream body as a reconnectable failure', async () => {

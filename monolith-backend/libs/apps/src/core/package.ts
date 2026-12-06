@@ -164,10 +164,14 @@ export interface IntegrationPackage {
 
 // An app API refused or failed a call; `retryable` for rate limits and outages.
 export class AppApiError extends Error {
+  readonly code?: 'ETIMEDOUT';
+
   constructor(
     message: string,
     readonly retryable: boolean,
+    options?: ErrorOptions & { code?: 'ETIMEDOUT' },
   ) {
-    super(message);
+    super(message, options);
+    this.code = options?.code;
   }
 }

@@ -67,7 +67,8 @@ export interface NodeLogRecord {
         ExecutionStatus,
         ExecutionStatus.QUEUED | ExecutionStatus.CANCELLED
       >
-    | 'SKIPPED';
+    | 'SKIPPED'
+    | 'TIMEOUT';
   input: unknown;
   output: unknown;
   errorMessage?: string;

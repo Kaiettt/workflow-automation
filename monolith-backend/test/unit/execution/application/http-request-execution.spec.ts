@@ -1,10 +1,16 @@
 import { nodeConfigSchema, PackageRegistry } from '@app/apps';
 import { createHttpPackage } from '@app/apps/http/http.package';
 import { webhookPackage } from '@app/apps/webhook/webhook.package';
-import { SafeRequest } from '@app/apps/http/safe-request';
+import {
+  HttpTransportError,
+  SafeRequest,
+  safeRequest,
+} from '@app/apps/http/safe-request';
 import { WorkflowEngine } from '@app/execution/application/services/workflow-engine';
 import { NodeCatalogPort } from '@app/execution/application/ports/node-catalog.port';
 import { packageExecutors } from '@app/execution/application/executors/package-action-executor';
+import { ExecutionEvent } from '@app/execution/application/ports/execution-event-publisher.port';
+import { InMemoryExecutionEventPublisher } from '@app/execution/infrastructure/events/in-memory-execution-event.publisher';
 import {
   ExecutionStatus,
   TriggerType,
@@ -50,6 +56,7 @@ const httpNode = (config: Record<string, unknown>) => ({
 async function run(
   config: Record<string, unknown>,
   credentialConnector = 'httpBearerAuth',
+  sendRequest?: typeof safeRequest,
 ) {
   const calls: SafeRequest[] = [];
   const registry = new PackageRegistry([
@@ -58,6 +65,7 @@ async function run(
       allowPrivate: () => false,
       request: (request) => {
         calls.push(request);
+        if (sendRequest) return sendRequest(request);
         return Promise.resolve({
           status: 200,
           headers: { 'content-type': 'application/json' },
@@ -82,10 +90,12 @@ async function run(
     definition,
   };
   const repository = new HttpRepository(version, credentialConnector);
+  const publisher = new InMemoryExecutionEventPublisher();
   const engine = new WorkflowEngine(
     repository,
     packageExecutors(registry),
     catalog,
+    publisher,
   );
   const items = [{ json: { body: { order_id: 'A-5' } } }];
   const startedAt = new Date();
@@ -98,11 +108,16 @@ async function run(
     },
     startedAt,
   );
-  const status = await engine.run(id, version, items, startedAt);
+  const events: ExecutionEvent[] = [];
+  const unsubscribe = publisher.subscribe(id, (event) => events.push(event));
+  const status = await engine
+    .run(id, version, items, startedAt)
+    .finally(unsubscribe);
   return {
     status,
     calls,
     repository,
+    events,
     log: repository.logs.find((l) => l.nodeId === 'call')!,
   };
 }
@@ -169,5 +184,54 @@ describe('HTTP Request node in a workflow', () => {
     });
     expect(status).toBe(ExecutionStatus.FAILED);
     expect(log.errorMessage).toContain('Config "url"');
+  });
+
+  it('records and publishes TIMEOUT when the HTTP request deadline expires', async () => {
+    const { status, log, events } = await run(
+      { method: 'POST', url: 'http://127.0.0.1/' },
+      'httpBearerAuth',
+      (request) =>
+        safeRequest({ ...request, allowPrivate: true, timeoutMs: 0 }),
+    );
+
+    expect(status).toBe(ExecutionStatus.FAILED);
+    expect(log).toMatchObject({
+      status: 'TIMEOUT',
+      errorMessage: 'The request timed out',
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        event: 'node.failed',
+        nodeId: 'call',
+        status: 'TIMEOUT',
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        event: 'execution.failed',
+        status: ExecutionStatus.FAILED,
+      }),
+    );
+  });
+
+  it('records and publishes FAILED when the transport reports a connection error', async () => {
+    const { status, log, events } = await run(
+      { method: 'POST', url: 'https://api.test/orders' },
+      'httpBearerAuth',
+      () =>
+        Promise.reject(
+          new HttpTransportError('The request failed (ECONNRESET)', true),
+        ),
+    );
+
+    expect(status).toBe(ExecutionStatus.FAILED);
+    expect(log.status).toBe(ExecutionStatus.FAILED);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        event: 'node.failed',
+        nodeId: 'call',
+        status: ExecutionStatus.FAILED,
+      }),
+    );
   });
 });

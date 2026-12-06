@@ -124,6 +124,7 @@ function regexMatches(
     if (!isTimeout(error)) throw error;
     throw new Error(
       `The regular expression "${pattern}" took too long on this value; make it simpler`,
+      { cause: error },
     );
   } finally {
     Object.assign(regexContext, { pattern: undefined, subject: undefined });

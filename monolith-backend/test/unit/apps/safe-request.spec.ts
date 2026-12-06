@@ -247,6 +247,20 @@ describe('safeRequest', () => {
     expect((error as HttpTransportError).retryable).toBe(true);
   });
 
+  it('reports a timeout after receiving a partial response', async () => {
+    const base = await serve((_req, res) => {
+      res.writeHead(200);
+      res.write('partial');
+    });
+
+    await expect(request(`${base}/`, { timeoutMs: 500 })).rejects.toMatchObject(
+      {
+        code: 'ETIMEDOUT',
+        retryable: true,
+      },
+    );
+  });
+
   it('reports a refused connection', async () => {
     const base = await serve((_req, res) => res.end('x'));
     await Promise.all(servers.map((s) => new Promise((r) => s.close(r))));

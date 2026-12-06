@@ -1,12 +1,21 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useExecution } from './useExecution';
 import { useExecutionHistory } from './useExecutionHistory';
 import { useExecutionStream } from './useExecutionStream';
 import { useStartExecution } from './useStartExecution';
-import { applyExecutionStreamEvent } from '../utils/execution-cache.util';
-import type { ExecutionResult, ExecutionHistoryItem } from '../types/execution.types';
+import {
+  applyExecutionStreamEvent,
+  executionHistoryQueryKey,
+  updateExecutionHistoryStatus,
+} from '../utils/execution-cache.util';
+import { isTerminalExecutionState } from '../utils/execution-status.util';
+import type {
+  ExecutionHistoryItem,
+  ExecutionHistoryPage,
+  ExecutionResult,
+} from '../types/execution.types';
 
 export interface UseExecutionMonitorOptions {
   workflowId: string;
@@ -33,28 +42,50 @@ export function useExecutionMonitor({
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedExecutionId = searchParams.get('execution');
   const queryClient = useQueryClient();
-  const [streamState, setStreamState] = useState<'connected' | 'reconnecting' | 'disconnected'>('disconnected');
+  const [stream, setStream] = useState<{
+    executionId: string | null;
+    state: UseExecutionMonitorReturn['streamState'];
+  }>();
+  const streamState = stream?.executionId === selectedExecutionId
+    ? stream.state
+    : 'disconnected';
 
-  const { data: executionResult, isError: executionError } = useExecution(
+  const { data: snapshot, isError: executionError } = useExecution(
     selectedExecutionId,
     1000,
     streamState !== 'connected',
   );
+  const executionResult = snapshot?.id === selectedExecutionId ? snapshot : undefined;
 
   useExecutionStream(
     selectedExecutionId,
     (event) => {
-      if (!selectedExecutionId) return;
+      if (!selectedExecutionId || event.executionId !== selectedExecutionId) return;
 
       queryClient.setQueryData<ExecutionResult>(
         ['execution', selectedExecutionId],
         (current) => applyExecutionStreamEvent(current, event),
       );
     },
-    setStreamState,
+    (state) => setStream({ executionId: selectedExecutionId, state }),
   );
 
   const { data: historyPage } = useExecutionHistory(workflowId, versionId);
+  const displayedHistory = historyPage && executionResult
+    ? updateExecutionHistoryStatus(historyPage, executionResult)
+    : historyPage;
+  const shouldUpdateHistory = displayedHistory !== historyPage &&
+    isTerminalExecutionState('', executionResult?.status);
+
+  useEffect(() => {
+    if (!shouldUpdateHistory || !executionResult) return;
+    const key = executionHistoryQueryKey(workflowId, versionId);
+    const cachedPage = queryClient.getQueryData<ExecutionHistoryPage>(key);
+    if (!cachedPage) return;
+
+    const updatedPage = updateExecutionHistoryStatus(cachedPage, executionResult);
+    if (updatedPage !== cachedPage) queryClient.setQueryData(key, updatedPage);
+  }, [executionResult, queryClient, shouldUpdateHistory, versionId, workflowId]);
 
   const selectExecution = useCallback(
     (executionId: string) => {
@@ -99,7 +130,7 @@ export function useExecutionMonitor({
     selectExecution,
     executionResult,
     executionError,
-    executionHistory: historyPage?.items,
+    executionHistory: displayedHistory?.items,
     streamState,
     isPending: startExecutionMutation.isPending,
     handleRun,

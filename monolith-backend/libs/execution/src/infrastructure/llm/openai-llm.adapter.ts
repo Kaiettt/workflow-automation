@@ -98,13 +98,20 @@ function toProviderError(error: unknown): LlmProviderError {
   const message =
     error instanceof Error ? error.message : 'OpenAI request failed';
   if (error instanceof OpenAI.APIConnectionError) {
-    return new LlmProviderError(message, true);
+    return new LlmProviderError(message, true, {
+      cause: error,
+      code:
+        error instanceof OpenAI.APIConnectionTimeoutError
+          ? 'ETIMEDOUT'
+          : undefined,
+    });
   }
   if (error instanceof OpenAI.APIError) {
     return new LlmProviderError(
       message,
       isRetryableStatus(error.status as number | undefined),
+      { cause: error },
     );
   }
-  return new LlmProviderError(message, false);
+  return new LlmProviderError(message, false, { cause: error });
 }

@@ -434,8 +434,14 @@ describe('integration packages', () => {
 
     it('retries a message send only when Graph refused it (rate limit), never after a timeout or 5xx', () => {
       const timeout = new AxiosError('timeout', 'ECONNABORTED');
-      expect(toAppApiError(timeout).retryable).toBe(true);
-      expect(toAppApiError(timeout, false).retryable).toBe(false);
+      expect(toAppApiError(timeout)).toMatchObject({
+        code: 'ETIMEDOUT',
+        retryable: true,
+      });
+      expect(toAppApiError(timeout, false)).toMatchObject({
+        code: 'ETIMEDOUT',
+        retryable: false,
+      });
       expect(
         toAppApiError(graphError(500, { message: 'x' }), false).retryable,
       ).toBe(false);

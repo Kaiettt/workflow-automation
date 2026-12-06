@@ -372,7 +372,9 @@ export function createHttpPackage(
           throw new AppApiError(error.message, false);
         }
         if (error instanceof HttpTransportError) {
-          throw new AppApiError(error.message, error.retryable && idempotent);
+          throw new AppApiError(error.message, error.retryable && idempotent, {
+            cause: error,
+          });
         }
         throw error;
       }
