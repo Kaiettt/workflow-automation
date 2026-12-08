@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNodesState, useEdgesState } from '@xyflow/react';
 import type { Node, Edge } from '@xyflow/react';
@@ -48,27 +48,6 @@ export const VersionDetailPage: React.FC = () => {
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<ExecutionCanvasNodeData>>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
-  const handleBeforeRun = useCallback(() => {
-    setNodes((prev) =>
-      prev.map((n) => ({
-        ...n,
-        data: {
-          ...n.data,
-          status: 'idle',
-          outputSummary: undefined,
-          errorMessage: undefined,
-        },
-      })),
-    );
-    setEdges((prev) =>
-      prev.map((e) => ({
-        ...e,
-        animated: false,
-        style: { stroke: '#94a3b8', strokeWidth: 2 },
-      })),
-    );
-  }, [setNodes, setEdges]);
-
   const {
     selectedExecutionId,
     selectExecution,
@@ -81,7 +60,6 @@ export const VersionDetailPage: React.FC = () => {
   } = useExecutionMonitor({
     workflowId,
     versionId,
-    onBeforeRun: handleBeforeRun,
   });
 
   const definition = useMemo(() => {
@@ -116,47 +94,34 @@ export const VersionDetailPage: React.FC = () => {
   }, [rawEdges]);
 
   useEffect(() => {
-    if (initialNodes.length > 0) {
-      setNodes(initialNodes);
-      setEdges(initialEdges);
-    }
+    setNodes(initialNodes);
+    setEdges(initialEdges);
   }, [initialNodes, initialEdges, setNodes, setEdges]);
 
-  useEffect(() => {
-    if (!executionResult) return;
-    setNodes((previous) => {
-      const states = mapExecutionNodeStates(
-        previous.map((node) => node.id),
-        executionResult.nodeLogs ?? [],
-      );
-      return previous.map((node) => ({
-        ...node,
-        data: {
-          ...node.data,
-          status: 'idle',
-          outputSummary: undefined,
-          errorMessage: undefined,
-          durationMs: undefined,
-          ...states.get(node.id),
-        },
-      }));
-    });
-    setEdges((previous) =>
-      previous.map((edge) => ({
-        ...edge,
-        animated: executionResult.status === 'QUEUED' || executionResult.status === 'RUNNING',
-        style: {
-          stroke:
-            executionResult.status === 'SUCCESS'
-              ? '#10b981'
-              : executionResult.status === 'FAILED'
-                ? '#f43f5e'
-                : '#94a3b8',
-          strokeWidth: 2,
-        },
-      })),
+  const canvasExecution = isPending ? undefined : executionResult;
+  const canvasNodes = useMemo(() => {
+    const states = mapExecutionNodeStates(
+      nodes.map((node) => node.id),
+      canvasExecution?.nodeLogs ?? [],
     );
-  }, [executionResult, setNodes, setEdges]);
+    return nodes.map((node) => ({
+      ...node,
+      data: { ...node.data, ...states.get(node.id) },
+    }));
+  }, [nodes, canvasExecution]);
+
+  const executionStatus = canvasExecution?.status;
+  const canvasEdges = useMemo(() => {
+    const stroke = executionStatus === 'SUCCESS'
+      ? '#10b981'
+      : executionStatus === 'FAILED' ? '#f43f5e' : '#94a3b8';
+    const animated = executionStatus === 'QUEUED' || executionStatus === 'RUNNING';
+    return edges.map((edge) => ({
+      ...edge,
+      animated,
+      style: { stroke, strokeWidth: 2 },
+    }));
+  }, [edges, executionStatus]);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -228,8 +193,8 @@ export const VersionDetailPage: React.FC = () => {
             <VersionCanvas
               workflowId={workflowId}
               versionNumber={version.versionNumber}
-              nodes={nodes}
-              edges={edges}
+              nodes={canvasNodes}
+              edges={canvasEdges}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
             />

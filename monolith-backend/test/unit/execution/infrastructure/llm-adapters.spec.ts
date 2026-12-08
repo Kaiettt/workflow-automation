@@ -169,14 +169,24 @@ describe('AnthropicLlmAdapter', () => {
     expect(error.message).toContain('api said no');
   });
 
-  it('treats a timeout and a dropped connection as retryable', async () => {
-    for (const failure of [
+  it('preserves the timeout code and makes the error retryable', async () => {
+    const { adapter } = adapterReturning(
       new Anthropic.APIConnectionTimeoutError(),
-      new Anthropic.APIConnectionError({ message: 'socket hang up' }),
-    ]) {
-      const { adapter } = adapterReturning(failure);
-      expect((await rejection(adapter.generate(request))).retryable).toBe(true);
-    }
+    );
+    expect(await rejection(adapter.generate(request))).toMatchObject({
+      code: 'ETIMEDOUT',
+      retryable: true,
+    });
+  });
+
+  it('keeps a dropped connection retryable', async () => {
+    const failure = new Anthropic.APIConnectionError({
+      message: 'socket hang up',
+    });
+    const { adapter } = adapterReturning(failure);
+    const error = await rejection(adapter.generate(request));
+    expect(error.retryable).toBe(true);
+    expect(error).not.toMatchObject({ code: 'ETIMEDOUT' });
   });
 
   it('does not retry an unknown failure', async () => {
@@ -327,11 +337,14 @@ describe('OpenAiLlmAdapter', () => {
     );
   });
 
-  it('treats a timeout as retryable', async () => {
+  it('preserves the timeout code and makes the error retryable', async () => {
     const { adapter } = adapterReturning(
       new OpenAI.APIConnectionTimeoutError(),
     );
-    expect((await rejection(adapter.generate(request))).retryable).toBe(true);
+    expect(await rejection(adapter.generate(request))).toMatchObject({
+      code: 'ETIMEDOUT',
+      retryable: true,
+    });
   });
 });
 
@@ -448,11 +461,32 @@ describe('GeminiLlmAdapter', () => {
     );
   });
 
-  it('treats a timeout as retryable', async () => {
+  it('preserves the timeout code and makes the error retryable', async () => {
     const timeout = new Error('timed out');
     timeout.name = 'TimeoutError';
     const { adapter } = adapterReturning(timeout);
-    expect((await rejection(adapter.generate(request))).retryable).toBe(true);
+    expect(await rejection(adapter.generate(request))).toMatchObject({
+      code: 'ETIMEDOUT',
+      retryable: true,
+    });
+  });
+
+  it('classifies an attempt aborted by its own deadline as a timeout', async () => {
+    const signal = AbortSignal.abort(
+      new DOMException('Deadline expired', 'TimeoutError'),
+    );
+    const timeout = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+    const failure = new Error('Request aborted');
+    failure.name = 'AbortError';
+    const { adapter } = adapterReturning(failure);
+    try {
+      expect(await rejection(adapter.generate(request))).toMatchObject({
+        code: 'ETIMEDOUT',
+        retryable: true,
+      });
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it('does not retry an unknown failure', async () => {

@@ -94,13 +94,20 @@ function toProviderError(error: unknown): LlmProviderError {
   const message =
     error instanceof Error ? error.message : 'Anthropic request failed';
   if (error instanceof Anthropic.APIConnectionError) {
-    return new LlmProviderError(message, true);
+    return new LlmProviderError(message, true, {
+      cause: error,
+      code:
+        error instanceof Anthropic.APIConnectionTimeoutError
+          ? 'ETIMEDOUT'
+          : undefined,
+    });
   }
   if (error instanceof Anthropic.APIError) {
     return new LlmProviderError(
       message,
       isRetryableStatus(error.status as number | undefined),
+      { cause: error },
     );
   }
-  return new LlmProviderError(message, false);
+  return new LlmProviderError(message, false, { cause: error });
 }

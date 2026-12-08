@@ -98,4 +98,12 @@ describe('ExecutionCanvasNode', () => {
     render(<ExecutionCanvasNode {...createProps({ status: 'skipped' })} />);
     expect(screen.getByText('Skipped')).toBeTruthy();
   });
+
+  it.each([['timeout', 'Timeout'], ['unknown', 'Unknown']] as const)(
+    'shows a distinct label for %s', (status, label) => {
+      render(<ExecutionCanvasNode {...createProps({ status })} />);
+      expect(screen.getByText(label)).toBeTruthy();
+      expect(screen.queryByLabelText('Failed')).toBeNull();
+    },
+  );
 });

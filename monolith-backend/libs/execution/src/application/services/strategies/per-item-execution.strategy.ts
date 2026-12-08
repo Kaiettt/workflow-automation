@@ -90,6 +90,7 @@ export class PerItemExecutionStrategy {
             processed: index,
             failed_at_index: index,
           },
+          { cause: error },
         );
       }
     }

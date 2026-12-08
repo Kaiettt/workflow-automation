@@ -19,9 +19,27 @@ export class ItemRunError extends Error {
       processed: number;
       failed_at_index: number;
     },
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
   }
+}
+
+function isNodeTimeout(error: unknown): boolean {
+  const visited = new Set<object>();
+  while (typeof error === 'object' && error !== null && !visited.has(error)) {
+    if (
+      ('name' in error && error.name === 'TimeoutError') ||
+      ('code' in error &&
+        (error.code === 'ETIMEDOUT' ||
+          error.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT'))
+    ) {
+      return true;
+    }
+    visited.add(error);
+    error = 'cause' in error ? error.cause : undefined;
+  }
+  return false;
 }
 
 export function sanitizeErrorText(message: string): string {
@@ -120,10 +138,13 @@ export class NodeExecutionObserver {
     const { node, items } = params;
     const message =
       error instanceof Error ? error.message : 'Node execution failed';
+    const nodeStatus = isNodeTimeout(error)
+      ? 'TIMEOUT'
+      : ExecutionStatus.FAILED;
     const log: NodeLogRecord = {
       nodeId: node.id,
       nodeKey: node.data?.key ?? 'unknown',
-      status: ExecutionStatus.FAILED,
+      status: nodeStatus,
       input: items,
       output: error instanceof ItemRunError ? error.summary : null,
       errorMessage: sanitizeErrorText(message),
@@ -141,7 +162,7 @@ export class NodeExecutionObserver {
       workflowVersionId: params.workflowVersionId,
       nodeId: node.id,
       nodeKey: node.data?.key ?? 'unknown',
-      status: ExecutionStatus.FAILED,
+      status: nodeStatus,
       startedAt: startedAt.toISOString(),
       finishedAt: finishedAt.toISOString(),
       durationMs: finishedAt.getTime() - startedAt.getTime(),

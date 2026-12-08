@@ -18,7 +18,9 @@ export function isTerminalExecutionState(
   status: unknown,
 ): boolean {
   return (
-    (typeof status === 'string' && TERMINAL_EXECUTION_STATUSES.has(status)) ||
+    (event === 'execution.snapshot' &&
+      typeof status === 'string' &&
+      TERMINAL_EXECUTION_STATUSES.has(status)) ||
     event === 'execution.completed' ||
     event === 'execution.failed' ||
     event === 'execution.cancelled'

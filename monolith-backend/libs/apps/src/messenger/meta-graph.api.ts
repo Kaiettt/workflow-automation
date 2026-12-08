@@ -267,12 +267,17 @@ export function toAppApiError(error: unknown, idempotent = true): AppApiError {
     return new AppApiError(
       error instanceof Error ? error.message : 'Facebook request failed',
       false,
+      { cause: error },
     );
   }
   if (!error.response) {
+    const timedOut =
+      error.code === AxiosError.ECONNABORTED ||
+      error.code === AxiosError.ETIMEDOUT;
     return new AppApiError(
       `Facebook did not answer (${error.code ?? 'network error'})`,
       idempotent,
+      { cause: error, code: timedOut ? 'ETIMEDOUT' : undefined },
     );
   }
 
