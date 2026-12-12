@@ -36,7 +36,7 @@ export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
       : 'The URL appears once the draft is saved.';
 
   return (
-    <FieldShell id="webhook-url" label="Webhook URL" hint={hint}>
+    <FieldShell id="webhook-url" label="Webhook URL">
       <div className="flex gap-2">
         <Input
           id="webhook-url"
@@ -57,6 +57,7 @@ export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         </Button>
       </div>
+      <p className="text-[11px] text-muted-foreground">{hint}</p>
     </FieldShell>
   );
 }

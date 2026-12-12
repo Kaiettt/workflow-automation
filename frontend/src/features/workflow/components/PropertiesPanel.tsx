@@ -17,6 +17,8 @@ import { TestEventPanel } from './TestEventPanel';
 import { triggerService } from '../services/trigger.service';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { NodeOutputInspector } from './NodeOutputInspector';
+import { NodeGuideDialog } from './NodeGuideDialog';
+import { HelpCircle } from 'lucide-react';
 
 interface PropertiesPanelProps {
   workflowId: string;
@@ -48,6 +50,7 @@ export function PropertiesPanel({
   });
   const [prevNodeId, setPrevNodeId] = useState<string | null>(selectedNodeId);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   if (selectedNodeId !== prevNodeId) {
     setPrevNodeId(selectedNodeId);
@@ -133,9 +136,22 @@ export function PropertiesPanel({
     <aside className={PANEL_CLASS}>
       {nodeType.isExecutionAllowed === false && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">Loại node này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.</p>}
       <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-primary uppercase tracking-wider">{nodeType.displayName}</p>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase">{nodeType.category}</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <p className="text-xs font-semibold text-primary uppercase tracking-wider truncate">{nodeType.displayName}</p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground shrink-0"
+              onClick={() => setGuideOpen(true)}
+              aria-label={`Xem hướng dẫn sử dụng ${nodeType.displayName}`}
+            >
+              <HelpCircle className="h-3.5 w-3.5 mr-1" />
+              Hướng dẫn
+            </Button>
+          </div>
+          <span className="text-[10px] font-mono text-muted-foreground uppercase shrink-0">{nodeType.category}</span>
         </div>
         {nodeType.description && (
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2" title={nodeType.description}>
@@ -211,6 +227,14 @@ export function PropertiesPanel({
           Delete node
         </Button>
       </div>
+
+      <NodeGuideDialog
+        open={guideOpen}
+        onOpenChange={setGuideOpen}
+        nodeKey={nodeType.key}
+        displayName={nodeType.displayName}
+        description={nodeType.description ?? undefined}
+      />
     </aside>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, HelpCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -38,6 +38,7 @@ export function AddCredentialDialog({
   const [values, setValues] = useState<Record<string, string>>({});
   // OAuth2: the credential is saved first, then connected in the pop-up.
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [showGuide, setShowGuide] = useState(false);
   const save = useSaveCredential();
 
   const handleOpenChange = useCallback(
@@ -46,6 +47,7 @@ export function AddCredentialDialog({
         setName('');
         setValues({});
         setSavedId(null);
+        setShowGuide(false);
         save.reset();
       }
       onOpenChange(next);
@@ -106,13 +108,47 @@ export function AddCredentialDialog({
       <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Connect {connector?.name ?? connectorKey}</DialogTitle>
+            <DialogTitle className="flex items-center justify-between gap-2 pr-6">
+              <span>Connect {connector?.name ?? connectorKey}</span>
+              {connectorKey === 'facebookMessengerOAuth2' && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => setShowGuide((prev) => !prev)}
+                >
+                  <HelpCircle className="h-3.5 w-3.5 mr-1" />
+                  {showGuide ? 'Ẩn hướng dẫn' : 'Hướng dẫn lấy App ID'}
+                </Button>
+              )}
+            </DialogTitle>
             <DialogDescription>
               {redirectUrl
                 ? 'Use the App ID and App Secret of your own app, then sign in to grant access. Secrets are stored encrypted.'
                 : 'Secrets are stored encrypted and are never shown again.'}
             </DialogDescription>
           </DialogHeader>
+
+          {showGuide && connectorKey === 'facebookMessengerOAuth2' && (
+            <div className="rounded-md border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-950 space-y-1.5">
+              <p className="font-semibold">4 bước kết nối Facebook Messenger:</p>
+              <ol className="list-decimal pl-4 space-y-1">
+                <li>
+                  Vào <strong>Meta for Developers</strong> (developers.facebook.com) → tạo App mới (chọn loại <strong>Business</strong>).
+                </li>
+                <li>
+                  Thêm sản phẩm <strong>Messenger</strong> vào App vừa tạo.
+                </li>
+                <li>
+                  Vào <strong>App settings → Basic</strong> để copy <strong>App ID</strong> và <strong>App Secret</strong> dán vào form bên dưới.
+                </li>
+                <li>
+                  Copy <strong>Redirect URL</strong> ở dưới dán vào mục <strong>Valid OAuth Redirect URIs</strong> trên Meta App → bấm <strong>Connect</strong> để đăng nhập và chọn Fanpage.
+                </li>
+              </ol>
+            </div>
+          )}
 
           {connector?.allowNewCredentials === false && (
             <ConnectorDisabledBanner connectorName={connector.name} />
