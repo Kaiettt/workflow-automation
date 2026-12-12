@@ -28,7 +28,7 @@ export function ActiveToggle({ workflowId }: ActiveToggleProps) {
       )}
       {setActive.isPending && (
         <span className="text-xs text-muted-foreground">
-          {active ? 'Turning off…' : 'Registering webhooks…'}
+          {active ? 'Turning off…' : 'Activating…'}
         </span>
       )}
       <Label

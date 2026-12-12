@@ -16,6 +16,12 @@ import {
   executionQueueImports,
 } from './infrastructure/queue/execution-queue.module';
 import { ExecutionProcessor } from './infrastructure/queue/execution.processor';
+import { ScheduleRegistrar } from './application/ports/schedule-registrar.port';
+import {
+  BullMqScheduleRegistrar,
+  scheduleQueueImports,
+} from './infrastructure/queue/schedule-queue.module';
+import { ScheduleProcessor } from './infrastructure/queue/schedule.processor';
 import { ExecutionRepository } from './domain/repositories/execution.repository';
 import { PrismaExecutionRepository } from './infrastructure/persistence/prisma-execution.repository';
 import { NodeCatalogPort } from './application/ports/node-catalog.port';
@@ -26,6 +32,8 @@ import { AnthropicLlmAdapter } from './infrastructure/llm/anthropic-llm.adapter'
 import { OpenAiLlmAdapter } from './infrastructure/llm/openai-llm.adapter';
 import { GeminiLlmAdapter } from './infrastructure/llm/gemini-llm.adapter';
 import { ManualTriggerExecutor } from './application/executors/manual-trigger-executor';
+import { PassThroughTriggerExecutor } from './application/executors/pass-through-trigger-executor';
+import { NodeKeys } from './domain/constants/execution.constants';
 import { packageExecutors } from './application/executors/package-action-executor';
 import { AppsModule, PackageRegistry } from '@app/apps';
 import { SubscriptionModule } from '@app/subscription';
@@ -62,6 +70,7 @@ import { NodeRunner } from './application/services/node-runner';
     AppsModule,
     NodeLibraryModule,
     ...executionQueueImports,
+    ...scheduleQueueImports,
   ],
   controllers: [ExecutionController],
   providers: [
@@ -128,6 +137,7 @@ import { NodeRunner } from './application/services/node-runner';
         packages: PackageRegistry,
       ): INodeExecutor[] => [
         manualTriggerExecutor,
+        new PassThroughTriggerExecutor(NodeKeys.TRIGGER_SCHEDULE),
         googleSheetReadRowsExecutor,
         filterExecutor,
         ifExecutor,
@@ -209,13 +219,16 @@ import { NodeRunner } from './application/services/node-runner';
       ],
     },
     { provide: ExecutionQueuePort, useClass: BullMqExecutionQueue },
+    { provide: ScheduleRegistrar, useClass: BullMqScheduleRegistrar },
     ExecutionStarter,
     ExecutionProcessor,
+    ScheduleProcessor,
     ExecutionStreamService,
     StartExecutionHandler,
     EnqueueExecutionHandler,
     GetExecutionHandler,
     ListExecutionsHandler,
   ],
+  exports: [ScheduleRegistrar],
 })
 export class ExecutionModule {}

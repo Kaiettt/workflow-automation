@@ -37,6 +37,7 @@ export const NodeKeys = {
   GMAIL_SEND: 'integration.gmail.send',
   GOOGLE_SHEET_READ_ROWS: 'integration.google_sheet.readRows',
   TRIGGER_MANUAL: 'trigger.manual',
+  TRIGGER_SCHEDULE: 'trigger.schedule',
   LOGIC_FILTER: 'logic.filter',
   LOGIC_IF: 'logic.if',
   LOGIC_SWITCH: 'logic.switch',

@@ -6,6 +6,66 @@ export const MANUAL_TRIGGER_CONFIG_SCHEMA = {
   properties: {},
 };
 
+export const SCHEDULE_TRIGGER_CONFIG_SCHEMA = {
+  type: 'object',
+  required: ['mode'],
+  'x-propertyOrder': [
+    'mode',
+    'intervalValue',
+    'intervalUnit',
+    'cronExpression',
+    'timezone',
+  ],
+  properties: {
+    mode: {
+      type: 'string',
+      title: 'Trigger Mode',
+      default: 'interval',
+      enum: ['interval', 'cron'],
+      'x-enumLabels': {
+        interval: 'Interval',
+        cron: 'Cron Expression',
+      },
+    },
+    intervalValue: {
+      type: 'number',
+      title: 'Interval',
+      default: 15,
+      minimum: 1,
+      'x-hideWhen': { field: 'mode', in: ['cron'] },
+    },
+    intervalUnit: {
+      type: 'string',
+      title: 'Unit',
+      default: 'minutes',
+      enum: ['minutes', 'hours', 'days'],
+      'x-enumLabels': {
+        minutes: 'Minutes',
+        hours: 'Hours',
+        days: 'Days',
+      },
+      'x-hideWhen': { field: 'mode', in: ['cron'] },
+    },
+    cronExpression: {
+      type: 'string',
+      title: 'Cron Expression',
+      default: '0 * * * *',
+      'x-placeholder': '0 9 * * 1-5',
+      description: 'Standard 5-field cron (minute hour day month weekday)',
+      'x-cronBuilder': true,
+      'x-hideWhen': { field: 'mode', in: ['interval'] },
+    },
+    timezone: {
+      type: 'string',
+      title: 'Timezone',
+      default: 'UTC',
+      'x-placeholder': 'e.g. Asia/Ho_Chi_Minh or UTC',
+      'x-timezone': true,
+      'x-hideWhen': { field: 'mode', in: ['interval'] },
+    },
+  },
+};
+
 export const GOOGLE_SHEET_READ_ROWS_CONFIG_SCHEMA = {
   type: 'object',
   required: ['credential_id', 'spreadsheet_id', 'sheet_name'],

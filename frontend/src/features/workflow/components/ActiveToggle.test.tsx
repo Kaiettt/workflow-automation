@@ -59,4 +59,19 @@ describe('ActiveToggle', () => {
     );
     expect(toggle.getAttribute('aria-checked')).toBe('false');
   });
+
+  it('shows trigger-neutral Activating… text while activation is pending', async () => {
+    let resolveActivate: ((v: { active: boolean; versionId: string }) => void) | undefined;
+    mockTriggerApi.setActive.mockImplementation(
+      () => new Promise((resolve) => { resolveActivate = resolve; }),
+    );
+    renderToggle();
+
+    const toggle = await screen.findByRole('switch', { name: 'Active' });
+    await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
+    fireEvent.click(toggle);
+
+    expect(await screen.findByText('Activating…')).toBeTruthy();
+    resolveActivate?.({ active: true, versionId: 'v1' });
+  });
 });

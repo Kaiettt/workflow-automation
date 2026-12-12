@@ -14,6 +14,7 @@ interface ExecutionControlBarProps {
   isPending: boolean;
   onRun: () => void;
   eventTriggerNode?: { id: string; data?: { name?: string; key?: string } };
+  hasScheduleTrigger?: boolean;
 }
 
 export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
@@ -26,6 +27,7 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
   isPending,
   onRun,
   eventTriggerNode,
+  hasScheduleTrigger,
 }) => {
   return (
     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 rounded-2xl border border-border bg-card p-6 shadow-sm">
@@ -64,6 +66,12 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
               ? 'Reconnecting'
               : 'Disconnected'}
         </Badge>
+        {hasScheduleTrigger && (
+          <Badge variant="secondary" className="gap-1.5 text-xs font-medium">
+            <Clock className="size-3.5" />
+            <span>Runs on schedule when active</span>
+          </Badge>
+        )}
         {eventTriggerNode ? (
           <EventTriggerInfo
             workflowId={workflowId}

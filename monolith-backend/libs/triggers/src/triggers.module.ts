@@ -4,6 +4,7 @@ import { PrismaModule } from '@app/database';
 import { AuthModule } from '@app/auth';
 import { AppsModule } from '@app/apps';
 import { ConnectorModule } from '@app/connector';
+import { ExecutionModule } from '@app/execution';
 import { WebhooksController } from './presentation/http/webhooks.controller';
 import {
   TestEventsController,
@@ -23,7 +24,14 @@ import { RedisWebhookDedup } from './infrastructure/redis-webhook-dedup';
 import { RedisTestEventStore } from './infrastructure/redis-test-event.store';
 
 @Module({
-  imports: [CqrsModule, PrismaModule, AuthModule, AppsModule, ConnectorModule],
+  imports: [
+    CqrsModule,
+    PrismaModule,
+    AuthModule,
+    AppsModule,
+    ConnectorModule,
+    ExecutionModule,
+  ],
   controllers: [
     WebhooksController,
     WorkflowActivationController,
