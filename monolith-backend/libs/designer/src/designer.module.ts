@@ -23,6 +23,7 @@ import { GetWorkflowVersionHandler } from './application/queries/get-workflow-ve
 import { WorkflowVersionRepository } from './domain/repositories/workflow-version.repository';
 import { PrismaWorkflowVersionRepository } from './infrastructure/persistence/prisma-workflow-version.repository';
 import { NodeLibraryModule } from '@app/node-library';
+import { ExecutionModule } from '@app/execution';
 
 const CommandHandlers = [
   SaveDraftHandler,
@@ -55,7 +56,7 @@ const Repositories = [
 ];
 
 @Module({
-  imports: [CqrsModule, AuthModule, NodeLibraryModule],
+  imports: [CqrsModule, AuthModule, NodeLibraryModule, ExecutionModule],
   controllers: [WorkflowDraftsController, WorkflowsController],
   providers: [
     WorkflowOwnershipGuard,

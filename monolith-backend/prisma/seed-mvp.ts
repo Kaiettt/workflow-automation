@@ -16,6 +16,7 @@ import {
   GOOGLE_SHEET_READ_ROWS_CONFIG_SCHEMA,
   LLM_GENERATE_CONFIG_SCHEMA,
   MANUAL_TRIGGER_CONFIG_SCHEMA,
+  SCHEDULE_TRIGGER_CONFIG_SCHEMA,
 } from './mvp-node-schemas';
 
 export async function seedMvp(prisma: PrismaClient) {
@@ -105,6 +106,17 @@ export async function seedMvp(prisma: PrismaClient) {
       category: NodeCategory.TRIGGER,
       description: 'Manually start a workflow',
       configSchema: MANUAL_TRIGGER_CONFIG_SCHEMA,
+      connectorId: null,
+    },
+    {
+      id: '44444444-4444-4444-4444-444444444450',
+      key: 'trigger.schedule',
+      displayName: 'Schedule Trigger',
+      icon: 'clock',
+      color: '#F59E0B',
+      category: NodeCategory.TRIGGER,
+      description: 'Run a workflow on a recurring interval or cron schedule',
+      configSchema: SCHEDULE_TRIGGER_CONFIG_SCHEMA,
       connectorId: null,
     },
     {

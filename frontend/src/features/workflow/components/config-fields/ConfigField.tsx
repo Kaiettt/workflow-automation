@@ -7,6 +7,8 @@ import { EnumField } from './EnumField';
 import { ListField } from './ListField';
 import { NumberField } from './NumberField';
 import { TextField } from './TextField';
+import { CronField } from './CronField';
+import { TimezoneField } from './TimezoneField';
 
 interface ConfigFieldProps {
   // Keeps element ids apart when the same field appears in several list rows.
@@ -48,7 +50,38 @@ export function ConfigField({
 
   if (typeof schema['x-connectorKeyFrom'] === 'string') {
     const provider = config[schema['x-connectorKeyFrom']];
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <CredentialPicker
         id={id}
         label={label}
@@ -61,7 +94,38 @@ export function ConfigField({
   // Created from a form (API key, or an OAuth2 app's ID / secret followed by
   // a sign-in pop-up) and picked from the saved ones.
   if (typeof schema['x-connectorKey'] === 'string' && schema['x-credentialInput'] === 'form') {
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <CredentialPicker
         id={id}
         label={label}
@@ -72,7 +136,38 @@ export function ConfigField({
     );
   }
   if (schema['x-connectorKey']) {
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <OAuthField
         id={id}
         label={label}
@@ -87,7 +182,38 @@ export function ConfigField({
   // Choices read from the server with the node's credential (e.g. its Pages).
   if (schema['x-loadOptions'] === true) {
     const credentialId = config.credential_id;
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <LoadOptionsField
         id={id}
         label={label}
@@ -102,7 +228,38 @@ export function ConfigField({
     );
   }
   if (schema.type === 'array' && typeof schema.items === 'object' && schema.items !== null) {
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <ListField
         id={id}
         label={label}
@@ -114,7 +271,38 @@ export function ConfigField({
     );
   }
   if (schema.type === 'boolean') {
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <BooleanField
         id={id}
         label={label}
@@ -126,7 +314,38 @@ export function ConfigField({
   }
   if (Array.isArray(schema.enum)) {
     const labels = schema['x-enumLabels'];
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <EnumField
         id={id}
         label={label}
@@ -138,13 +357,75 @@ export function ConfigField({
     );
   }
   if (schema.type === 'integer' || schema.type === 'number') {
+    if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
     return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  return (
       <NumberField
         id={id}
         label={label}
         integer={schema.type === 'integer'}
         min={typeof schema.minimum === 'number' ? schema.minimum : undefined}
         value={typeof value === 'number' ? value : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-cronBuilder'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+  ) {
+    return (
+      <CronField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        onChange={change}
+      />
+    );
+  }
+  if (
+    schema['x-timezone'] === true ||
+    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+  ) {
+    return (
+      <TimezoneField
+        id={id}
+        label={label}
+        value={typeof value === 'string' ? value : ''}
+        placeholder={placeholderFor(schema, config)}
+        hint={typeof schema.description === 'string' ? schema.description : undefined}
         onChange={change}
       />
     );

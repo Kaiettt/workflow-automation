@@ -3,9 +3,11 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { CREDENTIAL_FIELD, PackageRegistry } from '@app/apps';
 import { CredentialVault } from '@app/connector/application/credential-vault';
+import { ScheduleNodeSpec, ScheduleRegistrar } from '@app/execution';
 import { webhookUrl } from '@app/shared/utils/public-base-url';
 import { TriggerRepository } from '../domain/trigger.repository';
 import { NewListener, WorkflowRef } from '../domain/trigger.types';
@@ -45,6 +47,7 @@ export class ActivationService {
     private readonly repository: TriggerRepository,
     private readonly registrar: EndpointRegistrar,
     private readonly vault: CredentialVault,
+    @Optional() private readonly scheduleRegistrar?: ScheduleRegistrar,
   ) {}
 
   async state(workflowId: string, userId: string): Promise<ActivationState> {
@@ -158,7 +161,12 @@ export class ActivationService {
   private async listen(workflow: WorkflowRef, versionId: string) {
     const definition = await this.repository.findVersionDefinition(versionId);
     const prepared: PreparedTrigger[] = [];
+    const scheduleNodes: ScheduleNodeSpec[] = [];
     for (const node of definitionNodes(definition)) {
+      if (node.key === 'trigger.schedule') {
+        scheduleNodes.push({ id: node.id, config: node.config });
+        continue;
+      }
       const trigger = this.registry.trigger(node.key);
       if (!trigger) continue;
       prepared.push(
@@ -170,9 +178,9 @@ export class ActivationService {
         ),
       );
     }
-    if (prepared.length === 0) {
+    if (prepared.length === 0 && scheduleNodes.length === 0) {
       throw new BadRequestException(
-        'This workflow has no trigger that listens for events. Add a Webhook or an app trigger, publish, then activate.',
+        'This workflow has no trigger that listens for events or runs on a schedule. Add a Schedule, Webhook, or app trigger, publish, then activate.',
       );
     }
 
@@ -217,6 +225,12 @@ export class ActivationService {
     for (const endpointId of new Set(previous.map((l) => l.endpointId))) {
       if (!groups.has(endpointId)) await this.registrar.cleanup(endpointId);
     }
+
+    await this.scheduleRegistrar?.syncWorkflowSchedules(
+      workflow.id,
+      versionId,
+      scheduleNodes,
+    );
   }
 
   private async stop(workflow: WorkflowRef) {
@@ -226,5 +240,6 @@ export class ActivationService {
     for (const endpointId of new Set(previous.map((l) => l.endpointId))) {
       await this.registrar.cleanup(endpointId);
     }
+    await this.scheduleRegistrar?.removeWorkflowSchedules(workflow.id);
   }
 }

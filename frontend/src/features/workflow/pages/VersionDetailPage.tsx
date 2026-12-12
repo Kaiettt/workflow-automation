@@ -78,6 +78,7 @@ export const VersionDetailPage: React.FC = () => {
   const eventTriggerNode = rawNodes.find((n) =>
     triggerService.webhookHint(catalog.find((t) => t.key === n.data?.key)?.configSchema),
   );
+  const hasScheduleTrigger = rawNodes.some((n) => n.data?.key === 'trigger.schedule');
 
   const initialNodes = useMemo(() => {
     return rawNodes.map((n, idx) => mapDefinitionNodeToRunner(n, idx, rawEdges));
@@ -166,6 +167,7 @@ export const VersionDetailPage: React.FC = () => {
               isPending={isPending}
               onRun={handleRun}
               eventTriggerNode={eventTriggerNode}
+              hasScheduleTrigger={hasScheduleTrigger}
             />
 
             {executionError && selectedExecutionId && (

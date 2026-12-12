@@ -18,6 +18,22 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
     shortcuts: [],
   },
 
+  'trigger.schedule': {
+    description: 'Schedule Trigger emits timing metadata each time the schedule fires.',
+    data: {
+      timestamp: '2026-12-05T09:00:00.000Z',
+      scheduledAt: '2026-12-05T09:00:00.000Z',
+      timezone: 'UTC',
+      mode: 'interval',
+    },
+    shortcuts: [
+      { label: 'Execution timestamp', field: 'timestamp', description: 'Actual ISO timestamp when the run was triggered', example: '2026-12-05T09:00:00.000Z' },
+      { label: 'Scheduled tick time', field: 'scheduledAt', description: 'Nominal scheduled ISO timestamp for the tick', example: '2026-12-05T09:00:00.000Z' },
+      { label: 'Timezone', field: 'timezone', description: 'IANA timezone configured on the schedule node', example: 'UTC' },
+      { label: 'Schedule mode', field: 'mode', description: 'Trigger mode (interval or cron)', example: 'interval' },
+    ],
+  },
+
   'webhook.trigger': {
     description: 'Data received from an external system through an HTTP POST webhook.',
     data: {

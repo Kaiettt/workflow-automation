@@ -1,4 +1,5 @@
 import { resolveOutputs } from '@app/shared/utils/node-outputs';
+import { parseScheduleConfig } from '@app/shared/utils/schedule-config';
 
 export interface PublishValidationIssue {
   code: string;
@@ -194,6 +195,21 @@ export function validateWorkflowDraft(
           field,
           message: `Required field "${field}" is missing for ${node.data?.name ?? key}.`,
         });
+      }
+    }
+
+    if (key === 'trigger.schedule') {
+      const scheduleResult = parseScheduleConfig(config);
+      if (!scheduleResult.ok) {
+        for (const err of scheduleResult.errors) {
+          issues.push({
+            code: err.code,
+            severity: 'error',
+            nodeId: node.id,
+            field: err.field,
+            message: err.message,
+          });
+        }
       }
     }
   }
