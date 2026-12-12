@@ -10,7 +10,6 @@ function buildCatalog(): Map<string, NodeCatalogTypeMetadata> {
     [
       'trigger.schedule',
       {
-        key: 'trigger.schedule',
         category: 'TRIGGER',
         configSchema: SCHEDULE_TRIGGER_CONFIG_SCHEMA,
       },
@@ -18,7 +17,6 @@ function buildCatalog(): Map<string, NodeCatalogTypeMetadata> {
     [
       'logic.filter',
       {
-        key: 'logic.filter',
         category: 'LOGIC',
         configSchema: {
           type: 'object',
