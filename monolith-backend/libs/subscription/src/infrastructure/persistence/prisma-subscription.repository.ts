@@ -136,42 +136,66 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     });
 
     if (subscription?.status === SubscriptionStatus.EXPIRED) {
-      this.logger.warn(
-        JSON.stringify({
-          event: 'subscription.quota.reservation.denied',
-          reason: 'subscription_expired',
-          subscriptionFound: true,
-          subscriptionStatus: subscription.status,
-          triggerType,
-        }),
-      );
+      this.logQuotaDenied('subscription_expired', triggerType, {
+        subscriptionFound: true,
+        subscriptionStatus: subscription.status,
+      });
       return 'SUBSCRIPTION_EXPIRED';
     }
     if (!subscription || subscription.status !== SubscriptionStatus.ACTIVE) {
-      this.logger.warn(
-        JSON.stringify({
-          event: 'subscription.quota.reservation.denied',
-          reason: 'no_active_subscription',
-          subscriptionFound: Boolean(subscription),
-          subscriptionStatus: subscription?.status ?? 'MISSING',
-          triggerType,
-        }),
-      );
+      this.logQuotaDenied('no_active_subscription', triggerType, {
+        subscriptionFound: Boolean(subscription),
+        subscriptionStatus: subscription?.status ?? 'MISSING',
+      });
       return 'NO_ACTIVE_SUBSCRIPTION';
     }
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    const result = await this.reserveUsageInTransaction(
+      subscription.id,
+      triggerType,
+    );
+
+    if (result === 'NO_ACTIVE_PERIOD') {
+      this.logQuotaDenied('no_active_period', triggerType, {
+        subscriptionFound: true,
+        subscriptionStatus: subscription.status,
+      });
+    } else if (result === 'QUOTA_EXCEEDED') {
+      this.logQuotaDenied('quota_exceeded', triggerType, {
+        subscriptionStatus: subscription.status,
+      });
+    }
+
+    return result;
+  }
+
+  private logQuotaDenied(
+    reason: string,
+    triggerType: 'MANUAL' | 'WEBHOOK' | 'SCHEDULE',
+    extra: Record<string, string | boolean>,
+  ): void {
+    this.logger.warn(
+      JSON.stringify({
+        event: 'subscription.quota.reservation.denied',
+        reason,
+        ...extra,
+        triggerType,
+      }),
+    );
+  }
+
+  private reserveUsageInTransaction(
+    subscriptionId: string,
+    triggerType: 'MANUAL' | 'WEBHOOK' | 'SCHEDULE',
+  ): Promise<'RESERVED' | 'NO_ACTIVE_PERIOD' | 'QUOTA_EXCEEDED'> {
+    return this.prisma.$transaction(async (tx) => {
       const now = new Date();
       const usages = await tx.$queryRaw<
-        Array<{
-          id: string;
-          total_quota: number;
-          used_quota: number;
-        }>
+        Array<{ id: string; total_quota: number; used_quota: number }>
       >`
         SELECT id, total_quota, used_quota
         FROM subscription_usages
-        WHERE subscription_id = ${subscription.id}::uuid
+        WHERE subscription_id = ${subscriptionId}::uuid
           AND period_start <= ${now}
           AND period_end >= ${now}
         ORDER BY created_at DESC
@@ -179,14 +203,9 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
         FOR UPDATE
       `;
 
-      if (usages.length === 0) {
-        return 'NO_ACTIVE_PERIOD';
-      }
-
+      if (usages.length === 0) return 'NO_ACTIVE_PERIOD';
       const usage = usages[0];
-      if (usage.used_quota >= usage.total_quota) {
-        return 'QUOTA_EXCEEDED';
-      }
+      if (usage.used_quota >= usage.total_quota) return 'QUOTA_EXCEEDED';
 
       const usageField =
         triggerType === 'MANUAL'
@@ -205,29 +224,6 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
 
       return 'RESERVED';
     });
-
-    if (result === 'NO_ACTIVE_PERIOD') {
-      this.logger.warn(
-        JSON.stringify({
-          event: 'subscription.quota.reservation.denied',
-          reason: 'no_active_period',
-          subscriptionFound: true,
-          subscriptionStatus: subscription.status,
-          triggerType,
-        }),
-      );
-    } else if (result === 'QUOTA_EXCEEDED') {
-      this.logger.warn(
-        JSON.stringify({
-          event: 'subscription.quota.reservation.denied',
-          reason: 'quota_exceeded',
-          subscriptionStatus: subscription.status,
-          triggerType,
-        }),
-      );
-    }
-
-    return result;
   }
 
   async applyPaidPlan(input: {
@@ -302,71 +298,83 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
       });
 
       for (const subscription of due) {
-        if (subscription.nextPlanId) {
-          const nextPlan = await tx.subscriptionPlan.findUnique({
-            where: { id: subscription.nextPlanId },
-          });
-          if (nextPlan?.isActive) {
-            const periodEnd = new Date(
-              now.getTime() + 30 * 24 * 60 * 60 * 1000,
-            );
-            const transitioned = await tx.subscription.updateMany({
-              where: {
-                id: subscription.id,
-                status: SubscriptionStatus.ACTIVE,
-                currentPeriodEnd: subscription.currentPeriodEnd,
-              },
-              data: {
-                planId: nextPlan.id,
-                nextPlanId: null,
-                currentPeriodStart: now,
-                currentPeriodEnd: periodEnd,
-              },
-            });
-            if (transitioned.count === 0) continue;
-            await tx.subscriptionUsage.create({
-              data: {
-                subscriptionId: subscription.id,
-                periodStart: now,
-                periodEnd,
-                totalQuota: nextPlan.monthlyQuota,
-              },
-            });
-            continue;
-          }
-        }
-
-        if (subscription.plan.code === 'FREE') {
-          const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-          const transitioned = await tx.subscription.updateMany({
-            where: {
-              id: subscription.id,
-              status: SubscriptionStatus.ACTIVE,
-              currentPeriodEnd: subscription.currentPeriodEnd,
-            },
-            data: { currentPeriodStart: now, currentPeriodEnd: periodEnd },
-          });
-          if (transitioned.count === 0) continue;
-          await tx.subscriptionUsage.create({
-            data: {
-              subscriptionId: subscription.id,
-              periodStart: now,
-              periodEnd,
-              totalQuota: subscription.plan.monthlyQuota,
-            },
-          });
-          continue;
-        }
-
-        await tx.subscription.updateMany({
-          where: {
-            id: subscription.id,
-            status: SubscriptionStatus.ACTIVE,
-            currentPeriodEnd: subscription.currentPeriodEnd,
-          },
-          data: { status: SubscriptionStatus.EXPIRED, nextPlanId: null },
-        });
+        await this.applyDueTransition(tx, subscription, now);
       }
+    });
+  }
+
+  private async applyDueTransition(
+    tx: Prisma.TransactionClient,
+    subscription: {
+      id: string;
+      nextPlanId: string | null;
+      currentPeriodEnd: Date;
+      plan: { code: string; monthlyQuota: number };
+    },
+    now: Date,
+  ): Promise<void> {
+    if (subscription.nextPlanId) {
+      const nextPlan = await tx.subscriptionPlan.findUnique({
+        where: { id: subscription.nextPlanId },
+      });
+      if (nextPlan?.isActive) {
+        await this.renewSubscriptionPeriod(tx, subscription, now, {
+          planId: nextPlan.id,
+          nextPlanId: null,
+          monthlyQuota: nextPlan.monthlyQuota,
+        });
+        return;
+      }
+    }
+
+    if (subscription.plan.code === 'FREE') {
+      await this.renewSubscriptionPeriod(tx, subscription, now, {
+        monthlyQuota: subscription.plan.monthlyQuota,
+      });
+      return;
+    }
+
+    await tx.subscription.updateMany({
+      where: {
+        id: subscription.id,
+        status: SubscriptionStatus.ACTIVE,
+        currentPeriodEnd: subscription.currentPeriodEnd,
+      },
+      data: { status: SubscriptionStatus.EXPIRED, nextPlanId: null },
+    });
+  }
+
+  private async renewSubscriptionPeriod(
+    tx: Prisma.TransactionClient,
+    subscription: { id: string; currentPeriodEnd: Date },
+    now: Date,
+    options: { planId?: string; nextPlanId?: null; monthlyQuota: number },
+  ): Promise<void> {
+    const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const transitioned = await tx.subscription.updateMany({
+      where: {
+        id: subscription.id,
+        status: SubscriptionStatus.ACTIVE,
+        currentPeriodEnd: subscription.currentPeriodEnd,
+      },
+      data: {
+        ...(options.planId !== undefined ? { planId: options.planId } : {}),
+        ...(options.nextPlanId !== undefined
+          ? { nextPlanId: options.nextPlanId }
+          : {}),
+        currentPeriodStart: now,
+        currentPeriodEnd: periodEnd,
+      },
+    });
+    if (transitioned.count === 0) return;
+
+    await tx.subscriptionUsage.create({
+      data: {
+        subscriptionId: subscription.id,
+        periodStart: now,
+        periodEnd,
+        totalQuota: options.monthlyQuota,
+      },
     });
   }
 

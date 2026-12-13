@@ -416,7 +416,7 @@ The refactoring task is considered complete when:
 - [ ] Existing business logic and API contracts remain unchanged.
 - [ ] Relevant tests pass.
 - [ ] Type checks, lint, and builds pass.
-- [ ] No unrelated feature changes or database schema modifications are introduced.
+- [ ] No unrelated feature changes or database schema modification`s are introduced.
 - [ ] Code follows the existing backend and frontend coding standards.
 - [ ] The final changes are reviewed for readability and maintainability.
 

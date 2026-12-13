@@ -1,9 +1,9 @@
 # AI Session Log
 
 - **Conversation ID**: `00dae20a-d27a-42fd-ba4b-c5222a59753a`
-- **Last Updated**: 20:17:12 13/12/2026
+- **Last Updated**: 22:22:49 13/12/2026
 - **Model**: gemini-4-hydrogen-medium
-- **Total Turns**: 13
+- **Total Turns**: 17
 
 ---
 
@@ -644,6 +644,120 @@ find and refractoring long function, long code
 ### 🤖 AI Output:
 
 Refactored the long functions in `workflow-validation.util.ts`, `workflow-engine.ts`, `create-checkout.command.ts`, and `sse-client.ts` into smaller helpers. Running the targeted frontend and backend test suites, ESLint, and build now.
+
+---
+
+## Turn 14
+
+### 👤 Prompt:
+
+plese work on it @[c:\project\tlcn\workflow-automation\specs\refractor-long-code\plan.md]
+
+### 🤖 AI Output:
+
+I have completed the targeted refactorings from [specs/refractor-long-code/plan.md](file:///c:/project/tlcn/workflow-automation/specs/refractor-long-code/plan.md) across the backend and frontend:
+
+### Summary of Changes
+
+#### Backend (`monolith-backend/`)
+- **4.1 Workflow Execution Engine** — [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts): Extracted `loadConfigSchemas`, `collectNodeInputs`, `extractNodeConfig`, and `computeOutputOffsets` from `runNodes()`.
+- **4.2 Trigger Activation Service** — [activation.service.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/activation.service.ts): Decomposed `listen()` into `discoverTriggers`, `groupTriggersByEndpoint`, `registerEndpointGroups`, `buildListeners`, and `cleanupUnusedEndpoints`, and extracted `resolveNodeWebhook` from `webhooks()`.
+- **4.3 HTTP Integration Package** — [http.package.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/apps/src/http/http.package.ts): Decomposed `execute()` into `prepareSafeRequest` (`buildRequestUrl`, `buildRequestHeaders`, `resolveTimeoutMs`), `sendSafeRequest`, and `processHttpResponse`.
+- **4.4 Webhook Processing** — [receive-webhook.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/commands/receive-webhook.command.ts): Extracted `dispatchEvents` and `isQuotaExceededError`.
+- **4.5 Admin Read Operations** — Split [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts) (from 574 lines down to ~160 lines) by extracting [prisma-admin-dashboard.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-dashboard.ts), [prisma-admin-connectors.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-connectors.ts), and [prisma-admin-billing.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-billing.ts).
+- **4.6 Workflow Validation** — [workflow-validation.util.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/application/utils/workflow-validation.util.ts): Split `validateWorkflowDraft` and `validateGraphShape` into `validateTriggerAndActionPresence`, `validateNodesConfiguration`, `validateRequiredFields`, `validateScheduleNode`, `validateActionReachability`, `validateStartAndCycles`, and `validateEdgeOutputHandles`.
+- **4.8 Payment IPN** — [handle-vnpay-ipn.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/payment/src/application/commands/handle-vnpay-ipn.command.ts): Extracted `dispatchOutboxEvent` and `parseVNPayPayDate`.
+
+#### Frontend (`frontend/`)
+- **4.12 SSE Client** — [sse-client.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/sse-client.ts): Extracted `parseSseBlock`, `createEventDeduplicator`, `defaultDedupeKey`, `waitWithAbort`, and split `subscribe()` into `processChunkBlock`, `readStream`, and `scheduleReconnect`.
+- **4.13 Cron Field** — [CronField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/CronField.tsx): Replaced the `switch` in `handlePresetChange` with `DEFAULT_PRESET_STATES` and extracted `updatePresetTime`.
+
+---
+
+### Validation & Notes
+- **Backend unit tests:**
+  - `test/unit/execution`, `test/unit/triggers`, and `test/unit/apps/http-package.spec.ts`: **29 suites, 384 tests passed**.
+  - `test/unit/designer`, `test/unit/payment`, `test/unit/admin/admin-billing.spec.ts`, and `test/unit/admin/admin-connectors.spec.ts`: **11 suites, 65 tests passed**.
+  - ESLint passed with **0 errors** on all modified backend files (`receive-webhook.command.ts`, `prisma-admin-connectors.ts`, `prisma-admin-dashboard.ts` formatted and verified; `libs/designer` and `libs/payment` had 0 errors).
+- **Frontend:**
+  - `sse-client.test.ts` + `execution.service.test.ts`: **2 suites, 12 tests passed** after the final `sse-client.ts` edit (`CronField.test.tsx` + `cron.util.test.ts` also passed in the preceding run).
+  - `npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`): **passed** with 0 errors.
+- **Not run:** Backend integration/E2E suites requiring live PostgreSQL/Redis, and `safe-request.spec.ts` (binds a local socket blocked in the sandbox).
+
+---
+
+## Turn 15
+
+### 👤 Prompt:
+
+review
+
+### 🤖 AI Output:
+
+I reviewed `git status -s` and `git diff --stat` across the modified files:
+
+### Review Summary
+1. **Scope & Diff Hygiene**
+   - **Frontend (`frontend/`):** [sse-client.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/sse-client.ts) and [CronField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/CronField.tsx) are cleanly decomposed with no unused imports, no API/type changes, and net fewer lines.
+   - **Backend (`monolith-backend/`):** [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts), [activation.service.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/activation.service.ts), [receive-webhook.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/commands/receive-webhook.command.ts), [http.package.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/apps/src/http/http.package.ts), [workflow-validation.util.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/application/utils/workflow-validation.util.ts), [handle-vnpay-ipn.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/payment/src/application/commands/handle-vnpay-ipn.command.ts), and [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts) (plus the extracted `prisma-admin-dashboard.ts`, `prisma-admin-connectors.ts`, and `prisma-admin-billing.ts` modules) all preserve existing signatures and behavior.
+   - Pre-existing unrelated working-tree files (`docs/diagram/*`, `logs/ai-sessions/*`, `report/*`, `specs/refractor-long-code/plan.md`) were left untouched.
+
+2. **Verification Status**
+   - **Frontend:** `eslint .`, `tsc -b`, `vite build`, and the targeted SSE/Cron Vitest suites (`sse-client.test.ts`, `execution.service.test.ts`, `CronField.test.tsx`, `cron.util.test.ts`) all passed.
+   - **Backend:** ESLint passed with 0 errors on all modified files; **29 suites / 384 tests** (`execution`, `triggers`, `http-package`) and **11 suites / 65 tests** (`designer`, `payment`, `admin-billing`, `admin-connectors`) passed.
+   - **Remaining unverified:** Integration/E2E suites requiring live PostgreSQL/Redis, and `safe-request.spec.ts` (blocked by sandbox local socket binding).
+
+---
+
+## Turn 16
+
+### 👤 Prompt:
+
+anywhere to refractor more
+long functions
+the goal is just to make code readable
+
+### 🤖 AI Output:
+
+Refactored [prisma-subscription.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/subscription/src/infrastructure/persistence/prisma-subscription.repository.ts) to break down its two longest methods:
+- **`reserveQuota()`**: extracted `logQuotaDenied()` (removing 4 duplicated `JSON.stringify` warn blocks) and `reserveUsageInTransaction()`.
+- **`applyDueLifecycleTransitions()`**: extracted `applyDueTransition()` and `renewSubscriptionPeriod()` (removing duplicated renewal update + usage creation logic).
+- **Verified:** `test/unit/subscription` (**6 suites, 27 tests passed**) and ESLint (**0 errors**).
+
+---
+
+### Remaining Candidates (Optional)
+Most remaining large files are static data (`node-guides.ts`, `nodeSampleOutputs.ts`), shadcn UI primitives (`chart.tsx`, `dropdown-menu.tsx`, `select.tsx`), or DTOs (`admin.dto.ts`), which don't need refactoring. The only notable remaining files with non-trivial logic are:
+- **Backend:** [safe-request.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/apps/src/http/safe-request.ts) (348 lines), [llm-generate-executor.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/executors/llm-generate-executor.ts) (189 lines)
+- **Frontend:** [cron.util.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/utils/cron.util.ts) (371 lines), [WorkflowCanvasPreview.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/home/components/WorkflowCanvasPreview.tsx) (336 lines), [NodeTypesPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/admin/pages/NodeTypesPage.tsx) (257 lines)
+
+Let me know if you want me to refactor any of those next or stop here!
+
+---
+
+## Turn 17
+
+### 👤 Prompt:
+
+review
+make sure lint,build,test pass
+
+### 🤖 AI Output:
+
+All verification checks have been executed after the final edit:
+
+### Frontend (`frontend/`)
+- **Tests:** `npm --prefix frontend test` — **69 test files, 232 tests passed**.
+- **Lint:** `npm --prefix frontend run lint` (`eslint .`) — **passed** (0 errors, 0 warnings).
+- **Typecheck & Build:** `npm --prefix frontend run build` (`tsc -b && vite build`) — **passed** (built in 7.00s).
+
+### Backend (`monolith-backend/`)
+- **Unit Tests:** All **64 test suites** passed:
+  - 59 suites / 628 tests passed in the sandbox (`npx jest test/unit`).
+  - 5 socket-binding HTTP/supertest suites / 107 tests (`safe-request.spec.ts`, `node-metadata-http.spec.ts`, `admin-audit.spec.ts`, `admin-executions.spec.ts`, `admin-node-types.spec.ts`) passed outside the sandbox.
+- **Lint:** `npm --prefix monolith-backend run lint:ci` — **0 errors** in all refactored modules (`execution`, `triggers`, `apps`, `admin`, `designer`, `payment`, `subscription`); 1 pre-existing error remains in [user.mapper.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/auth/src/infrastructure/persistence/mappers/user.mapper.ts#L11) (`googleId` missing on the generated Prisma client).
+- **Build:** `npx nest build` — **0 errors** in all refactored modules; the same 5 pre-existing TypeScript errors remain in `libs/auth` (`user.mapper.ts` and `prisma-user.repository.ts`) due to the stale Prisma client.
+- **Not run:** Integration and E2E suites requiring live PostgreSQL/Redis.
 
 ---
 

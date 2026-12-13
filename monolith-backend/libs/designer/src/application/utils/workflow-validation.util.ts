@@ -130,11 +130,27 @@ export function validateWorkflowDraft(
 ): PublishValidationReport {
   const nodes = definition.nodes ?? [];
   const edges = definition.edges ?? [];
-  const issues: PublishValidationIssue[] = [];
-
   const triggers = getTriggerNodes(nodes, nodeTypesByKey);
   const actions = getActionNodes(nodes, nodeTypesByKey);
 
+  const issues: PublishValidationIssue[] = [
+    ...validateTriggerAndActionPresence(triggers, actions),
+    ...validateNodesConfiguration(nodes, nodeTypesByKey),
+    ...validateActionReachability(triggers, actions, edges),
+    ...validateGraphShape(nodes, edges, nodeTypesByKey),
+  ];
+
+  return {
+    isValid: issues.length === 0,
+    issues,
+  };
+}
+
+function validateTriggerAndActionPresence(
+  triggers: ValidationWorkflowNode[],
+  actions: ValidationWorkflowNode[],
+): PublishValidationIssue[] {
+  const issues: PublishValidationIssue[] = [];
   if (triggers.length === 0) {
     issues.push({
       code: 'NO_TRIGGER',
@@ -142,7 +158,6 @@ export function validateWorkflowDraft(
       message: 'Workflow must contain at least one trigger node.',
     });
   }
-
   if (actions.length === 0) {
     issues.push({
       code: 'NO_ACTION',
@@ -150,12 +165,18 @@ export function validateWorkflowDraft(
       message: 'Workflow must contain at least one action node.',
     });
   }
+  return issues;
+}
 
-  // Schema validation
+function validateNodesConfiguration(
+  nodes: ValidationWorkflowNode[],
+  nodeTypesByKey: Map<string, NodeCatalogTypeMetadata>,
+): PublishValidationIssue[] {
+  const issues: PublishValidationIssue[] = [];
+
   for (const node of nodes) {
     const key = getNodeKey(node);
     const nodeType = key ? nodeTypesByKey.get(key) : undefined;
-
     if (!nodeType) {
       issues.push({
         code: 'UNKNOWN_NODE_TYPE',
@@ -166,78 +187,98 @@ export function validateWorkflowDraft(
       continue;
     }
 
-    const schema =
-      nodeType.configSchema &&
-      typeof nodeType.configSchema === 'object' &&
-      'required' in nodeType.configSchema
-        ? (nodeType.configSchema as { required?: unknown })
-        : null;
-
-    const requiredFields = Array.isArray(schema?.required)
-      ? schema.required.filter(
-          (field): field is string => typeof field === 'string',
-        )
-      : [];
     const config = node.data?.config ?? {};
-
-    for (const field of requiredFields) {
-      const value = config[field];
-      const isMissing =
-        value === undefined ||
-        value === null ||
-        (typeof value === 'string' && value.trim().length === 0);
-
-      if (isMissing) {
-        issues.push({
-          code: 'REQUIRED_FIELD_MISSING',
-          severity: 'error',
-          nodeId: node.id,
-          field,
-          message: `Required field "${field}" is missing for ${node.data?.name ?? key}.`,
-        });
-      }
-    }
-
+    issues.push(
+      ...validateRequiredFields(node, key ?? node.id, nodeType, config),
+    );
     if (key === 'trigger.schedule') {
-      const scheduleResult = parseScheduleConfig(config);
-      if (!scheduleResult.ok) {
-        for (const err of scheduleResult.errors) {
-          issues.push({
-            code: err.code,
-            severity: 'error',
-            nodeId: node.id,
-            field: err.field,
-            message: err.message,
-          });
-        }
-      }
+      issues.push(...validateScheduleNode(node.id, config));
     }
   }
 
-  // Graph reachability validation
+  return issues;
+}
+
+function validateRequiredFields(
+  node: ValidationWorkflowNode,
+  nodeLabel: string,
+  nodeType: NodeCatalogTypeMetadata,
+  config: Record<string, unknown>,
+): PublishValidationIssue[] {
+  const schema =
+    nodeType.configSchema &&
+    typeof nodeType.configSchema === 'object' &&
+    'required' in nodeType.configSchema
+      ? (nodeType.configSchema as { required?: unknown })
+      : null;
+
+  const requiredFields = Array.isArray(schema?.required)
+    ? schema.required.filter(
+        (field): field is string => typeof field === 'string',
+      )
+    : [];
+
+  const issues: PublishValidationIssue[] = [];
+  for (const field of requiredFields) {
+    const value = config[field];
+    const isMissing =
+      value === undefined ||
+      value === null ||
+      (typeof value === 'string' && value.trim().length === 0);
+
+    if (isMissing) {
+      issues.push({
+        code: 'REQUIRED_FIELD_MISSING',
+        severity: 'error',
+        nodeId: node.id,
+        field,
+        message: `Required field "${field}" is missing for ${node.data?.name ?? nodeLabel}.`,
+      });
+    }
+  }
+  return issues;
+}
+
+function validateScheduleNode(
+  nodeId: string,
+  config: Record<string, unknown>,
+): PublishValidationIssue[] {
+  const scheduleResult = parseScheduleConfig(config);
+  if (scheduleResult.ok) return [];
+  return scheduleResult.errors.map((err) => ({
+    code: err.code,
+    severity: 'error' as const,
+    nodeId,
+    field: err.field,
+    message: err.message,
+  }));
+}
+
+function validateActionReachability(
+  triggers: ValidationWorkflowNode[],
+  actions: ValidationWorkflowNode[],
+  edges: ValidationWorkflowEdge[],
+): PublishValidationIssue[] {
   const adjacency = new Map<string, string[]>();
   for (const edge of edges) {
     if (typeof edge.source !== 'string' || typeof edge.target !== 'string') {
       continue;
     }
-    adjacency.set(edge.source, [
-      ...(adjacency.get(edge.source) ?? []),
-      edge.target,
-    ]);
+    const targets = adjacency.get(edge.source) ?? [];
+    targets.push(edge.target);
+    adjacency.set(edge.source, targets);
   }
 
   const reachable = new Set<string>();
   const pending = triggers.map((trigger) => trigger.id);
   while (pending.length > 0) {
     const nodeId = pending.pop();
-    if (typeof nodeId !== 'string' || reachable.has(nodeId)) {
-      continue;
-    }
-
+    if (typeof nodeId !== 'string' || reachable.has(nodeId)) continue;
     reachable.add(nodeId);
     pending.push(...(adjacency.get(nodeId) ?? []));
   }
 
+  const issues: PublishValidationIssue[] = [];
   for (const action of actions) {
     if (!reachable.has(action.id)) {
       issues.push({
@@ -248,13 +289,7 @@ export function validateWorkflowDraft(
       });
     }
   }
-
-  issues.push(...validateGraphShape(nodes, edges, nodeTypesByKey));
-
-  return {
-    isValid: issues.length === 0,
-    issues,
-  };
+  return issues;
 }
 
 /**
@@ -266,21 +301,30 @@ function validateGraphShape(
   edges: ValidationWorkflowEdge[],
   nodeTypesByKey: Map<string, NodeCatalogTypeMetadata>,
 ): PublishValidationIssue[] {
-  const issues: PublishValidationIssue[] = [];
-  const valid = edges.filter(
+  const validEdges = edges.filter(
     (edge) =>
       typeof edge?.source === 'string' && typeof edge?.target === 'string',
   );
 
+  return [
+    ...validateStartAndCycles(validEdges),
+    ...validateEdgeOutputHandles(nodes, validEdges, nodeTypesByKey),
+  ];
+}
+
+function validateStartAndCycles(
+  validEdges: ValidationWorkflowEdge[],
+): PublishValidationIssue[] {
+  const issues: PublishValidationIssue[] = [];
   const incoming = new Map<string, number>();
   const outgoing = new Map<string, string[]>();
   const involved = new Set<string>();
-  for (const edge of valid) {
+
+  for (const edge of validEdges) {
     incoming.set(edge.target, (incoming.get(edge.target) ?? 0) + 1);
-    outgoing.set(edge.source, [
-      ...(outgoing.get(edge.source) ?? []),
-      edge.target,
-    ]);
+    const targets = outgoing.get(edge.source) ?? [];
+    targets.push(edge.target);
+    outgoing.set(edge.source, targets);
     involved.add(edge.source);
     involved.add(edge.target);
   }
@@ -316,14 +360,25 @@ function validateGraphShape(
     });
   }
 
+  return issues;
+}
+
+function validateEdgeOutputHandles(
+  nodes: ValidationWorkflowNode[],
+  validEdges: ValidationWorkflowEdge[],
+  nodeTypesByKey: Map<string, NodeCatalogTypeMetadata>,
+): PublishValidationIssue[] {
+  const issues: PublishValidationIssue[] = [];
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
-  for (const edge of valid) {
+
+  for (const edge of validEdges) {
     const handle = edge.sourceHandle;
     if (typeof handle !== 'string' || !handle.startsWith('out:')) continue;
     const source = nodesById.get(edge.source);
     const key = source ? getNodeKey(source) : undefined;
     const nodeType = key ? nodeTypesByKey.get(key) : undefined;
     if (!source || !nodeType) continue;
+
     const outputs = resolveOutputs(
       nodeType.configSchema,
       source.data?.config ?? {},
@@ -337,5 +392,6 @@ function validateGraphShape(
       });
     }
   }
+
   return issues;
 }

@@ -18,7 +18,7 @@ import {
   parseCronToPreset,
   WEEKDAY_OPTIONS,
 } from '../../utils/cron.util';
-import type { CronPresetKind } from '../../utils/cron.util';
+import type { CronPresetKind, CronPresetState } from '../../utils/cron.util';
 
 interface CronFieldProps {
   id: string;
@@ -52,6 +52,33 @@ function parseTimeValue(raw: string): { hour: number; minute: number } | null {
   return { hour, minute };
 }
 
+const DEFAULT_PRESET_STATES: Record<
+  Exclude<CronPresetKind, 'custom'>,
+  CronPresetState
+> = {
+  every_minute: { preset: 'every_minute' },
+  hourly: { preset: 'hourly', minute: 0 },
+  daily: { preset: 'daily', hour: 9, minute: 0 },
+  weekly: { preset: 'weekly', hour: 9, minute: 0, weekdays: [1, 2, 3, 4, 5] },
+  monthly: { preset: 'monthly', hour: 9, minute: 0, dayOfMonth: 1 },
+};
+
+function updatePresetTime(
+  parsed: CronPresetState,
+  time: { hour: number; minute: number },
+): string | null {
+  if (parsed.preset === 'daily') {
+    return buildCronFromPreset({ preset: 'daily', ...time });
+  }
+  if (parsed.preset === 'weekly') {
+    return buildCronFromPreset({ preset: 'weekly', weekdays: parsed.weekdays, ...time });
+  }
+  if (parsed.preset === 'monthly') {
+    return buildCronFromPreset({ preset: 'monthly', dayOfMonth: parsed.dayOfMonth, ...time });
+  }
+  return null;
+}
+
 export function CronField({
   id,
   label,
@@ -76,61 +103,14 @@ export function CronField({
       return;
     }
     setForceCustom(false);
-    switch (nextPreset) {
-      case 'every_minute':
-        onChange(buildCronFromPreset({ preset: 'every_minute' }));
-        break;
-      case 'hourly':
-        onChange(buildCronFromPreset({ preset: 'hourly', minute: 0 }));
-        break;
-      case 'daily':
-        onChange(buildCronFromPreset({ preset: 'daily', hour: 9, minute: 0 }));
-        break;
-      case 'weekly':
-        onChange(
-          buildCronFromPreset({
-            preset: 'weekly',
-            hour: 9,
-            minute: 0,
-            weekdays: [1, 2, 3, 4, 5],
-          }),
-        );
-        break;
-      case 'monthly':
-        onChange(
-          buildCronFromPreset({
-            preset: 'monthly',
-            hour: 9,
-            minute: 0,
-            dayOfMonth: 1,
-          }),
-        );
-        break;
-    }
+    onChange(buildCronFromPreset(DEFAULT_PRESET_STATES[nextPreset]));
   };
 
   const handleTimeChange = (rawTime: string) => {
     const time = parseTimeValue(rawTime);
     if (!time) return;
-    if (parsed.preset === 'daily') {
-      onChange(buildCronFromPreset({ preset: 'daily', ...time }));
-    } else if (parsed.preset === 'weekly') {
-      onChange(
-        buildCronFromPreset({
-          preset: 'weekly',
-          weekdays: parsed.weekdays,
-          ...time,
-        }),
-      );
-    } else if (parsed.preset === 'monthly') {
-      onChange(
-        buildCronFromPreset({
-          preset: 'monthly',
-          dayOfMonth: parsed.dayOfMonth,
-          ...time,
-        }),
-      );
-    }
+    const nextExpr = updatePresetTime(parsed, time);
+    if (nextExpr) onChange(nextExpr);
   };
 
   const toggleWeekday = (day: number) => {
