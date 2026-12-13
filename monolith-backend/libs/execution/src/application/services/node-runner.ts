@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { NodeTypePolicyPort, NodeTypeDisabledError } from '@app/node-library';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
 import { NodeLogRecord } from '../../domain/models/execution.types';
@@ -51,53 +51,20 @@ export interface NodeRunResult {
 
 @Injectable()
 export class NodeRunner {
-  private readonly configResolver: NodeConfigResolver;
-  private readonly observer: NodeExecutionObserver;
-  private readonly onceStrategy: OnceExecutionStrategy;
-  private readonly perItemStrategy: PerItemExecutionStrategy;
-  private readonly executors: ReadonlyMap<string, INodeExecutor>;
-
   constructor(
-    configResolverOrRepo: NodeConfigResolver | ExecutionRepository,
-    observerOrExecutors:
-      NodeExecutionObserver | ReadonlyMap<string, INodeExecutor>,
-    onceStrategyOrPublisher?: OnceExecutionStrategy | ExecutionEventPublisher,
-    perItemStrategy?: PerItemExecutionStrategy,
+    private readonly configResolver: NodeConfigResolver,
+    private readonly observer: NodeExecutionObserver,
+    private readonly onceStrategy: OnceExecutionStrategy,
+    private readonly perItemStrategy: PerItemExecutionStrategy,
     @Inject('NODE_EXECUTORS_MAP')
-    executorsMap?: ReadonlyMap<string, INodeExecutor>,
+    private readonly executors: ReadonlyMap<string, INodeExecutor>,
+    @Optional()
+    @Inject(NodeTypePolicyPort)
     private readonly nodeTypePolicy?: Pick<
       NodeTypePolicyPort,
       'isExecutionAllowed'
     >,
-  ) {
-    // Injected DI signature: (configResolver, observer, onceStrategy, perItemStrategy, executorsMap)
-    if (
-      perItemStrategy !== undefined ||
-      (configResolverOrRepo &&
-        typeof (configResolverOrRepo as NodeConfigResolver).applyDefaults ===
-          'function')
-    ) {
-      this.configResolver = configResolverOrRepo as NodeConfigResolver;
-      this.observer = observerOrExecutors as NodeExecutionObserver;
-      this.onceStrategy = onceStrategyOrPublisher as OnceExecutionStrategy;
-      this.perItemStrategy = perItemStrategy as PerItemExecutionStrategy;
-      this.executors = executorsMap ?? new Map();
-    } else {
-      // Backward-compatible signature: (repository, executorsMap, eventPublisher?)
-      const repo = configResolverOrRepo as ExecutionRepository;
-      const publisher = onceStrategyOrPublisher as
-        ExecutionEventPublisher | undefined;
-      const rawExecutors = observerOrExecutors as ReadonlyMap<
-        string,
-        INodeExecutor
-      >;
-      this.configResolver = new NodeConfigResolver(repo);
-      this.observer = new NodeExecutionObserver(repo, publisher);
-      this.onceStrategy = new OnceExecutionStrategy(this.configResolver);
-      this.perItemStrategy = new PerItemExecutionStrategy(this.configResolver);
-      this.executors = rawExecutors;
-    }
-  }
+  ) {}
 
   static create(
     repository: ExecutionRepository,

@@ -91,7 +91,7 @@ async function run(
   };
   const repository = new HttpRepository(version, credentialConnector);
   const publisher = new InMemoryExecutionEventPublisher();
-  const engine = new WorkflowEngine(
+  const engine = WorkflowEngine.create(
     repository,
     packageExecutors(registry),
     catalog,

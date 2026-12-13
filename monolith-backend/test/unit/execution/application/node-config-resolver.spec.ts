@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { InvalidCredentialFormatError } from '@app/execution/application/errors/execution.errors';
 import { NodeConfigResolver } from '@app/execution/application/services/node-config-resolver';
 import { ExecutionRepository } from '@app/execution/domain/repositories/execution.repository';
 import { INodeExecutor } from '@app/execution/domain/entities/node-executor';
@@ -67,14 +67,14 @@ describe('NodeConfigResolver', () => {
       expect(repository.resolveCredential).not.toHaveBeenCalled();
     });
 
-    it('throws BadRequestException when credential_id format is not UUID', async () => {
+    it('throws InvalidCredentialFormatError when credential_id format is not UUID', async () => {
       await expect(
         resolver.resolveCredential(
           mockExecutor,
           { credential_id: 'not-a-uuid' },
           'owner-1',
         ),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(InvalidCredentialFormatError);
     });
 
     it('throws Error when credential is not found in repository', async () => {

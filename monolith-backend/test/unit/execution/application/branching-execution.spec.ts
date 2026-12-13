@@ -120,7 +120,7 @@ async function run(nodes: unknown[], edges: unknown[]) {
     workflowOwnerId: 'actor-1',
     definition: { nodes, edges },
   });
-  const engine = new WorkflowEngine(
+  const engine = WorkflowEngine.create(
     repository,
     [new Source(), new Route(), new Tag(), new Failing(), new Misroute()],
     new Catalog(),

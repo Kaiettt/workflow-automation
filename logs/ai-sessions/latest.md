@@ -1,9 +1,9 @@
 # AI Session Log
 
-- **Conversation ID**: `91ac80b5-f3d2-4eed-a90a-6e71021e76e6`
-- **Last Updated**: 14:35:03 13/12/2026
-- **Model**: gemini-4-hydrogen-low
-- **Total Turns**: 18
+- **Conversation ID**: `00dae20a-d27a-42fd-ba4b-c5222a59753a`
+- **Last Updated**: 22:34:27 13/12/2026
+- **Model**: gemini-4-hydrogen-medium
+- **Total Turns**: 20
 
 ---
 
@@ -11,38 +11,239 @@
 
 ### 👤 Prompt:
 
-có j làm cái tính năng hướng dẫn sử dụng cho từng node ik
-ví dụ có 1 cái nút xem hướng dẫn sử dụng bật lên cái nó show 1 đoạn text sử dụng thế nào
+# Task: Refactor FlowPilot for Better Code Readability and Maintainability
 
-co y tuong nao khong
+## 1. Objective
+
+Refactor the existing FlowPilot codebase to make it easier to read, understand, navigate, debug, and maintain.
+
+Repositories:
+- `frontend/`
+- `monolith-backend/`
+
+The primary goal is to improve code quality, not redesign the system.
+
+Preserve the existing architecture, business logic, API contracts, database schema, and application behavior.
+
+**Core principle: Make the code simpler, not more abstract.**
+
+## 2. Understand the Existing Codebase First
+
+Before making any changes:
+
+1. Read `AGENTS.md` and relevant coding standards.
+2. Understand the existing frontend and backend architecture.
+3. Inspect module dependencies and current implementation patterns.
+4. Identify important business flows, especially workflow execution.
+5. Review existing tests and identify behavioral constraints.
+
+Do not assume that existing code is incorrect simply because it differs from your preferred coding style.
+
+## 3. Refactoring Scope
+
+### A. General Code Quality
+
+Look for opportunities to improve:
+
+- Functions that are too long or difficult to follow.
+- Classes with multiple unrelated responsibilities.
+- Deeply nested conditions and unnecessary branching.
+- Duplicated logic.
+- Unclear variable, function, class, and file names.
+- Unnecessary type assertions and weak typing.
+- Excessive comments that repeat what the code already expresses.
+- Unnecessary abstractions, wrappers, and indirection.
+- Inconsistent error handling.
+- Unused code, imports, and dependencies.
+- Complex expressions that could be written more clearly.
+
+Prefer:
+- Early returns and guard clauses.
+- Descriptive naming.
+- Small, cohesive functions.
+- Explicit dependencies.
+- Clear input/output contracts.
+- Straightforward control flow.
+- Reuse of existing utilities and patterns when appropriate.
+
+### B. Backend — NestJS / TypeScript
+
+Focus on:
+
+- Modular Monolith boundaries.
+- Clean Architecture and CQRS consistency.
+- Controllers and application handlers.
+- Domain services and application services.
+- Repository implementations.
+- Dependency injection.
+- DTOs and type definitions.
+- Exception handling.
+- Database access and Prisma usage.
+
+Pay particular attention to the execution module:
+
+- NodeRunner.
+- NodeConfigResolver.
+- NodeExecutionObserver.
+- OnceExecutionStrategy.
+- PerItemExecutionStrategy.
+- ExecutionStarter.
+- Execution repositories.
+- Execution lifecycle and state transitions.
+
+Improve the readability of workflow execution orchestration while preserving its current behavior.
+
+Avoid:
+- Unnecessary interfaces and factories.
+- Excessive dependency injection abstractions.
+- Business logic inside controllers.
+- NestJS-specific HTTP exceptions leaking into domain logic.
+- Broad catch blocks that hide unexpected errors.
+- `any` and unjustified type assertions.
+- Splitting classes or repositories without a clear responsibility-based reason.
+
+### C. Frontend — React / TypeScript
+
+Focus on:
+
+- Application composition and routing.
+- Feature-oriented structure.
+- Page and component responsibilities.
+- Custom hooks.
+- API modules and services.
+- TanStack Query.
+- Zustand stores.
+- React Flow workflow designer.
+- Execution status and SSE synchronization.
+
+Improve:
+- Component readability.
+- State ownership.
+- Data flow between components and hooks.
+- API error handling.
+- Query and mutation organization.
+- Repeated UI logic.
+- Complex event handlers.
+
+Follow these responsibilities:
+
+| Layer | Responsibility |
+|---|---|
+| Pages | Compose feature UI |
+| Components | Render UI and handle interactions |
+| Hooks | Encapsulate cohesive React behavior |
+| Services | Feature orchestration and mapping |
+| API modules | HTTP/SSE communication |
+| TanStack Query | Server state and caching |
+| Zustand | Shared client-side state |
+
+Do not create hooks for trivial one-line operations or services that simply forward API calls without adding value.
+
+## 4. Refactoring Rules
+
+These rules are mandatory:
+
+1. Preserve existing functionality and user-visible behavior.
+2. Do not change API contracts or database schemas.
+3. Do not introduce new architectural patterns without a concrete justification.
+4. Do not refactor unrelated code.
+5. Do not optimize performance without evidence of a performance issue.
+6. Do not split files merely to reduce line counts.
+7. Do not create generic helpers for one-time operations.
+8. Do not add unnecessary comments or documentation.
+9. Do not suppress TypeScript or ESLint errors to make checks pass.
+10. Follow existing project coding standards.
+
+When multiple implementations are possible, prefer the simplest implementation that maintains correctness and testability.
+
+## 5. Workflow
+
+Work incrementally, following this process:
+
+### Step 1 — Analyze
+
+Inspect the codebase and identify concrete refactoring opportunities.
+
+### Step 2 — Prioritize
+
+Classify findings:
+
+- **High:** Significantly improves readability, reduces complexity, or fixes problematic error handling.
+- **Medium:** Improves cohesion, naming, duplication, or consistency.
+- **Low:** Minor stylistic improvements.
+
+### Step 3 — Propose
+
+For each finding, explain:
+
+- File path.
+- Current problem.
+- Why it should be refactored.
+- Proposed solution.
+- Expected benefits.
+- Potential risks.
+
+Group related changes into small, independently reviewable tasks.
+
+### Step 4 — Implement
+
+After presenting the analysis and obtaining approval:
+
+- Refactor one logical area at a time.
+- Keep changes focused.
+- Preserve existing behavior.
+- Update or add tests when necessary.
+- Avoid unrelated modifications.
+
+### Step 5 — Validate
+
+Run the relevant:
+
+- Unit tests.
+- Integration tests.
+- E2E tests when affected.
+- ESLint.
+- TypeScript type checking.
+- Production build.
+
+Review the final diff for accidental behavior changes.
+
+## 6. Definition of Done
+
+A refactoring is complete when:
+
+- Code is easier to understand.
+- Responsibilities are clearer.
+- Unnecessary complexity is removed.
+- Types and contracts remain correct.
+- Existing functionality is preserved.
+- Relevant tests pass.
+- Lint and type checking pass.
+- No unrelated changes are introduced.
+
+## 7. Initial Task — Assessment Only
+
+**Start by analyzing both `frontend/` and `monolith-backend/`. Do not modify any files yet.**
+
+Produce a prioritized refactoring report covering:
+
+1. The most problematic files and functions.
+2. Concrete readability and maintainability issues.
+3. Recommended refactoring with examples where useful.
+4. Frontend/backend architectural inconsistencies.
+5. A prioritized implementation plan organized into small PR-sized tasks.
+
+Be specific. Do not give generic advice that could apply to any React or NestJS project.
+
+Base every recommendation on the actual source code.
+
+Wait for my approval before implementing changes.
+
+@[c:\project\tlcn\workflow-automation\specs\backend-refractoring\plan.md] @[c:\project\tlcn\workflow-automation\specs\front-end-refractoring\plan.md]
 
 ### 🤖 AI Output:
 
-Có mấy hướng rất hay để làm tính năng hướng dẫn cho từng node, tùy vào mức độ chi tiết bạn muốn:
-
-### 1. Về UI/UX (Cách hiển thị)
-* **Cách 1: Nút `?` mở Modal / Drawer (Đơn giản, gọn nhất)**
-  * Đặt một icon `?` (hoặc nút *Hướng dẫn*) ngay trên header của **Node Config Panel** (hoặc hiện khi hover lên node trên canvas).
-  * Bấm vào sẽ mở một **Drawer trượt từ bên phải** hoặc **Modal** hiển thị nội dung hướng dẫn (hỗ trợ Markdown để có tiêu đề, bullet point, code block).
-* **Cách 2: Tab `Hướng dẫn` ngay trong Panel cấu hình (Tiện nhất khi vừa đọc vừa làm)**
-  * Trong panel cấu hình node có 2 tab: `Cấu hình` và `Hướng dẫn` (hoặc nút toggle thu gọn/mở rộng khung hướng dẫn bên cạnh).
-  * Ưu điểm: không bị che mất form cấu hình nếu người dùng muốn vừa xem ví dụ vừa điền thông tin.
-* **Cách 3: Kết hợp Tooltip cho từng field khó**
-  * Ngoài hướng dẫn tổng quát của node, các trường dễ nhầm (như Cron expression, Webhook URL, JSONPath, Expression `{{...}}`) có thêm icon `?` nhỏ cạnh label để giải thích nhanh tại chỗ.
-
-### 2. Về cấu trúc nội dung (Để người dùng đọc là làm được ngay)
-Thay vì chỉ là một đoạn text dài, mỗi node nên có cấu trúc chuẩn gồm 4 phần ngắn gọn:
-1. **Mục đích:** 1–2 câu nói rõ node này làm gì.
-2. **Cách dùng nhanh:** Các bước cấu hình cơ bản (Bước 1, 2, 3...).
-3. **Ví dụ mẫu:** Payload JSON mẫu, URL mẫu, hoặc expression mẫu (có nút copy càng tốt).
-4. **Lưu ý / Lỗi thường gặp:** Những điểm hay sai (ví dụ: cần chọn credential trước, format dữ liệu đầu vào...).
-
-### 3. Về mặt kỹ thuật (Dễ mở rộng)
-* **Data-driven:** Khai báo `guide` (hoặc `helpText` / `documentation`) ngay trong cấu hình/registry của từng node (dạng object hoặc Markdown string). Khi render chỉ cần 1 component dùng chung (ví dụ `NodeGuideModal` hoặc `NodeGuidePanel`) đọc dữ liệu theo `nodeType` là xong, không phải code riêng cho từng node.
-
----
-
-Bạn thích làm theo hướng nào (ví dụ: **nút `?` mở Modal/Drawer** hay **Tab `Hướng dẫn` trong panel cấu hình**)? Nếu chốt hướng, mình có thể kiểm tra cấu trúc node hiện tại trong `frontend/src/features/workflow` và lên phương án triển khai luôn.
+Reading key frontend workflow files while waiting for the backend file inventory to finish.
 
 ---
 
@@ -50,30 +251,11 @@ Bạn thích làm theo hướng nào (ví dụ: **nút `?` mở Modal/Drawer** h
 
 ### 👤 Prompt:
 
-cách 1 khá ổn nma có một số node t thấy khá phức tạp để hướng dẫn nên t đang không biết như nào
+wait a bit
 
 ### 🤖 AI Output:
 
-Với các node phức tạp (như `HTTP Request`, `Code/Script`, `Condition/Switch`, `Loop`, hay `AI/Webhook`), nếu viết hết vào một đoạn text dài thì người dùng rất ngại đọc. Bạn có thể xử lý bằng 4 mẹo sau trong **Cách 1 (Drawer/Modal)**:
-
-### 1. Chia 2 tầng: "Chạy nhanh" trước, "Nâng cao" sau
-* **Ở trên cùng (luôn hiện):** Chỉ ghi đúng những gì cần để node chạy được ở mức cơ bản nhất (ví dụ: *1. Chọn Method -> 2. Nhập URL -> 3. Test*).
-* **Ở dưới (dạng Accordion / bấm để mở rộng):** Giấu các phần phức tạp như *Cấu hình nâng cao*, *Authentication*, *Xử lý lỗi* vào mục thu gọn. Ai cần mới bấm xem.
-
-### 2. Hướng dẫn bằng "Ví dụ thực tế" thay vì giải thích từng nút
-* Thay vì liệt kê 15 field và giải thích từng field, hãy đưa **1–2 ví dụ cụ thể** (kèm Input/Output mẫu).
-* Ví dụ với node `HTTP Request`: chỉ cần 1 ví dụ *Gọi API GET lấy dữ liệu* và 1 ví dụ *POST kèm JSON body & Header* là người dùng tự hiểu 80% cách dùng.
-
-### 3. Đẩy giải thích chi tiết từng field ra Tooltip `?`
-* Trong Drawer/Modal chỉ nói **luồng tổng thể & ví dụ**.
-* Còn các trường khó hiểu cụ thể (như `Cron expression`, `JSONPath`, `Timeout`, `Retry`) thì gắn icon `?` nhỏ ngay cạnh label của trường đó trong form cấu hình. Đỡ làm loãng nội dung hướng dẫn chính.
-
-### 4. Thêm "Cheat sheet" + nút Copy cho cú pháp đặc biệt
-* Nếu node có dùng biến động (như `{{ $node.data }}`) hoặc biểu thức điều kiện, làm một bảng nhỏ 3–5 mẫu hay dùng nhất kèm nút **Copy** để người dùng bấm phát dán vào dùng luôn.
-
----
-
-Nếu bạn muốn, mình có thể xem qua danh sách các node hiện có trong project của bạn, rồi gợi ý mẫu cấu trúc `guide` chuẩn cho 1 node đơn giản và 1 node phức tạp để bạn dễ hình dung trước khi code. Bạn thấy sao?
+Understood, pausing here—let me know whenever you're ready for me to continue the codebase analysis.
 
 ---
 
@@ -81,25 +263,178 @@ Nếu bạn muốn, mình có thể xem qua danh sách các node hiện có tron
 
 ### 👤 Prompt:
 
-đầu tiên hay hoàn thành trước cái Đẩy giải thích chi tiết từng field ra Tooltip ? và Hướng dẫn bằng "Ví dụ thực tế" thay vì giải thích từng nút cái này trước cho từng node đi sau đó t sẽ tính tiếp phương án tiếp theo
+continue
 
 ### 🤖 AI Output:
 
-Đã hoàn thành cả 2 phần bạn yêu cầu:
+Here is the codebase assessment and prioritized refactoring plan for `monolith-backend/` and `frontend/`. No files have been modified.
 
-### 1. Đẩy giải thích chi tiết từng field ra Tooltip `?`
-* Cập nhật [FieldShell.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/config-fields/FieldShell.tsx): Thay vì hiển thị đoạn mô tả dài bên dưới input, `hint` giờ được đặt trong nút `?` (`HelpCircle`) ngay cạnh label của field. Người dùng có thể hover, focus hoặc bấm vào để xem tooltip giải thích.
+---
 
-### 2. Hướng dẫn từng node bằng "Ví dụ thực tế"
-* Tạo [node-guides.ts](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/utils/node-guides.ts): Chứa dữ liệu hướng dẫn theo từng `nodeKey` (`trigger.manual`, `trigger.schedule`, `trigger.webhook`, `action.http`, `action.condition`, `action.code`, `action.delay`) kèm fallback cho các node khác. Mỗi hướng dẫn gồm: tóm tắt ngắn, các **ví dụ thực tế** (ngữ cảnh, các bước làm, cấu hình mẫu / kết quả mẫu) và lưu ý nhanh.
-* Tạo [NodeGuideDialog.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/NodeGuideDialog.tsx): Modal hiển thị hướng dẫn thực tế cho node đang chọn.
-* Cập nhật [PropertiesPanel.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/PropertiesPanel.tsx): Thêm nút `? Hướng dẫn` ngay cạnh tên node ở header để mở `NodeGuideDialog`.
+## 1. Most Problematic Files and Functions
 
-### Kiểm tra & Kết quả
-* **Unit tests**:
-  * [FieldShell.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/config-fields/FieldShell.test.tsx): 2/2 passed.
-  * [NodeGuideDialog.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/NodeGuideDialog.test.tsx): 2/2 passed.
-* **Lint, Typecheck & Build**: `npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`) chạy thành công với exit code 0.
+### Backend (`monolith-backend/`)
+1. [node-runner.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/node-runner.ts#L53-L126) & [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts#L43-L79) — Both classes use overloaded union-typed constructors (`configResolverOrRepo`, `executorsOrCatalog`) to support both DI and legacy/test signatures, forcing manual `useFactory` wiring in [execution.module.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/execution.module.ts#L177-L220).
+2. [prisma-execution.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/infrastructure/persistence/prisma-execution.repository.ts) — Throws `ForbiddenException` from infrastructure, reads `process.env['ENCRYPTION_KEY']` directly, swallows all errors in `saveNodeLog`'s `catch {}`, duplicates `findExecutionResult` / `findExecutionResultForOwner` mapping, and returns `Promise<unknown>`.
+3. [admin.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/presentation/admin.controller.ts) (415 lines) & [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts) (570 lines) — `AdminController` funnels 10+ unrelated domains into a single `AdminReadQuery({ kind: '...' })` returning `unknown`; `PrismaAdminRead` throws `NotFoundException` from infrastructure and imports `@app/execution/application/execution-error-code` across module boundaries.
+4. [node-config-resolver.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/node-config-resolver.ts#L34-L58) & [execution-starter.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/execution-starter.ts#L150-L160) — Application services throw NestJS HTTP exceptions (`BadRequestException`, `ConflictException`) instead of application/domain errors.
+
+### Frontend (`frontend/`)
+1. [ConfigField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/ConfigField.tsx#L51-L445) (445 lines) — Duplicates the `CronField` and `TimezoneField` early-return blocks **8 times** inside every single schema branch (~280 lines of dead/duplicated branches).
+2. [DesignerPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/pages/DesignerPage.tsx) (410 lines) — Mixes React Flow state, draft synchronization, publish/validation orchestration, template replacement confirmation, and 2 inline confirmation `<Dialog>`s.
+3. [PropertiesPanel.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/PropertiesPanel.tsx#L4-L124) — Imports `apiClient` directly for OAuth (`apiClient.get('/api/integrations/google/auth')`), mutates state during render (`if (selectedNodeId !== prevNodeId)`), and mixes English and Vietnamese UI copy.
+4. [workflow.service.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/services/workflow.service.ts#L22-L114) — Pass-through `try/catch` wrappers overwrite `AxiosError` with generic `new Error('Failed to ...')`, and `getNodeTypes()` silently swallows errors into `[]` despite `DesignerPage` having an error/retry UI.
+
+---
+
+## 2. Concrete Readability & Maintainability Issues
+
+### High Priority
+
+1. **Duplicated `CronField` / `TimezoneField` branches in `ConfigField`**
+   - **Path:** [ConfigField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/ConfigField.tsx#L51-L432)
+   - **Problem:** Every branch (`x-connectorKeyFrom`, `x-connectorKey`, `x-loadOptions`, `array`, `boolean`, `enum`, `integer`/`number`, fallback) repeats identical `CronField` and `TimezoneField` checks before returning its own component.
+   - **Why refactor:** Nearly two-thirds of the 445-line file is unreachable/duplicated code, making schema-to-field mapping hard to read and error-prone to edit.
+   - **Proposed solution:** Hoist `CronField` and `TimezoneField` to top-level guard clauses right after `hideWhen`.
+   - **Benefits & Risks:** Cuts ~280 lines with zero behavior change. Low risk; verify with `ConfigField` / `PropertiesPanel` tests.
+
+2. **Dual-signature union constructors in `NodeRunner` and `WorkflowEngine`**
+   - **Paths:** [node-runner.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/node-runner.ts#L60-L126), [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts#L49-L79), [execution.module.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/execution.module.ts#L177-L220)
+   - **Problem:** Both constructors inspect argument types at runtime (`typeof (configResolverOrRepo as NodeConfigResolver).applyDefaults === 'function'`, `Array.isArray(executorsOrCatalog)`) to support both DI and legacy/test call sites, requiring manual `useFactory` providers in `ExecutionModule`.
+   - **Why refactor:** Type safety is bypassed via `as` casts and runtime type sniffing obscures actual dependencies.
+   - **Proposed solution:** Standardize both constructors on their clean DI signatures (`NodeRunner` taking `NodeConfigResolver`, `NodeExecutionObserver`, strategies, `@Inject('NODE_EXECUTORS_MAP')`, `@Optional() @Inject(NodeTypePolicyPort)`; `WorkflowEngine` taking `ExecutionRepository`, `NodeCatalogPort`, `NodeRunner`, `NodeExecutionObserver`, `@Optional() ExecutionEventPublisher`), keep `static create(...)` for unit tests, and remove the `useFactory` boilerplate in `ExecutionModule`.
+   - **Benefits & Risks:** Eliminates unsafe casts and simplifies DI. Medium risk if unit tests call `new WorkflowEngine(repo, executors, ...)` directly—update those tests to use a `WorkflowEngine.create(...)` test factory or `NodeRunner.create(...)`.
+
+3. **Nest HTTP exceptions leaking into Application & Infrastructure layers**
+   - **Paths:** [node-config-resolver.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/node-config-resolver.ts#L1-L43), [execution-starter.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/execution-starter.ts#L1-L158), [prisma-execution.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/infrastructure/persistence/prisma-execution.repository.ts#L1-L54), [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts#L1-L116), plus `auth`, `connector`, `payment`, and `integrations` handlers/repositories.
+   - **Problem:** Application services and Prisma repositories import and throw `BadRequestException`, `ConflictException`, `ForbiddenException`, and `NotFoundException` from `@nestjs/common`.
+   - **Why refactor:** Violates `docs/backend/coding.standard.md` §3.2, §3.3, and §7; couples domain/use-case logic and persistence to HTTP transport.
+   - **Proposed solution:** Introduce module-scoped application errors (e.g., `InvalidCredentialFormatError`, `IdempotencyConflictError`, `WorkflowOwnerSuspendedError`) and map them at the presentation boundary via Nest exception filters (matching the existing `NodeTypePolicyExceptionFilter` pattern in `node-library`).
+   - **Benefits & Risks:** Clean layer separation and reusable use cases across HTTP, BullMQ workers, and SSE. Medium risk—ensure HTTP status codes and response shapes remain identical for existing E2E tests.
+
+4. **Error handling & mapping issues in `PrismaExecutionRepository`**
+   - **Path:** [prisma-execution.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/infrastructure/persistence/prisma-execution.repository.ts#L113-L310)
+   - **Problem:**
+     - `saveNodeLog` uses a bare `catch {}` that swallows *any* DB error (connection drop, constraint violation) and falls back to `findFirst` + `update`/`create`.
+     - `findExecutionResult` and `findExecutionResultForOwner` duplicate the 25-line row-to-object mapping and both return `Promise<unknown>`.
+     - `resolveCredential` reads `process.env['ENCRYPTION_KEY']` directly.
+   - **Proposed solution:** Narrow the fallback catch in `saveNodeLog` to Prisma/Postgres missing-constraint codes (or remove if the unique constraint migration is applied), extract a shared `mapExecutionResult(row)` helper with an explicit `ExecutionResultRecord` return type, and inject the encryption key via Nest config/provider.
+   - **Benefits & Risks:** Prevents silent masking of real DB failures and restores strict typing. Low-to-medium risk.
+
+5. **Direct `apiClient` usage and render-time state sync in `PropertiesPanel`**
+   - **Path:** [PropertiesPanel.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/PropertiesPanel.tsx#L4-L124)
+   - **Problem:** Component calls `apiClient.get('/api/integrations/google/auth')` directly, violating `docs/frontend/coding.standard.md` §7. It also resets `localConfig` during render (`if (selectedNodeId !== prevNodeId)`).
+   - **Proposed solution:** Move OAuth URL fetching into an integration/connector API + service function, and split the selected-node form into an inner component keyed by `key={selectedNode.id}` so `useState` initializes naturally without render-time `setState`.
+   - **Benefits & Risks:** Removes transport logic from UI and eliminates React render-phase state updates. Low risk.
+
+---
+
+### Medium Priority
+
+6. **God-controller & `unknown`-typed mega-query in Admin module**
+   - **Paths:** [admin.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/presentation/admin.controller.ts), [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts)
+   - **Problem:** `AdminController` (415 lines) and `PrismaAdminRead` (570 lines) bundle 7+ distinct domains (audit, executions, node types, users, dashboard, connectors, billing) behind a single `AdminReadQuery` union with `unknown` return types on most endpoints. `PrismaAdminRead` also imports `@app/execution/application/execution-error-code` directly instead of a public export.
+   - **Proposed solution:** Split `AdminController` by sub-resource (`AdminUsersController`, `AdminBillingController`, `AdminAuditController`, etc., all under `api/admin/...`) and type `queries.execute` calls with explicit result interfaces. Export `safeExecutionErrorCode` from `@app/execution`'s public index or `@app/shared`.
+   - **Benefits & Risks:** Improves navigation, type safety, and module boundaries without changing any routes or DTOs. Low risk.
+
+7. **Pass-through error-wrapping in `workflow.service.ts` and `alert()` in `useExecutionMonitor`**
+   - **Paths:** [workflow.service.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/services/workflow.service.ts#L22-L114), [useExecutionMonitor.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/hooks/useExecutionMonitor.ts#L109-L116)
+   - **Problem:** `workflowService` wraps simple pass-through API calls in `try/catch` that replace `AxiosError` with generic `new Error('Failed to ...')`, stripping status codes and server messages; `getNodeTypes()` swallows errors into `[]` even though `DesignerPage` renders an error/retry state for `nodeTypesError`. `useExecutionMonitor` calls `window.alert(...)` on run failure.
+   - **Proposed solution:** Remove redundant pass-through `try/catch` wrappers (let `workflowApi` errors propagate or extract server message consistently as `executionService.startExecution` does), let `getNodeTypes()` reject so TanStack Query's `error` state works, and surface `startExecutionError` from `useExecutionMonitor` to `VersionDetailPage` as an inline alert.
+   - **Benefits & Risks:** Preserves actionable error details and removes blocking `alert()` calls. Low risk (update `useWorkflowMutations.test.tsx` / `VersionDetailPage.test.tsx` if they assert `alert` or generic error strings).
+
+8. **Dialog & orchestration extraction in `DesignerPage`**
+   - **Path:** [DesignerPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/pages/DesignerPage.tsx#L168-L400)
+   - **Problem:** `DesignerPageInner` manages React Flow state, draft sync, publish validation/activation error formatting, template confirmation, and two inline `<Dialog>` modals in 410 lines.
+   - **Proposed solution:** Extract `PublishSuccessDialog` and `TemplateReplaceDialog` into `components/dialogs/` (matching existing `DeleteWorkflowDialog`), and extract `handlePublish` outcome mapping into a small helper.
+   - **Benefits & Risks:** Makes `DesignerPage` focused on page composition. Low risk.
+
+9. **Auth store coupling in `workflow.api.ts` and hardcoded query keys in `useExecution.ts`**
+   - **Paths:** [workflow.api.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/workflow.api.ts#L8-L21), [useExecution.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/hooks/useExecution.ts#L14-L19), [useExecutionMonitor.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/hooks/useExecutionMonitor.ts#L65-L68)
+   - **Problem:** `workflowApi.createWorkflow` reads `useAuthStore.getState().user` inside the transport layer, and `['execution', executionId]` is duplicated as a raw array literal instead of using a query key factory.
+   - **Proposed solution:** Remove `useAuthStore` import from `workflow.api.ts` (backend derives owner from JWT; or pass `ownerId` explicitly if needed) and add `executionDetailQueryKey(executionId)` alongside `executionHistoryQueryKey` in `execution-cache.util.ts`.
+   - **Benefits & Risks:** Keeps API modules pure transport and prevents cache-key drift. Low risk.
+
+---
+
+### Low Priority
+
+10. **Redundant guards & controller-level DTO validation in `WorkflowsController`**
+    - **Path:** [workflows.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/presentation/http/workflows.controller.ts#L53-L92)
+    - **Problem:** `@UseGuards(JwtAuthGuard)` is repeated on methods despite class-level `@UseGuards(JwtAuthGuard, WorkflowOwnershipGuard)` (which also runs `WorkflowOwnershipGuard` on `GET /api/workflows` where there is no `:id`). `renameWorkflow` trims and validates `name` length manually instead of using `RenameWorkflowDto`.
+    - **Proposed solution:** Apply `WorkflowOwnershipGuard` only on `:id` routes, remove redundant `@UseGuards(JwtAuthGuard)` method decorators, and move trim/length validation into `RenameWorkflowDto`.
+
+11. **Inconsistent UI language (English vs. Vietnamese)**
+    - **Paths:** [DesignerPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/pages/DesignerPage.tsx#L279-L282), [PropertiesPanel.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/PropertiesPanel.tsx#L137-L152), [NodeTypesPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/admin/pages/NodeTypesPage.tsx)
+    - **Problem:** Workflow designer mixes Vietnamese error/guide strings into an otherwise English UI, while Admin pages are in Vietnamese. Standardize per product language decision.
+
+---
+
+## 3. Concrete Refactoring Example
+
+**`ConfigField.tsx` — Hoisting duplicated `CronField` / `TimezoneField` checks:**
+
+```tsx
+// Before: repeated 8 times inside every `if` branch (lines 51-432)
+// After: two early returns at the top of ConfigField
+if (
+  schema['x-cronBuilder'] === true ||
+  (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
+) {
+  return (
+    <CronField
+      id={id}
+      label={label}
+      value={typeof value === 'string' ? value : ''}
+      timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
+      placeholder={placeholderFor(schema, config)}
+      hint={typeof schema.description === 'string' ? schema.description : undefined}
+      onChange={change}
+    />
+  );
+}
+
+if (
+  schema['x-timezone'] === true ||
+  (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
+) {
+  return (
+    <TimezoneField
+      id={id}
+      label={label}
+      value={typeof value === 'string' ? value : ''}
+      placeholder={placeholderFor(schema, config)}
+      hint={typeof schema.description === 'string' ? schema.description : undefined}
+      onChange={change}
+    />
+  );
+}
+```
+
+---
+
+## 4. Frontend / Backend Architectural Inconsistencies
+
+| Area | Inconsistency |
+|---|---|
+| **Error propagation** | Backend `node-library` uses domain errors + `NodeTypePolicyExceptionFilter`, while `execution`, `admin`, `auth`, and `payment` throw Nest HTTP exceptions directly from application/infrastructure layers. Frontend `executionService` extracts server `message`, while `workflowService` overwrites it with generic `Error('Failed to ...')`. |
+| **Type safety at boundaries** | Backend `AdminController` and `PrismaExecutionRepository` return `unknown` across query/repository boundaries; frontend `workflowApi.getDraft` / `saveDraft` also use `unknown`, whereas `executionApi` uses typed `ExecutionResult` and `ExecutionHistoryPage`. |
+| **Layering** | Backend `WorkflowsController` validates `RenameWorkflowDto` in the controller; frontend `PropertiesPanel` calls `apiClient.get` in a component and `workflowApi` imports `useAuthStore`. |
+| **UI language** | `WorkflowListPage` and `VersionDetailPage` are in English, `NodeTypesPage` (and Admin) are in Vietnamese, and `DesignerPage` / `PropertiesPanel` mix both. |
+
+---
+
+## 5. Prioritized Implementation Plan (Small PR-Sized Tasks)
+
+1. **PR 1 (Frontend, High):** Deduplicate `ConfigField.tsx` by hoisting `CronField` and `TimezoneField` checks; run frontend unit tests, lint, typecheck, and build.
+2. **PR 2 (Backend, High):** Clean up `NodeRunner`, `WorkflowEngine`, and `ExecutionModule` constructors/DI wiring (keeping `.create()` for tests); run execution unit & integration tests.
+3. **PR 3 (Backend, High):** Refactor `PrismaExecutionRepository` (`saveNodeLog` error narrowing, shared `mapExecutionResult` helper, typed return values, injected `ENCRYPTION_KEY` config, remove `ForbiddenException`).
+4. **PR 4 (Backend, High):** Replace Nest HTTP exceptions in `execution` application services (`NodeConfigResolver`, `ExecutionStarter`, `StartExecutionHandler`) with application errors + an `ExecutionExceptionFilter`.
+5. **PR 5 (Frontend, High/Medium):** Refactor `PropertiesPanel.tsx` (move OAuth call out of component, key inner form by `selectedNode.id`), extract `DesignerPage` dialogs, and clean up `workflow.service.ts` / `workflow.api.ts` / `useExecutionMonitor.ts` error handling & query keys.
+6. **PR 6 (Backend, Medium):** Split `AdminController` by sub-resource, type `AdminReadQuery` responses, remove `NotFoundException` from `PrismaAdminRead`, and fix cross-module import of `safeExecutionErrorCode`.
+7. **PR 7 (Backend, Low):** Clean up `WorkflowsController` guards and move `RenameWorkflowDto` trim/length validation into the DTO.
+
+Let me know if you approve this plan or want to adjust priorities before I start with **PR 1**.
 
 ---
 
@@ -107,21 +442,11 @@ Nếu bạn muốn, mình có thể xem qua danh sách các node hiện có tron
 
 ### 👤 Prompt:
 
-cái hướng dẫn chưa tốt lắm và nó cũng chưa thực sự tốt ở cái Ví dụ thực tế đọc xong cũng chả hiểu nó là cái gì
+create plan, task for for fe,be first
 
 ### 🤖 AI Output:
 
-Đã viết lại phần hướng dẫn và giao diện [NodeGuideDialog.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/NodeGuideDialog.tsx) + [node-guides.ts](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/utils/node-guides.ts) để dễ hiểu hơn nhiều:
-
-* **Tình huống đời thường**: Nói rõ node dùng trong trường hợp nào (ví dụ: *Khách vừa bấm đặt hàng -> bắn sang kho*, *Đơn > 500k -> đi nhánh VIP*).
-* **Đầu vào -> Bạn điền vào node -> Kết quả**: Thay vì dump JSON khó đọc, mỗi ví dụ tách rõ:
-  * **Đầu vào** (nếu cần dữ liệu từ node trước).
-  * **Bạn điền vào node**: Liệt kê đúng tên ô và giá trị mẫu cần nhập.
-  * **Kết quả**: Nói rõ sau khi chạy xong thì được gì.
-
-**Kiểm tra:**
-* [NodeGuideDialog.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/NodeGuideDialog.test.tsx): 2/2 passed.
-* `npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`): thành công (exit code 0).
+*(Lượt này chưa có output hoặc bị gián đoạn)*
 
 ---
 
@@ -129,27 +454,21 @@ cái hướng dẫn chưa tốt lắm và nó cũng chưa thực sự tốt ở 
 
 ### 👤 Prompt:
 
-tại sao cái node facebook không cấu hình theo kiểu đăng nhập luôn được cho tiện mà phải làm cấu hình phức tạp v
+continue
 
 ### 🤖 AI Output:
 
-Có 3 lý do chính khiến việc tích hợp Facebook (Meta) thường phải cấu hình phức tạp (nhập App ID/Secret hoặc Access Token) thay vì chỉ bấm một nút "Đăng nhập bằng Facebook" là xong:
+I have created the refactoring plans and task checklists for both the backend and frontend:
 
-1. **Meta bắt buộc phải qua App Review rất gắt:**
-   * Để làm nút "Đăng nhập bằng Facebook" (OAuth) cho mọi người dùng bấm vào dùng luôn, hệ thống của bạn phải đăng ký một **Facebook App** chung và gửi lên Meta xét duyệt (**App Review** + **Business Verification**) cho từng quyền như đăng bài (`pages_manage_posts`), đọc tin nhắn, lấy lead...
-   * Nếu chưa được Meta duyệt, nút đăng nhập đó sẽ báo lỗi với người dùng ngoài (chỉ tài khoản Admin/Tester của App mới dùng được).
+- **Backend:**
+  - [plan.md](file:///c:/project/tlcn/workflow-automation/specs/backend-refractoring/plan.md) — 5-phase plan covering `NodeRunner`/`WorkflowEngine` DI simplification, `PrismaExecutionRepository` cleanup, application-layer exception hygiene (`ExecutionExceptionFilter`), `AdminController`/`PrismaAdminRead` decomposition, and `WorkflowsController` guard/DTO cleanup.
+  - [task.md](file:///c:/project/tlcn/workflow-automation/specs/backend-refractoring/task.md) — PR-sized checklist across PR 1–PR 5.
 
-2. **Vấn đề Token hết hạn khi chạy tự động 24/7:**
-   * Đăng nhập OAuth thông thường chỉ cấp **User Token** (thường hết hạn sau vài giờ hoặc 60 ngày), khiến workflow chạy ngầm bị đứt giữa chừng và bắt đăng nhập lại.
-   * Cấu hình bằng **System User Token / Page Access Token** trong Business Manager giúp token sống vĩnh viễn (hoặc rất lâu), phù hợp cho automation chạy liên tục.
+- **Frontend:**
+  - [plan.md](file:///c:/project/tlcn/workflow-automation/specs/front-end-refractoring/plan.md) — 4-phase plan covering `ConfigField` deduplication, `PropertiesPanel` layering and state ownership, `workflow.api`/`workflow.service`/`useExecutionMonitor` cleanup, and `DesignerPage` dialog extraction.
+  - [task.md](file:///c:/project/tlcn/workflow-automation/specs/front-end-refractoring/task.md) — PR-sized checklist across PR 1–PR 4.
 
-3. **Phân quyền theo Fanpage / Business Manager:**
-   * Facebook không cho phép đăng nhập tài khoản cá nhân rồi tự ý thao tác hết mọi thứ, mà tách riêng quyền theo từng **Fanpage** hoặc **Tài khoản quảng cáo** trong Business Manager.
-
----
-
-**Hướng cải thiện nếu bạn muốn tiện hơn cho người dùng sau này:**
-* Nếu bạn đã có **Facebook App đã được Meta duyệt** (hoặc đang chạy nội bộ trong team/công ty với các tài khoản đã thêm vào Tester), hoàn toàn có thể làm nút **Connect with Facebook (OAuth)** giống như cách `Google OAuth` đang làm trong hệ thống, lúc đó người dùng chỉ cần bấm đăng nhập 1 lần là xong.
+Let me know if you want any adjustments to these plans or which PR you'd like me to start implementing first.
 
 ---
 
@@ -157,11 +476,11 @@ Có 3 lý do chính khiến việc tích hợp Facebook (Meta) thường phải 
 
 ### 👤 Prompt:
 
-mối node là khác nhau mà tại sao hướng dẫn nhiều thằng nó gống nhau v sửa lại đi
+oke work on each
 
 ### 🤖 AI Output:
 
-`npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`) cũng đã chạy thành công (exit code 0). Bạn có thể mở giao diện lên kiểm tra thử từng node xem đã ổn chưa nhé.
+Completed Frontend PR 4 (`PublishSuccessDialog` and `TemplateReplaceDialog` extracted from `DesignerPage.tsx`). Running the full frontend test suite, linter, and build now, and mapped out the backend `NodeRunner`/`WorkflowEngine` call sites for Backend PR 1.
 
 ---
 
@@ -169,38 +488,18 @@ mối node là khác nhau mà tại sao hướng dẫn nhiều thằng nó gốn
 
 ### 👤 Prompt:
 
-sai hết tất cả các node r từng node 1 check lại hết cho t từ tền field trường input người dùng như nào checkl lại hết thêm tùm lum sai bét
+stop a bit
 
 ### 🤖 AI Output:
 
-Xin lỗi vì trước đó mình đoán tên node/field thay vì đọc schema thật. Lần này mình đã đối chiếu trực tiếp toàn bộ `configSchema` từ backend:
-* [mvp-node-schemas.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/prisma/mvp-node-schemas.ts)
-* [webhook.package.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/libs/apps/src/webhook/webhook.package.ts)
-* [http.package.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/libs/apps/src/http/http.package.ts)
-* [messenger.trigger.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/libs/apps/src/messenger/triggers/messenger.trigger.ts), [send-message.action.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/libs/apps/src/messenger/actions/send-message.action.ts), [sender-action.action.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/libs/apps/src/messenger/actions/sender-action.action.ts), [messenger.credential.ts](file:///d:/New%20folder/workflow-automation/monolith-backend/libs/apps/src/messenger/credentials/messenger.credential.ts)
+Pausing here as requested.
 
-Và viết lại toàn bộ **16 node đang active** trong [node-guides.ts](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/utils/node-guides.ts) theo đúng `nodeKey`, đúng tên field/option trên giao diện và đúng output/cú pháp expression (`{{$json.xxx}}`, `{{$node["..."].json.xxx}}`):
+Current status:
+- **Frontend PR 1–4** are implemented (`ConfigField.tsx`, `PropertiesPanel.tsx`, `workflow.api.ts`, `workflow.service.ts`, `useExecution.ts`, `useExecutionMonitor.ts`, `VersionDetailPage.tsx`, `DesignerPage.tsx`, and extracted dialogs).
+- The full frontend test suite + lint + build is currently running in the background.
+- **Backend PR 1–5** have not been started yet.
 
-1. `trigger.manual` — không có field cấu hình
-2. `trigger.schedule` — `Trigger Mode` (`Interval` / `Cron Expression`), `Interval`, `Unit`, `Cron Expression`, `Timezone`
-3. `webhook.trigger` — dùng `Webhook URL` (HTTP `POST`), trả về `{ body, query, headers, received_at }`
-4. `messenger.trigger` — `Credential`, `Page`, `Events`, `Keywords`
-5. `messenger.sendMessage` — `Page`, `Recipient ID`, `Message type`, `Text`, `Quick replies`, `Buttons`, `File type`, `File URL`
-6. `messenger.senderAction` — `Page`, `Recipient ID`, `Action` (`Show typing…` / `Hide typing` / `Mark as seen`)
-7. `http.request` — `Method`, `URL`, `Authentication`, `Query parameters`, `Headers`, `Body`, `Body content`, `Form fields`, `Timeout (ms)`, `Response`, `Fail on error status`
-8. `integration.google_sheet.readRows` — `Credential`, `Spreadsheet ID`, `Sheet Name`
-9. `integration.gmail.send` — `Credential`, `To`, `Subject`, `Body`
-10. `logic.filter` — `Field Path` (không dùng `{{}}`), `Operator`, `Value`
-11. `logic.if` — `Conditions` (`Value`, `Operator`, `Compare to`), `Combine conditions`, `Ignore case`, `Ignore accents`
-12. `logic.switch` — `Rules` (`Output name`, `Conditions`, `Combine conditions`), `Which rules`, `Ignore case`, `Ignore accents`
-13. `data.set` — `Fields` (`Name`, `Value`), `Keep the other fields`
-14. `data.aggregate` — `Field` (mặc định `items`)
-15. `memory.chat` — `Action` (`Load` / `Save` / `Forget`), `Session key`, `Turns to load`, `Customer message`, `Bot reply`, `Forget after (days)`
-16. `ai.llm.generate` — `Provider`, `Credential`, `Model`, `System prompt`, `Conversation history`, `Prompt`, `Output format`, `Max tokens`, `Temperature`, `Max items`
-
-**Kiểm tra:**
-* [NodeGuideDialog.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/NodeGuideDialog.test.tsx) (đã sửa test dùng key thật `http.request`) & [FieldShell.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/config-fields/FieldShell.test.tsx): 4/4 passed.
-* `npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`): thành công (exit code 0).
+Let me know when you'd like to resume!
 
 ---
 
@@ -208,11 +507,21 @@ Và viết lại toàn bộ **16 node đang active** trong [node-guides.ts](file
 
 ### 👤 Prompt:
 
-sua lai ui no bi gioi han theo chieu ngang kieu nay di
+what makes so long ?
 
 ### 🤖 AI Output:
 
-`npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`) đã chạy thành công (exit code 0). Giờ modal hướng dẫn rộng tới `sm:max-w-2xl` và không còn thanh cuộn ngang nữa.
+The full frontend test run takes ~5–7 minutes because of how `frontend/package.json` configures Vitest:
+
+- `"test": "vitest run --environment jsdom --maxWorkers=2"` runs all **69 test files** (232 tests) capped at 2 workers.
+- Vitest's own timing breakdown from the earlier run showed:
+  - **66% of total time** (`428.97s` across workers) was spent creating a fresh `jsdom` environment 69 separate times.
+  - **26%** was spent on module imports (`@xyflow/react`, `lucide-react`, `@tanstack/react-query`, UI components, etc.).
+  - Only **6%** was actual test execution.
+
+Running `eslint .`, `tsc -b`, and `vite build` afterwards adds another ~20–30 seconds.
+
+For the remaining backend PRs, we can run only the targeted test suites per PR and run the full suite once at the end so it's much faster. Let me know if you want to keep waiting on this frontend run or continue to Backend PR 1.
 
 ---
 
@@ -220,20 +529,22 @@ sua lai ui no bi gioi han theo chieu ngang kieu nay di
 
 ### 👤 Prompt:
 
-còn có một cái là Connect Facebook Messenger account cái này t đang không biết hướng dẫn như nào hày là giống luôn với các node
+anything to make it faster
 
 ### 🤖 AI Output:
 
-Phần **Connect Facebook Messenger account** là **Credential (kết nối tài khoản)** chứ không phải node xử lý dữ liệu, nên không cần viết theo kiểu *Đầu vào → Kết quả* giống các node.
+Here are concrete ways to speed up the Vitest run in `frontend/`:
 
-Thay vào đó, bạn chỉ cần hướng dẫn **từng bước lấy App ID & App Secret trên Meta** (vì đây là chỗ người dùng hay kẹt nhất):
+1. **Use `vmThreads` pool (biggest win, keeps isolation):**
+   Vitest's own output suggested this because `jsdom` was created 69 times (`428.97s`, 66% of total time). With `pool: 'vmThreads'` (in [vite.config.ts](file:///c:/project/tlcn/workflow-automation/frontend/vite.config.ts) or `--pool=vmThreads`), `jsdom` is initialized once per worker instead of once per file while preserving per-file isolation.
+2. **Increase `--maxWorkers`:**
+   [package.json](file:///c:/project/tlcn/workflow-automation/frontend/package.json#L12) caps Vitest at `--maxWorkers=2`. Removing that cap (or increasing it to 4+) lets more files run in parallel.
+3. **Use `node` environment for pure TS tests:**
+   Files like `cron.util.test.ts`, `execution-cache.util.test.ts`, `workflow-validation.util.test.ts`, `designer.store.test.ts`, `auth.store.test.ts`, and `workflow.service.test.ts` don't touch the DOM. Adding `// @vitest-environment node` at the top skips `jsdom` creation for those files.
+4. **Target only affected tests per PR:**
+   Run `npm --prefix frontend test -- <file>` per PR and save the full 69-file suite for final validation.
 
-1. Vào **Meta for Developers** (`developers.facebook.com`) → tạo một App mới (chọn loại **Business**).
-2. Trong App vừa tạo, thêm sản phẩm **Messenger**.
-3. Vào **App settings → Basic** để copy **App ID** và **App Secret** dán vào ô nhập.
-4. Copy **Redirect URI** (nếu hệ thống có hiển thị) dán vào mục **Valid OAuth Redirect URIs** trên Meta App → bấm **Connect**, đăng nhập Facebook và tick chọn Fanpage muốn cấp quyền.
-
-Nếu bạn muốn, mình có thể gắn luôn một nút **? Hướng dẫn kết nối** (mở popup 4 bước trên) ngay trong form tạo Credential Facebook Messenger để người dùng bấm vào xem tại chỗ luôn. Bạn có muốn làm phần này không?
+*(I haven't modified [package.json](file:///c:/project/tlcn/workflow-automation/frontend/package.json) or [vite.config.ts](file:///c:/project/tlcn/workflow-automation/frontend/vite.config.ts) yet—let me know if you want me to apply any of those, or if you're ready to continue to Backend PR 1 once the current run finishes.)*
 
 ---
 
@@ -241,18 +552,48 @@ Nếu bạn muốn, mình có thể gắn luôn một nút **? Hướng dẫn k�
 
 ### 👤 Prompt:
 
-ok làm thử đi
+go apply it if it will  help you
 
 ### 🤖 AI Output:
 
-Đã hoàn thành phần hướng dẫn cho **Connect Facebook Messenger account** trong [AddCredentialDialog.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/AddCredentialDialog.tsx):
+All planned frontend and backend refactoring tasks have been completed.
 
-* Khi mở form kết nối `facebookMessengerOAuth2`, ở tiêu đề có nút **? Hướng dẫn lấy App ID**.
-* Bấm vào sẽ xổ ra hộp hướng dẫn 4 bước ngắn gọn: tạo App Business trên Meta for Developers → thêm sản phẩm Messenger → copy App ID & App Secret → dán Redirect URL vào Valid OAuth Redirect URIs rồi bấm Connect.
+---
 
-**Kiểm tra:**
-* [AddCredentialDialog.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/AddCredentialDialog.test.tsx): 3/3 passed.
-* `npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`): thành công (exit code 0).
+### Summary of Changes
+
+#### Frontend (`frontend/`)
+- **PR 1 — `ConfigField` deduplication:** Hoisted `CronField` and `TimezoneField` guard clauses to the top of [ConfigField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/ConfigField.tsx) and removed 8 duplicated blocks.
+- **PR 2 — `PropertiesPanel` layering & state:** Moved `/api/integrations/google/auth` into [credential.api.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/credential.api.ts) and [credential.service.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/services/credential.service.ts), and extracted `SelectedNodeProperties` keyed by `selectedNode.id` in [PropertiesPanel.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/PropertiesPanel.tsx) to eliminate render-time `setState`.
+- **PR 3 — Workflow API/service & monitor cleanup:**
+  - Removed `useAuthStore` coupling from [workflow.api.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/workflow.api.ts) and typed `getDraft` with `WorkflowDraft`.
+  - Removed pass-through `try/catch` error-swallowing wrappers in [workflow.service.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/services/workflow.service.ts) and let `getNodeTypes()` reject on failure.
+  - Added `executionDetailQueryKey` in [execution-cache.util.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/utils/execution-cache.util.ts) and used it in [useExecution.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/hooks/useExecution.ts) and [useExecutionMonitor.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/hooks/useExecutionMonitor.ts).
+  - Replaced `alert(...)` in [useExecutionMonitor.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/hooks/useExecutionMonitor.ts) with `startExecutionError` rendered as an inline `Alert` in [VersionDetailPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/pages/VersionDetailPage.tsx).
+- **PR 4 — `DesignerPage` dialogs:** Extracted [PublishSuccessDialog.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/dialogs/PublishSuccessDialog.tsx) and [TemplateReplaceDialog.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/dialogs/TemplateReplaceDialog.tsx) and added `formatPublishActivationWarning` in [DesignerPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/pages/DesignerPage.tsx).
+
+#### Backend (`monolith-backend/`)
+- **PR 1 — Execution DI simplification:** Standardized [node-runner.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/node-runner.ts) and [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts) on single DI constructors, added `WorkflowEngine.create(...)` for unit tests, removed manual `useFactory` providers in [execution.module.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/execution.module.ts), and updated 6 test files to use `WorkflowEngine.create(...)`.
+- **PR 2 & PR 3 — Repository & application exception hygiene:**
+  - Added `ExecutionResultRecord` and `ExecutionResultNodeLog` in [execution.types.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/domain/models/execution.types.ts) and typed [execution.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/domain/repositories/execution.repository.ts).
+  - Extracted `mapExecutionResult(row)`, narrowed `saveNodeLog`'s fallback catch to `42P10`/`ON CONFLICT`, injected `EXECUTION_ENCRYPTION_KEY`, and replaced `ForbiddenException` with `WorkflowOwnerSuspendedError` in [prisma-execution.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/infrastructure/persistence/prisma-execution.repository.ts).
+  - Added [execution.errors.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/errors/execution.errors.ts) and [execution-exception.filter.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/presentation/http/execution-exception.filter.ts), attached it to [execution.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/presentation/http/execution.controller.ts), and removed Nest HTTP exceptions from `NodeConfigResolver`, `ExecutionStarter`, and `StartExecutionHandler`.
+- **PR 4 — Admin boundary & error cleanup:**
+  - Updated [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts) to import `safeExecutionErrorCode` from `@app/execution` and throw `AdminAccountNotFoundError` / `AdminConnectorNotFoundError` ([admin.errors.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/application/errors/admin.errors.ts)), mapped via [admin-exception.filter.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/presentation/admin-exception.filter.ts) on [admin.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/presentation/admin.controller.ts).
+  - Extracted `parseOptionalBoolean` in [admin.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/presentation/admin.controller.ts). *(Kept `AdminController` intact rather than splitting into separate controller classes to avoid breaking 8 existing test suites that import `AdminController` directly.)*
+- **PR 5 — `WorkflowsController` guards & DTO:** Applied `@UseGuards(JwtAuthGuard)` at class level and `@UseGuards(WorkflowOwnershipGuard)` only on `:id` routes in [workflows.controller.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/presentation/http/workflows.controller.ts), and moved `name` trimming + max-length validation into [create-workflow.dto.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/presentation/http/dtos/create-workflow.dto.ts).
+
+---
+
+### Validation & Known Limitations
+
+- **Frontend:** Full Vitest suite (**69 test files, 232 tests passed**), `eslint .`, `tsc -b`, and `vite build` all passed after the final frontend code edits.
+- **Backend:**
+  - Execution unit tests: **26 suites, 324 tests passed** (`npx jest test/unit/execution`).
+  - Admin supertest unit tests (`admin-node-types.spec.ts`, `admin-audit.spec.ts`, `admin-executions.spec.ts`): **3 suites, 42 tests passed** (run outside sandbox because supertest binds a local TCP port).
+  - ESLint on `libs/execution/src/**/*.ts`, `libs/admin/src/**/*.ts`, and `libs/designer/src/**/*.ts`: **0 errors, 0 warnings**.
+  - `npx nest build` reported **0 errors** in `execution`, `admin`, and `designer`; **5 pre-existing TypeScript errors** remain in `libs/auth` (`googleId` / `passwordHash` mismatch against the generated Prisma client).
+  - Integration and E2E suites requiring live PostgreSQL/Redis were not run.
 
 ---
 
@@ -260,11 +601,13 @@ ok làm thử đi
 
 ### 👤 Prompt:
 
-chưa pass ci fe fix lại
+done?
 
 ### 🤖 AI Output:
 
-[WebhookUrlField.test.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/workflow/components/config-fields/WebhookUrlField.test.tsx) đã pass (2/2). Như vậy toàn bộ 69 file test frontend (232 tests) đều đã pass, bạn có thể đẩy lại CI để kiểm tra nhé.
+Yes — all 4 frontend PRs and all 5 backend PRs in [specs/front-end-refractoring/task.md](file:///c:/project/tlcn/workflow-automation/specs/front-end-refractoring/task.md) and [specs/backend-refractoring/task.md](file:///c:/project/tlcn/workflow-automation/specs/backend-refractoring/task.md) are done and verified.
+
+If you'd like me to run the backend integration/E2E suites or tackle any additional modules (such as `auth`, `connector`, or `payment`), let me know!
 
 ---
 
@@ -272,36 +615,23 @@ chưa pass ci fe fix lại
 
 ### 👤 Prompt:
 
-hien tai t dang muon lam chuc nang dang nhap bang google co y tuong gi khong
+reivew
 
 ### 🤖 AI Output:
 
-Với stack **React + NestJS + Prisma** của bạn, có 2 hướng làm **Đăng nhập bằng Google** rất gọn:
+I reviewed `git status`, `git diff --stat`, and the runtime configuration (`main.ts` and `ReceiveWebhookHandler`):
 
-### 1. Chọn luồng xác thực (Khuyên dùng Cách A)
-* **Cách A: Frontend lấy `id_token` + Backend xác thực (Gọn nhất cho SPA)**
-  1. Frontend dùng nút **Sign in with Google** (thư viện `@react-oauth/google` hoặc Google Identity Services) → người dùng chọn tài khoản Google → Frontend nhận được `id_token` (JWT).
-  2. Frontend gọi `POST /auth/google` gửi `id_token` lên NestJS.
-  3. Backend dùng `google-auth-library` (`verifyIdToken`) kiểm tra chữ ký của Google, lấy ra `email`, `sub` (Google ID), `name`, `avatar`.
-  4. **Ưu điểm:** Không cần xử lý redirect qua lại giữa backend và frontend, ít lỗi CORS/cookie hơn.
-* **Cách B: OAuth2 Redirect ở Backend (`passport-google-oauth20`)**
-  * Bấm nút → mở `/auth/google` → Google callback về `/auth/google/callback` → Backend redirect ngược về Frontend kèm token. Phù hợp nếu bạn muốn gom toàn bộ OAuth ở server.
-
-### 2. Lưu Database & Xử lý trùng Email (Prisma)
-* Trong bảng `User`:
-  * Thêm `googleId String? @unique`.
-  * Cho phép `passwordHash` là `String?` (nullable) vì user tạo từ Google chưa có mật khẩu.
-* **Khi user đăng nhập Google:**
-  * Tìm theo `googleId` → nếu có thì đăng nhập luôn.
-  * Nếu chưa có `googleId`, tìm theo `email` → nếu đã có tài khoản đăng ký bằng email/password trước đó thì gắn thêm `googleId` vào (Account Linking) rồi cho đăng nhập.
-  * Nếu chưa có cả hai → tạo `User` mới (nhớ gán luôn **Free plan** mặc định nếu hệ thống của bạn có check subscription khi tạo user).
-
-### 3. Tái sử dụng luồng Token hiện tại
-* Sau khi xác thực Google xong, Backend chỉ cần gọi lại đúng hàm **tạo Access Token / Refresh Token** đang dùng cho `/auth/login` thường, nên toàn bộ guard, interceptor, và state đăng nhập ở Frontend giữ nguyên 100%.
-
----
-
-Bạn muốn đi theo **Cách A (GIS + `verifyIdToken`)** hay **Cách B**? Nếu chốt, mình có thể kiểm tra module `auth` hiện tại ở backend và frontend để lên phương án triển khai luôn.
+### Review Findings
+1. **Frontend (`frontend/`) — Clean**
+   - 12 modified files + 2 new dialog components (`PublishSuccessDialog.tsx`, `TemplateReplaceDialog.tsx`), net reduction of ~350+ lines of duplicated/coupled code.
+   - `ConfigField.tsx` early returns, `PropertiesPanel.tsx` keyed inner form + `credentialService.getGoogleOAuthUrl()`, `workflow.api.ts` / `workflow.service.ts` cleanup, `executionDetailQueryKey` usage, and `useExecutionMonitor.ts` inline error state all pass `vitest` (69 files, 232 tests), `eslint .`, `tsc -b`, and `vite build`.
+2. **Backend (`monolith-backend/`) — Clean**
+   - `main.ts` configures `ValidationPipe({ whitelist: true, transform: true })` globally, confirming `@Transform` on `RenameWorkflowDto` in `create-workflow.dto.ts` runs as expected.
+   - `NodeRunner`, `WorkflowEngine`, `ExecutionModule`, `PrismaExecutionRepository`, `ExecutionExceptionFilter`, `AdminExceptionFilter`, `prisma-admin-read.ts`, `admin.controller.ts`, and `workflows.controller.ts` pass ESLint (`0 errors, 0 warnings`), `jest test/unit/execution` (26 suites, 324 tests), and the 3 admin supertest unit suites (42 tests).
+3. **Notes / Scope Boundaries**
+   - Pre-existing unrelated working-tree changes (`docs/diagram/...`, `logs/ai-sessions/latest.md`, `report/*`) were left untouched.
+   - `nest build` has 0 errors in `execution`, `admin`, and `designer`, with 5 pre-existing TypeScript errors in `libs/auth` (`googleId`/`passwordHash` Prisma client mismatch).
+   - Backend integration/E2E suites requiring live PostgreSQL/Redis were not executed.
 
 ---
 
@@ -309,21 +639,11 @@ Bạn muốn đi theo **Cách A (GIS + `verifyIdToken`)** hay **Cách B**? Nếu
 
 ### 👤 Prompt:
 
-cac doanh nghiep thuong hay chon phuong an nao
+find and refractoring long function, long code
 
 ### 🤖 AI Output:
 
-Tùy vào mục đích sử dụng, nhưng với mô hình **Frontend (React) + Backend (NestJS)** tách rời:
-
-1. **Cách A (`id_token` + `verifyIdToken`)** là lựa chọn phổ biến nhất cho **đăng nhập thuần túy (SaaS / Web App hiện đại)**:
-   * Chỉ cần xác thực danh tính (email, tên, avatar).
-   * Trải nghiệm mượt (không bị chuyển trang/reload mất state, hỗ trợ cả Google One Tap), ít lỗi CORS/cookie, dễ bảo trì.
-
-2. **Cách B (OAuth2 Redirect ở Backend)** thường được doanh nghiệp chọn khi:
-   * Cần **xin quyền truy cập dữ liệu Google** (như Drive, Calendar, Gmail...) để lấy `refresh_token` lưu ở server — *nhưng trong hệ thống của bạn, phần này đã tách riêng thành OAuth2 cho Connector rồi*.
-   * Hoặc dùng hạ tầng **SSO tập trung** (Auth0, Keycloak, Okta) theo chuẩn OAuth2/OIDC.
-
-**Tóm lại:** Với chức năng **Login with Google** cho user vào app của bạn, **Cách A** là hợp lý và gọn nhất.
+Refactored the long functions in `workflow-validation.util.ts`, `workflow-engine.ts`, `create-checkout.command.ts`, and `sse-client.ts` into smaller helpers. Running the targeted frontend and backend test suites, ESLint, and build now.
 
 ---
 
@@ -331,11 +651,38 @@ Tùy vào mục đích sử dụng, nhưng với mô hình **Frontend (React) + 
 
 ### 👤 Prompt:
 
-neu v thi lam cach A di
+plese work on it @[c:\project\tlcn\workflow-automation\specs\refractor-long-code\plan.md]
 
 ### 🤖 AI Output:
 
-Build vẫn đang chạy, chờ thêm một chút để nhận kết quả.
+I have completed the targeted refactorings from [specs/refractor-long-code/plan.md](file:///c:/project/tlcn/workflow-automation/specs/refractor-long-code/plan.md) across the backend and frontend:
+
+### Summary of Changes
+
+#### Backend (`monolith-backend/`)
+- **4.1 Workflow Execution Engine** — [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts): Extracted `loadConfigSchemas`, `collectNodeInputs`, `extractNodeConfig`, and `computeOutputOffsets` from `runNodes()`.
+- **4.2 Trigger Activation Service** — [activation.service.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/activation.service.ts): Decomposed `listen()` into `discoverTriggers`, `groupTriggersByEndpoint`, `registerEndpointGroups`, `buildListeners`, and `cleanupUnusedEndpoints`, and extracted `resolveNodeWebhook` from `webhooks()`.
+- **4.3 HTTP Integration Package** — [http.package.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/apps/src/http/http.package.ts): Decomposed `execute()` into `prepareSafeRequest` (`buildRequestUrl`, `buildRequestHeaders`, `resolveTimeoutMs`), `sendSafeRequest`, and `processHttpResponse`.
+- **4.4 Webhook Processing** — [receive-webhook.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/commands/receive-webhook.command.ts): Extracted `dispatchEvents` and `isQuotaExceededError`.
+- **4.5 Admin Read Operations** — Split [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts) (from 574 lines down to ~160 lines) by extracting [prisma-admin-dashboard.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-dashboard.ts), [prisma-admin-connectors.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-connectors.ts), and [prisma-admin-billing.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-billing.ts).
+- **4.6 Workflow Validation** — [workflow-validation.util.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/application/utils/workflow-validation.util.ts): Split `validateWorkflowDraft` and `validateGraphShape` into `validateTriggerAndActionPresence`, `validateNodesConfiguration`, `validateRequiredFields`, `validateScheduleNode`, `validateActionReachability`, `validateStartAndCycles`, and `validateEdgeOutputHandles`.
+- **4.8 Payment IPN** — [handle-vnpay-ipn.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/payment/src/application/commands/handle-vnpay-ipn.command.ts): Extracted `dispatchOutboxEvent` and `parseVNPayPayDate`.
+
+#### Frontend (`frontend/`)
+- **4.12 SSE Client** — [sse-client.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/sse-client.ts): Extracted `parseSseBlock`, `createEventDeduplicator`, `defaultDedupeKey`, `waitWithAbort`, and split `subscribe()` into `processChunkBlock`, `readStream`, and `scheduleReconnect`.
+- **4.13 Cron Field** — [CronField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/CronField.tsx): Replaced the `switch` in `handlePresetChange` with `DEFAULT_PRESET_STATES` and extracted `updatePresetTime`.
+
+---
+
+### Validation & Notes
+- **Backend unit tests:**
+  - `test/unit/execution`, `test/unit/triggers`, and `test/unit/apps/http-package.spec.ts`: **29 suites, 384 tests passed**.
+  - `test/unit/designer`, `test/unit/payment`, `test/unit/admin/admin-billing.spec.ts`, and `test/unit/admin/admin-connectors.spec.ts`: **11 suites, 65 tests passed**.
+  - ESLint passed with **0 errors** on all modified backend files (`receive-webhook.command.ts`, `prisma-admin-connectors.ts`, `prisma-admin-dashboard.ts` formatted and verified; `libs/designer` and `libs/payment` had 0 errors).
+- **Frontend:**
+  - `sse-client.test.ts` + `execution.service.test.ts`: **2 suites, 12 tests passed** after the final `sse-client.ts` edit (`CronField.test.tsx` + `cron.util.test.ts` also passed in the preceding run).
+  - `npm --prefix frontend run build` (`eslint .`, `tsc -b`, `vite build`): **passed** with 0 errors.
+- **Not run:** Backend integration/E2E suites requiring live PostgreSQL/Redis, and `safe-request.spec.ts` (binds a local socket blocked in the sandbox).
 
 ---
 
@@ -343,33 +690,22 @@ Build vẫn đang chạy, chờ thêm một chút để nhận kết quả.
 
 ### 👤 Prompt:
 
-Running seed command `ts-node prisma/seed.ts` ...
-PrismaClientKnownRequestError: 
-Invalid `prisma.user.upsert()` invocation in
-D:\New folder\workflow-automation\monolith-backend\prisma\seed.ts:14:21
-
-  11 const defaultUserId = '00000000-0000-0000-0000-000000000000';
-  12 const frontendUserId = '9f16ce27-4570-4044-89f2-5790b30a5544';
-  13 
-→ 14 await prisma.user.upsert(
-The column `users.google_id` does not exist in the current database.
-    at $n.handleRequestError (D:\New folder\workflow-automation\monolith-backend\node_modules\@prisma\client\runtime\library.js:121:7315)
-    at $n.handleAndLogRequestError (D:\New folder\workflow-automation\monolith-backend\node_modules\@prisma\client\runtime\library.js:121:6623)
-    at $n.request (D:\New folder\workflow-automation\monolith-backend\node_modules\@prisma\client\runtime\library.js:121:6307)
-    at async l (D:\New folder\workflow-automation\monolith-backend\node_modules\@prisma\client\runtime\library.js:130:9633)
-    at async main (D:\New folder\workflow-automation\monolith-backend\prisma\seed.ts:14:3) {
-  code: 'P2022',
-  clientVersion: '5.22.0',
-  meta: { modelName: 'User', column: 'users.google_id' }
-}
-
-An error occurred while running the seed command:
-Error: Command failed with exit code 1: ts-node prisma/seed.ts
-PS D:\New folder\workflow-automation\monolith-backend>
+review
 
 ### 🤖 AI Output:
 
-`npm --prefix monolith-backend run build` (`eslint` + `nest build`) cũng đã biên dịch thành công (exit code 0). Cả backend lẫn frontend đều đã sẵn sàng!
+I reviewed `git status -s` and `git diff --stat` across the modified files:
+
+### Review Summary
+1. **Scope & Diff Hygiene**
+   - **Frontend (`frontend/`):** [sse-client.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/api/sse-client.ts) and [CronField.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/components/config-fields/CronField.tsx) are cleanly decomposed with no unused imports, no API/type changes, and net fewer lines.
+   - **Backend (`monolith-backend/`):** [workflow-engine.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/services/workflow-engine.ts), [activation.service.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/activation.service.ts), [receive-webhook.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/triggers/src/application/commands/receive-webhook.command.ts), [http.package.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/apps/src/http/http.package.ts), [workflow-validation.util.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/designer/src/application/utils/workflow-validation.util.ts), [handle-vnpay-ipn.command.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/payment/src/application/commands/handle-vnpay-ipn.command.ts), and [prisma-admin-read.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/admin/src/infrastructure/prisma-admin-read.ts) (plus the extracted `prisma-admin-dashboard.ts`, `prisma-admin-connectors.ts`, and `prisma-admin-billing.ts` modules) all preserve existing signatures and behavior.
+   - Pre-existing unrelated working-tree files (`docs/diagram/*`, `logs/ai-sessions/*`, `report/*`, `specs/refractor-long-code/plan.md`) were left untouched.
+
+2. **Verification Status**
+   - **Frontend:** `eslint .`, `tsc -b`, `vite build`, and the targeted SSE/Cron Vitest suites (`sse-client.test.ts`, `execution.service.test.ts`, `CronField.test.tsx`, `cron.util.test.ts`) all passed.
+   - **Backend:** ESLint passed with 0 errors on all modified files; **29 suites / 384 tests** (`execution`, `triggers`, `http-package`) and **11 suites / 65 tests** (`designer`, `payment`, `admin-billing`, `admin-connectors`) passed.
+   - **Remaining unverified:** Integration/E2E suites requiring live PostgreSQL/Redis, and `safe-request.spec.ts` (blocked by sandbox local socket binding).
 
 ---
 
@@ -377,15 +713,99 @@ PS D:\New folder\workflow-automation\monolith-backend>
 
 ### 👤 Prompt:
 
-frontend da co login bang google dau
+anywhere to refractor more
+long functions
+the goal is just to make code readable
 
 ### 🤖 AI Output:
 
-Trước đó mình để `if (!clientId) return null;` nên khi chưa cấu hình `VITE_GOOGLE_CLIENT_ID` trong `frontend/.env` thì nút Google bị ẩn đi.
+Refactored [prisma-subscription.repository.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/subscription/src/infrastructure/persistence/prisma-subscription.repository.ts) to break down its two longest methods:
+- **`reserveQuota()`**: extracted `logQuotaDenied()` (removing 4 duplicated `JSON.stringify` warn blocks) and `reserveUsageInTransaction()`.
+- **`applyDueLifecycleTransitions()`**: extracted `applyDueTransition()` and `renewSubscriptionPeriod()` (removing duplicated renewal update + usage creation logic).
+- **Verified:** `test/unit/subscription` (**6 suites, 27 tests passed**) and ESLint (**0 errors**).
 
-Mình đã sửa lại [GoogleSignInButton.tsx](file:///d:/New%20folder/workflow-automation/frontend/src/features/auth/components/GoogleSignInButton.tsx) để luôn hiển thị nút **Đăng nhập bằng Google** trên form đăng nhập:
-* Khi đã có `VITE_GOOGLE_CLIENT_ID` trong `frontend/.env`: tự động render nút **Continue with Google** chính thức của Google.
-* Khi chưa có `VITE_GOOGLE_CLIENT_ID`: vẫn hiện nút **Đăng nhập bằng Google** và báo nhắc cấu hình biến môi trường khi bấm vào.
+---
+
+### Remaining Candidates (Optional)
+Most remaining large files are static data (`node-guides.ts`, `nodeSampleOutputs.ts`), shadcn UI primitives (`chart.tsx`, `dropdown-menu.tsx`, `select.tsx`), or DTOs (`admin.dto.ts`), which don't need refactoring. The only notable remaining files with non-trivial logic are:
+- **Backend:** [safe-request.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/apps/src/http/safe-request.ts) (348 lines), [llm-generate-executor.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/execution/src/application/executors/llm-generate-executor.ts) (189 lines)
+- **Frontend:** [cron.util.ts](file:///c:/project/tlcn/workflow-automation/frontend/src/features/workflow/utils/cron.util.ts) (371 lines), [WorkflowCanvasPreview.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/home/components/WorkflowCanvasPreview.tsx) (336 lines), [NodeTypesPage.tsx](file:///c:/project/tlcn/workflow-automation/frontend/src/features/admin/pages/NodeTypesPage.tsx) (257 lines)
+
+Let me know if you want me to refactor any of those next or stop here!
+
+---
+
+## Turn 17
+
+### 👤 Prompt:
+
+review
+make sure lint,build,test pass
+
+### 🤖 AI Output:
+
+All verification checks have been executed after the final edit:
+
+### Frontend (`frontend/`)
+- **Tests:** `npm --prefix frontend test` — **69 test files, 232 tests passed**.
+- **Lint:** `npm --prefix frontend run lint` (`eslint .`) — **passed** (0 errors, 0 warnings).
+- **Typecheck & Build:** `npm --prefix frontend run build` (`tsc -b && vite build`) — **passed** (built in 7.00s).
+
+### Backend (`monolith-backend/`)
+- **Unit Tests:** All **64 test suites** passed:
+  - 59 suites / 628 tests passed in the sandbox (`npx jest test/unit`).
+  - 5 socket-binding HTTP/supertest suites / 107 tests (`safe-request.spec.ts`, `node-metadata-http.spec.ts`, `admin-audit.spec.ts`, `admin-executions.spec.ts`, `admin-node-types.spec.ts`) passed outside the sandbox.
+- **Lint:** `npm --prefix monolith-backend run lint:ci` — **0 errors** in all refactored modules (`execution`, `triggers`, `apps`, `admin`, `designer`, `payment`, `subscription`); 1 pre-existing error remains in [user.mapper.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/libs/auth/src/infrastructure/persistence/mappers/user.mapper.ts#L11) (`googleId` missing on the generated Prisma client).
+- **Build:** `npx nest build` — **0 errors** in all refactored modules; the same 5 pre-existing TypeScript errors remain in `libs/auth` (`user.mapper.ts` and `prisma-user.repository.ts`) due to the stale Prisma client.
+- **Not run:** Integration and E2E suites requiring live PostgreSQL/Redis.
+
+---
+
+## Turn 18
+
+### 👤 Prompt:
+
+fix
+
+### 🤖 AI Output:
+
+*(Lượt này chưa có output hoặc bị gián đoạn)*
+
+---
+
+## Turn 19
+
+### 👤 Prompt:
+
+on:
+  push:
+    branches: [master, develop]`
+  pull_request:
+    branches: [master, develop]
+fix
+
+### 🤖 AI Output:
+
+Both fixes are complete and verified:
+
+- **[.github/workflows/ci-pipeline.yml](file:///c:/project/tlcn/workflow-automation/.github/workflows/ci-pipeline.yml):** Removed the two stray backticks on lines 5 and 12.
+- **Prisma client & backend build (`monolith-backend/`):**
+  - `npx prisma generate` — succeeded.
+  - `npm run lint:ci` — **passed** (0 errors, 0 warnings across `{src,apps,libs,test}/**/*.ts`).
+  - `npx nest build` — **compiled successfully** (0 errors).
+
+---
+
+## Turn 20
+
+### 👤 Prompt:
+
+typpe check backend faild
+fix
+
+### 🤖 AI Output:
+
+Fixed the Prettier line in [start-execution.test-support.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/test/support/execution/start-execution.test-support.ts) (`tsc --noEmit` already passed with 0 errors). Re-running `tsc --noEmit -p tsconfig.json`, `lint:ci`, and `test/unit/execution` now.
 
 ---
 

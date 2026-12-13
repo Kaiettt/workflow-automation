@@ -4,7 +4,11 @@ import { PackageRegistry, TriggerEvent, WebhookRequest } from '@app/apps';
 import { CredentialVault } from '@app/connector/application/credential-vault';
 import { EnqueueExecutionCommand } from '@app/execution/application/commands/enqueue-execution/enqueue-execution.command';
 import { TriggerRepository } from '../../domain/trigger.repository';
-import { Listener, TestListen } from '../../domain/trigger.types';
+import {
+  Listener,
+  TestListen,
+  WebhookEndpoint,
+} from '../../domain/trigger.types';
 import { WebhookDedupPort } from '../ports/webhook-dedup.port';
 import { TestEventStore } from '../ports/test-event.store';
 import { SessionAccessPort } from '@app/auth/application/session-access.port';
@@ -94,12 +98,54 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
       event: TriggerEvent,
       parameters: Record<string, unknown>,
     ) => trigger.webhook.accepts?.(event, parameters) ?? true;
+    const { started, ignored, anyQuotaExceeded } = await this.dispatchEvents(
+      endpoint,
+      result.events,
+      listeners,
+      [...tests],
+      accepts,
+    );
+
+    if (started.length === 0 && anyQuotaExceeded) {
+      return {
+        outcome: 'handled',
+        status: 429,
+        body: {
+          statusCode: 429,
+          error: 'QUOTA_EXCEEDED',
+          message:
+            'Monthly execution quota exceeded. Please upgrade your plan.',
+        },
+      };
+    }
+
+    return {
+      outcome: 'handled',
+      status: result.status,
+      contentType: result.contentType,
+      body: result.body ?? { success: true, data: { started, ignored } },
+    };
+  }
+
+  private async dispatchEvents(
+    endpoint: WebhookEndpoint,
+    events: TriggerEvent[],
+    listeners: Listener[],
+    pendingTests: TestListen[],
+    accepts: (
+      event: TriggerEvent,
+      parameters: Record<string, unknown>,
+    ) => boolean,
+  ): Promise<{
+    started: string[];
+    ignored: number;
+    anyQuotaExceeded: boolean;
+  }> {
     const started: string[] = [];
     let ignored = 0;
     let anyQuotaExceeded = false;
-    const pendingTests = [...tests];
 
-    for (const event of result.events) {
+    for (const event of events) {
       await this.deliverTests(pendingTests, event, accepts);
 
       const matching = listeners.filter((listener) =>
@@ -126,25 +172,7 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
       }
     }
 
-    if (started.length === 0 && anyQuotaExceeded) {
-      return {
-        outcome: 'handled',
-        status: 429,
-        body: {
-          statusCode: 429,
-          error: 'QUOTA_EXCEEDED',
-          message:
-            'Monthly execution quota exceeded. Please upgrade your plan.',
-        },
-      };
-    }
-
-    return {
-      outcome: 'handled',
-      status: result.status,
-      contentType: result.contentType,
-      body: result.body ?? { success: true, data: { started, ignored } },
-    };
+    return { started, ignored, anyQuotaExceeded };
   }
 
   // Each waiting test takes the first event it accepts, then stops.
@@ -190,19 +218,7 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
           ),
         );
       } catch (error) {
-        if (
-          (error instanceof Error &&
-            error.message.includes('Monthly execution quota exceeded')) ||
-          (typeof error === 'object' &&
-            error !== null &&
-            'status' in error &&
-            (error as { status: unknown }).status === 429) ||
-          (typeof error === 'object' &&
-            error !== null &&
-            'getStatus' in error &&
-            typeof (error as { getStatus: unknown }).getStatus === 'function' &&
-            (error as { getStatus: () => number }).getStatus() === 429)
-        ) {
+        if (isQuotaExceededError(error)) {
           hadQuotaExceeded = true;
         }
         // One workflow failing to start must not stop the others.
@@ -215,4 +231,22 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
     }
     return { started, hadQuotaExceeded };
   }
+}
+
+function isQuotaExceededError(error: unknown): boolean {
+  if (
+    error instanceof Error &&
+    error.message.includes('Monthly execution quota exceeded')
+  ) {
+    return true;
+  }
+  if (typeof error !== 'object' || error === null) return false;
+  if ('status' in error && error.status === 429) {
+    return true;
+  }
+  return (
+    'getStatus' in error &&
+    typeof error.getStatus === 'function' &&
+    (error.getStatus as () => number)() === 429
+  );
 }

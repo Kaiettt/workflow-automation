@@ -41,41 +41,31 @@ export interface StartRunInput {
 // path and the queue processor (webhook).
 @Injectable()
 export class WorkflowEngine {
-  private readonly catalog: NodeCatalogPort;
-  private readonly runner: NodeRunner;
-  private readonly observer: NodeExecutionObserver;
-  private readonly eventPublisher?: ExecutionEventPublisher;
-
   constructor(
     private readonly repository: ExecutionRepository,
-    executorsOrCatalog: INodeExecutor[] | NodeCatalogPort,
-    catalogOrRunner?: NodeCatalogPort | NodeRunner,
-    runnerOrObserver?:
-      NodeRunner | NodeExecutionObserver | ExecutionEventPublisher,
-    @Optional() eventPublisher?: ExecutionEventPublisher,
-  ) {
-    if (Array.isArray(executorsOrCatalog)) {
-      // Legacy signature: (repository, executors, catalog, publisher?)
-      const executors = executorsOrCatalog;
-      this.catalog = catalogOrRunner as NodeCatalogPort;
-      this.eventPublisher = runnerOrObserver as
-        ExecutionEventPublisher | undefined;
-      this.observer = new NodeExecutionObserver(
-        repository,
-        this.eventPublisher,
-      );
-      this.runner = NodeRunner.create(
-        repository,
-        executors,
-        this.eventPublisher,
-      );
-    } else {
-      // Clean DI signature: (repository, catalog, runner, observer, publisher?)
-      this.catalog = executorsOrCatalog;
-      this.runner = catalogOrRunner as NodeRunner;
-      this.observer = runnerOrObserver as NodeExecutionObserver;
-      this.eventPublisher = eventPublisher;
-    }
+    private readonly catalog: NodeCatalogPort,
+    private readonly runner: NodeRunner,
+    private readonly observer: NodeExecutionObserver,
+    @Optional() private readonly eventPublisher?: ExecutionEventPublisher,
+  ) {}
+
+  static create(
+    repository: ExecutionRepository,
+    executors: INodeExecutor[],
+    catalog: NodeCatalogPort = {
+      getConfigSchemas: () => Promise.resolve(new Map()),
+    },
+    eventPublisher?: ExecutionEventPublisher,
+  ): WorkflowEngine {
+    const observer = new NodeExecutionObserver(repository, eventPublisher);
+    const runner = NodeRunner.create(repository, executors, eventPublisher);
+    return new WorkflowEngine(
+      repository,
+      catalog,
+      runner,
+      observer,
+      eventPublisher,
+    );
   }
 
   // Throws when the definition cannot be run, before anything is stored.
@@ -149,69 +139,34 @@ export class WorkflowEngine {
     const definition = version.definition as WorkflowDefinition;
     const nodes = new Map(definition.nodes.map((node) => [node.id, node]));
     const names = buildNodeNameIndex(definition.nodes);
-    // A malformed node without a key must fail on its own (no executor),
-    // not break the catalog lookup for the whole run.
-    const nodeKeys = definition.nodes
-      .map((node) => node.data?.key)
-      .filter((key): key is string => typeof key === 'string');
-    const configSchemas = await this.catalog.getConfigSchemas([
-      ...new Set(nodeKeys),
-    ]);
+    const configSchemas = await this.loadConfigSchemas(definition.nodes);
 
     const runs: NodeRun[] = [];
     // Items per output of the nodes that ran; nodes that were skipped are absent.
-    const produced = new Map<
-      string,
-      { outputs: Map<string, Item[]>; offsets: Map<string, number> }
-    >();
-    let status = ExecutionStatus.SUCCESS;
+    const produced = new Map<string, ProducedNodeOutputs>();
 
     for (const nodeId of order) {
       const node = nodes.get(nodeId)!;
       const configSchema = configSchemas.get(node.data?.key);
-
-      // An edge is active when its source ran and sent items to the output it
-      // leaves from; the main output of a single-output node is always active,
-      // even when empty, so a filter that drops everything still lets the next
-      // node run.
-      let items: Item[] = triggerItems;
-      const inputSources: ItemSource[] = [];
       const edges = incoming.get(nodeId) ?? [];
-      if (edges.length > 0) {
-        items = [];
-        let activated = false;
-        for (const edge of edges) {
-          const upstream = produced.get(edge.source);
-          const key = edgeOutput(edge);
-          const sent = upstream?.outputs.get(key);
-          if (!upstream || !sent) continue;
-          if (key !== MAIN_OUTPUT && sent.length === 0) continue;
-          const offset = upstream.offsets.get(key) ?? 0;
-          sent.forEach((item, index) => {
-            items.push(item);
-            inputSources.push({ nodeId: edge.source, index: offset + index });
-          });
-          activated = true;
-        }
-        if (!activated) {
-          await this.observer.notifySkipped({
-            executionId,
-            workflowId: version.workflowId,
-            workflowVersionId: version.id,
-            nodeId: node.id,
-            nodeKey: node.data?.key ?? 'unknown',
-          });
-          continue;
-        }
+      const { activated, items, inputSources } = collectNodeInputs(
+        edges,
+        produced,
+        triggerItems,
+      );
+
+      if (!activated) {
+        await this.observer.notifySkipped({
+          executionId,
+          workflowId: version.workflowId,
+          workflowVersionId: version.id,
+          nodeId: node.id,
+          nodeKey: node.data?.key ?? 'unknown',
+        });
+        continue;
       }
 
-      const rawConfig =
-        node.data?.config &&
-        typeof node.data.config === 'object' &&
-        !Array.isArray(node.data.config)
-          ? (node.data.config as Record<string, unknown>)
-          : {};
-      const outputDefs = resolveOutputs(configSchema, rawConfig);
+      const outputDefs = resolveOutputs(configSchema, extractNodeConfig(node));
       const result = await this.runner.run({
         node,
         workflowId: version.workflowId,
@@ -227,16 +182,13 @@ export class WorkflowEngine {
       });
 
       if (result.status === ExecutionStatus.FAILED) {
-        status = ExecutionStatus.FAILED;
-        break;
+        return ExecutionStatus.FAILED;
       }
-      const offsets = new Map<string, number>();
-      let offset = 0;
-      for (const [key, sent] of result.outputs) {
-        offsets.set(key, offset);
-        offset += sent.length;
-      }
-      produced.set(node.id, { outputs: result.outputs, offsets });
+
+      produced.set(node.id, {
+        outputs: result.outputs,
+        offsets: computeOutputOffsets(result.outputs),
+      });
       runs.push({
         nodeId: node.id,
         nodeName: typeof node.data.name === 'string' ? node.data.name : node.id,
@@ -245,6 +197,78 @@ export class WorkflowEngine {
         output: result.output,
       });
     }
-    return status;
+    return ExecutionStatus.SUCCESS;
   }
+
+  private loadConfigSchemas(
+    nodes: WorkflowDefinition['nodes'],
+  ): Promise<Map<string, unknown>> {
+    // A malformed node without a key must fail on its own (no executor),
+    // not break the catalog lookup for the whole run.
+    const nodeKeys = nodes
+      .map((node) => node.data?.key)
+      .filter((key): key is string => typeof key === 'string');
+    return this.catalog.getConfigSchemas([...new Set(nodeKeys)]);
+  }
+}
+
+interface ProducedNodeOutputs {
+  outputs: Map<string, Item[]>;
+  offsets: Map<string, number>;
+}
+
+// An edge is active when its source ran and sent items to the output it
+// leaves from; the main output of a single-output node is always active,
+// even when empty, so a filter that drops everything still lets the next
+// node run.
+function collectNodeInputs(
+  edges: WorkflowDefinition['edges'],
+  produced: ReadonlyMap<string, ProducedNodeOutputs>,
+  triggerItems: Item[],
+): { activated: boolean; items: Item[]; inputSources: ItemSource[] } {
+  if (edges.length === 0) {
+    return { activated: true, items: triggerItems, inputSources: [] };
+  }
+
+  const items: Item[] = [];
+  const inputSources: ItemSource[] = [];
+  let activated = false;
+
+  for (const edge of edges) {
+    const upstream = produced.get(edge.source);
+    const key = edgeOutput(edge);
+    const sent = upstream?.outputs.get(key);
+    if (!upstream || !sent) continue;
+    if (key !== MAIN_OUTPUT && sent.length === 0) continue;
+
+    const offset = upstream.offsets.get(key) ?? 0;
+    sent.forEach((item, index) => {
+      items.push(item);
+      inputSources.push({ nodeId: edge.source, index: offset + index });
+    });
+    activated = true;
+  }
+
+  return { activated, items, inputSources };
+}
+
+function extractNodeConfig(
+  node: WorkflowDefinition['nodes'][number],
+): Record<string, unknown> {
+  const config = node.data?.config;
+  return config && typeof config === 'object' && !Array.isArray(config)
+    ? (config as Record<string, unknown>)
+    : {};
+}
+
+function computeOutputOffsets(
+  outputs: ReadonlyMap<string, Item[]>,
+): Map<string, number> {
+  const offsets = new Map<string, number>();
+  let offset = 0;
+  for (const [key, sent] of outputs) {
+    offsets.set(key, offset);
+    offset += sent.length;
+  }
+  return offsets;
 }

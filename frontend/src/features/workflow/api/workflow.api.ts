@@ -1,28 +1,19 @@
 import { apiClient } from '../../../shared/api/http-client';
-import { useAuthStore } from '../../auth';
+import type { WorkflowDraft } from '../hooks/useWorkflowDraft';
 import type { NodeTypeDefinition } from '../models/workflow.model';
-import type { PublishResult } from '../types/workflow.types';
-
+import type { PublishResult, WorkflowSummary } from '../types/workflow.types';
 
 export const workflowApi = {
   createWorkflow: async (name = 'New Workflow'): Promise<{ id: string }> => {
-    const user = useAuthStore.getState().user;
-    const body: { name: string; ownerId?: string } = {
-      name,
-    };
-    if (user?.id) {
-      body.ownerId = user.id;
-    }
-
     const res = await apiClient.post<{ data: { id: string } }>(
       '/api/workflows',
-      body,
+      { name },
     );
     return res.data.data;
   },
 
-  getWorkflows: async (): Promise<import('../types/workflow.types').WorkflowSummary[]> => {
-    const res = await apiClient.get<{ data: import('../types/workflow.types').WorkflowSummary[] }>(
+  getWorkflows: async (): Promise<WorkflowSummary[]> => {
+    const res = await apiClient.get<{ data: WorkflowSummary[] }>(
       '/api/workflows',
     );
     return res.data.data;
@@ -36,8 +27,8 @@ export const workflowApi = {
     await apiClient.delete(`/api/workflows/${id}`);
   },
 
-  getDraft: async (id: string): Promise<unknown> => {
-    const res = await apiClient.get<{ data: unknown }>(
+  getDraft: async (id: string): Promise<WorkflowDraft> => {
+    const res = await apiClient.get<{ data: WorkflowDraft }>(
       `/api/workflows/${id}/draft`,
     );
     return res.data.data;
@@ -56,6 +47,7 @@ export const workflowApi = {
     const res = await apiClient.get<{ data: NodeTypeDefinition[] }>('/api/node-types/metadata', { params: { keys: keys.join(',') }, signal });
     return res.data.data;
   },
+
   getNodeTypes: async (): Promise<NodeTypeDefinition[]> => {
     const res = await apiClient.get<{ data: NodeTypeDefinition[] }>(
       '/api/node-types',

@@ -11,7 +11,7 @@ import { ScheduleNodeSpec, ScheduleRegistrar } from '@app/execution';
 import { webhookUrl } from '@app/shared/utils/public-base-url';
 import { TriggerRepository } from '../domain/trigger.repository';
 import { NewListener, WorkflowRef } from '../domain/trigger.types';
-import { definitionNodes } from '../domain/definition-nodes';
+import { DefinitionNode, definitionNodes } from '../domain/definition-nodes';
 import { EndpointRegistrar, PreparedTrigger } from './endpoint-registrar';
 
 export interface ActivationState {
@@ -114,36 +114,45 @@ export class ActivationService {
     const definition = await this.repository.findDraftDefinition(workflow.id);
     const result: NodeWebhook[] = [];
     for (const node of definitionNodes(definition)) {
-      const trigger = this.registry.trigger(node.key);
-      if (!trigger) continue;
-      const scope = trigger.webhook.scope;
-      let credentialId: string | null = null;
-      if (scope === 'credential') {
-        const stored = await this.vault.findOwned(
-          node.config[CREDENTIAL_FIELD],
-          workflow.ownerId,
-        );
-        if (!stored || stored.connectorKey !== trigger.credentialType) {
-          result.push({ nodeId: node.id, nodeKey: node.key, scope, url: null });
-          continue;
-        }
-        credentialId = stored.id;
-      }
-      const endpoint = await this.registrar.ensureEndpoint(
-        trigger,
-        workflow.id,
-        node.id,
-        workflow.ownerId,
-        credentialId,
-      );
-      result.push({
-        nodeId: node.id,
-        nodeKey: node.key,
-        scope,
-        url: webhookUrl(endpoint.id),
-      });
+      const webhook = await this.resolveNodeWebhook(workflow, node);
+      if (webhook) result.push(webhook);
     }
     return result;
+  }
+
+  private async resolveNodeWebhook(
+    workflow: WorkflowRef,
+    node: DefinitionNode,
+  ): Promise<NodeWebhook | null> {
+    const trigger = this.registry.trigger(node.key);
+    if (!trigger) return null;
+
+    const scope = trigger.webhook.scope;
+    let credentialId: string | null = null;
+    if (scope === 'credential') {
+      const stored = await this.vault.findOwned(
+        node.config[CREDENTIAL_FIELD],
+        workflow.ownerId,
+      );
+      if (!stored || stored.connectorKey !== trigger.credentialType) {
+        return { nodeId: node.id, nodeKey: node.key, scope, url: null };
+      }
+      credentialId = stored.id;
+    }
+
+    const endpoint = await this.registrar.ensureEndpoint(
+      trigger,
+      workflow.id,
+      node.id,
+      workflow.ownerId,
+      credentialId,
+    );
+    return {
+      nodeId: node.id,
+      nodeKey: node.key,
+      scope,
+      url: webhookUrl(endpoint.id),
+    };
   }
 
   async ownedWorkflow(
@@ -159,9 +168,41 @@ export class ActivationService {
   }
 
   private async listen(workflow: WorkflowRef, versionId: string) {
+    const { prepared, scheduleNodes } = await this.discoverTriggers(
+      workflow,
+      versionId,
+    );
+    const previous = await this.repository.listenersOfWorkflow(workflow.id);
+    const groups = groupTriggersByEndpoint(prepared);
+
+    await this.registerEndpointGroups(workflow.id, groups);
+    await this.repository.replaceListeners(
+      workflow.id,
+      versionId,
+      buildListeners(prepared),
+    );
+    await this.cleanupUnusedEndpoints(
+      previous.map((l) => l.endpointId),
+      groups,
+    );
+    await this.scheduleRegistrar?.syncWorkflowSchedules(
+      workflow.id,
+      versionId,
+      scheduleNodes,
+    );
+  }
+
+  private async discoverTriggers(
+    workflow: WorkflowRef,
+    versionId: string,
+  ): Promise<{
+    prepared: PreparedTrigger[];
+    scheduleNodes: ScheduleNodeSpec[];
+  }> {
     const definition = await this.repository.findVersionDefinition(versionId);
     const prepared: PreparedTrigger[] = [];
     const scheduleNodes: ScheduleNodeSpec[] = [];
+
     for (const node of definitionNodes(definition)) {
       if (node.key === 'trigger.schedule') {
         scheduleNodes.push({ id: node.id, config: node.config });
@@ -178,26 +219,25 @@ export class ActivationService {
         ),
       );
     }
+
     if (prepared.length === 0 && scheduleNodes.length === 0) {
       throw new BadRequestException(
         'This workflow has no trigger that listens for events or runs on a schedule. Add a Schedule, Webhook, or app trigger, publish, then activate.',
       );
     }
 
-    const previous = await this.repository.listenersOfWorkflow(workflow.id);
-    const groups = new Map<string, PreparedTrigger[]>();
-    for (const item of prepared) {
-      groups.set(item.endpoint.id, [
-        ...(groups.get(item.endpoint.id) ?? []),
-        item,
-      ]);
-    }
+    return { prepared, scheduleNodes };
+  }
 
+  private async registerEndpointGroups(
+    workflowId: string,
+    groups: ReadonlyMap<string, PreparedTrigger[]>,
+  ): Promise<void> {
     const touched: string[] = [];
     try {
       for (const [endpointId, items] of groups) {
         const others = (await this.repository.listenersOfEndpoint(endpointId))
-          .filter((listener) => listener.workflowId !== workflow.id)
+          .filter((listener) => listener.workflowId !== workflowId)
           .map((listener) => listener.parameters);
         touched.push(endpointId);
         await this.registrar.register(items[0], [
@@ -207,30 +247,23 @@ export class ActivationService {
       }
     } catch (error) {
       // Nothing of this attempt stays registered unless someone else uses it.
-      for (const endpointId of touched)
+      for (const endpointId of touched) {
         await this.registrar.cleanup(endpointId);
+      }
       throw error;
     }
+  }
 
-    const listeners: NewListener[] = prepared.map((item) => ({
-      nodeId: item.node.id,
-      nodeKey: item.trigger.key,
-      endpointId: item.endpoint.id,
-      credentialId: item.credentialId,
-      parameters: item.parameters,
-    }));
-    await this.repository.replaceListeners(workflow.id, versionId, listeners);
-
+  private async cleanupUnusedEndpoints(
+    previousEndpointIds: readonly string[],
+    activeGroups: ReadonlyMap<string, PreparedTrigger[]>,
+  ): Promise<void> {
     // Endpoints the previous version used and this one does not.
-    for (const endpointId of new Set(previous.map((l) => l.endpointId))) {
-      if (!groups.has(endpointId)) await this.registrar.cleanup(endpointId);
+    for (const endpointId of new Set(previousEndpointIds)) {
+      if (!activeGroups.has(endpointId)) {
+        await this.registrar.cleanup(endpointId);
+      }
     }
-
-    await this.scheduleRegistrar?.syncWorkflowSchedules(
-      workflow.id,
-      versionId,
-      scheduleNodes,
-    );
   }
 
   private async stop(workflow: WorkflowRef) {
@@ -242,4 +275,26 @@ export class ActivationService {
     }
     await this.scheduleRegistrar?.removeWorkflowSchedules(workflow.id);
   }
+}
+
+function groupTriggersByEndpoint(
+  prepared: readonly PreparedTrigger[],
+): Map<string, PreparedTrigger[]> {
+  const groups = new Map<string, PreparedTrigger[]>();
+  for (const item of prepared) {
+    const existing = groups.get(item.endpoint.id);
+    if (existing) existing.push(item);
+    else groups.set(item.endpoint.id, [item]);
+  }
+  return groups;
+}
+
+function buildListeners(prepared: readonly PreparedTrigger[]): NewListener[] {
+  return prepared.map((item) => ({
+    nodeId: item.node.id,
+    nodeKey: item.trigger.key,
+    endpointId: item.endpoint.id,
+    credentialId: item.credentialId,
+    parameters: item.parameters,
+  }));
 }

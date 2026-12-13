@@ -2,7 +2,10 @@ import { isAxiosError } from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { executionService } from '../services/execution.service';
 import type { ExecutionResult } from '../types/execution.types';
-import { mergeExecutionSnapshot } from '../utils/execution-cache.util';
+import {
+  executionDetailQueryKey,
+  mergeExecutionSnapshot,
+} from '../utils/execution-cache.util';
 import { isTerminalExecutionState } from '../utils/execution-status.util';
 
 export function useExecution(
@@ -11,12 +14,12 @@ export function useExecution(
   pollingEnabled = true,
 ) {
   return useQuery<ExecutionResult>({
-    queryKey: ['execution', executionId],
+    queryKey: executionDetailQueryKey(executionId),
     queryFn: async ({ client }) => {
       if (!executionId) throw new Error('Execution ID is required');
       const snapshot = await executionService.getExecution(executionId);
       return mergeExecutionSnapshot(
-        client.getQueryData<ExecutionResult>(['execution', executionId]),
+        client.getQueryData<ExecutionResult>(executionDetailQueryKey(executionId)),
         snapshot,
       );
     },

@@ -193,6 +193,142 @@ function sentenceOf(body: unknown): string {
   return flat.length > 200 ? `${flat.slice(0, 200)}…` : flat;
 }
 
+function buildRequestUrl(parameters: Record<string, unknown>): URL {
+  const rawUrl = text(parameters.url).trim();
+  if (!rawUrl) throw new Error('URL is required');
+
+  let url: URL;
+  try {
+    url = new URL(rawUrl);
+  } catch {
+    throw new Error(`"${rawUrl}" is not a valid URL (start with https://)`);
+  }
+  for (const [name, value] of rows(parameters.query)) {
+    url.searchParams.append(name, value);
+  }
+  return url;
+}
+
+function buildRequestHeaders(
+  parameters: Record<string, unknown>,
+  credential: Record<string, unknown> | null,
+  method: string,
+): {
+  headers: Record<string, string>;
+  body?: Buffer;
+  secretHeaders: string[];
+} {
+  const headers: Record<string, string> = {};
+  for (const [name, value] of rows(parameters.headers)) {
+    if (!HEADER_NAME.test(name)) {
+      throw new Error(`"${name}" is not a valid header name`);
+    }
+    headers[name.toLowerCase()] = value;
+  }
+
+  const { body, contentType } =
+    method === 'GET' || method === 'HEAD' ? {} : buildBody(parameters);
+  if (contentType && !('content-type' in headers)) {
+    headers['content-type'] = contentType;
+  }
+
+  // The credential comes last, so a header typed by hand cannot replace it.
+  const credentialHeaders = authHeader(
+    text(parameters.authentication),
+    credential,
+  );
+  for (const [name, value] of Object.entries(credentialHeaders)) {
+    headers[name.toLowerCase()] = value;
+  }
+
+  return { headers, body, secretHeaders: Object.keys(credentialHeaders) };
+}
+
+function resolveTimeoutMs(rawTimeout: unknown): number {
+  const timeout = Number(rawTimeout ?? DEFAULT_TIMEOUT_MS);
+  return Number.isFinite(timeout) && timeout > 0
+    ? Math.min(timeout, MAX_TIMEOUT_MS)
+    : DEFAULT_TIMEOUT_MS;
+}
+
+function prepareSafeRequest(
+  parameters: Record<string, unknown>,
+  credential: Record<string, unknown> | null,
+  allowPrivate: boolean,
+): { request: SafeRequest; idempotent: boolean } {
+  const method = (text(parameters.method) || 'GET').toUpperCase();
+  if (!METHODS.includes(method)) {
+    throw new Error(`"${method}" is not a supported method`);
+  }
+
+  const url = buildRequestUrl(parameters);
+  const { headers, body, secretHeaders } = buildRequestHeaders(
+    parameters,
+    credential,
+    method,
+  );
+
+  return {
+    idempotent: SAFE_TO_RETRY.has(method),
+    request: {
+      method,
+      url: url.toString(),
+      headers,
+      body,
+      timeoutMs: resolveTimeoutMs(parameters.timeout_ms),
+      maxBytes: MAX_RESPONSE_BYTES,
+      maxRedirects: MAX_REDIRECTS,
+      allowPrivate,
+      // Never forwarded to the host of a redirect.
+      secretHeaders,
+    },
+  };
+}
+
+async function sendSafeRequest(
+  send: (request: SafeRequest) => Promise<SafeResponse>,
+  request: SafeRequest,
+  idempotent: boolean,
+): Promise<SafeResponse> {
+  try {
+    return await send(request);
+  } catch (error) {
+    if (error instanceof BlockedAddressError) {
+      throw new AppApiError(error.message, false);
+    }
+    if (error instanceof HttpTransportError) {
+      throw new AppApiError(error.message, error.retryable && idempotent, {
+        cause: error,
+      });
+    }
+    throw error;
+  }
+}
+
+function processHttpResponse(
+  response: SafeResponse,
+  parameters: Record<string, unknown>,
+  idempotent: boolean,
+): ItemJson {
+  const ok = response.status >= 200 && response.status < 300;
+  const data = parseResponse(
+    response,
+    text(parameters.response_format) || 'auto',
+  );
+  if (!ok && parameters.fail_on_error_status !== false) {
+    throw new AppApiError(
+      `The server answered ${response.status}${sentenceOf(data) ? `: ${sentenceOf(data)}` : ''}`,
+      idempotent && (response.status === 429 || response.status >= 500),
+    );
+  }
+  return {
+    status: response.status,
+    ok,
+    headers: response.headers,
+    body: data,
+  };
+}
+
 export function createHttpPackage(
   options: HttpPackageOptions = {},
 ): IntegrationPackage {
@@ -309,93 +445,13 @@ export function createHttpPackage(
     ],
 
     async execute({ parameters, credential }): Promise<ItemJson> {
-      const method = (text(parameters.method) || 'GET').toUpperCase();
-      if (!METHODS.includes(method)) {
-        throw new Error(`"${method}" is not a supported method`);
-      }
-      const rawUrl = text(parameters.url).trim();
-      if (!rawUrl) throw new Error('URL is required');
-      let url: URL;
-      try {
-        url = new URL(rawUrl);
-      } catch {
-        throw new Error(`"${rawUrl}" is not a valid URL (start with https://)`);
-      }
-      for (const [name, value] of rows(parameters.query)) {
-        url.searchParams.append(name, value);
-      }
-
-      const headers: Record<string, string> = {};
-      for (const [name, value] of rows(parameters.headers)) {
-        if (!HEADER_NAME.test(name)) {
-          throw new Error(`"${name}" is not a valid header name`);
-        }
-        headers[name.toLowerCase()] = value;
-      }
-      const { body, contentType } =
-        method === 'GET' || method === 'HEAD' ? {} : buildBody(parameters);
-      if (contentType && !('content-type' in headers)) {
-        headers['content-type'] = contentType;
-      }
-      // The credential comes last, so a header typed by hand cannot replace it.
-      const credentialHeaders = authHeader(
-        text(parameters.authentication),
+      const { request, idempotent } = prepareSafeRequest(
+        parameters,
         credential,
+        allowPrivate(),
       );
-      for (const [name, value] of Object.entries(credentialHeaders)) {
-        headers[name.toLowerCase()] = value;
-      }
-
-      const timeout = Number(parameters.timeout_ms ?? DEFAULT_TIMEOUT_MS);
-      const timeoutMs =
-        Number.isFinite(timeout) && timeout > 0
-          ? Math.min(timeout, MAX_TIMEOUT_MS)
-          : DEFAULT_TIMEOUT_MS;
-      const idempotent = SAFE_TO_RETRY.has(method);
-
-      let response: SafeResponse;
-      try {
-        response = await send({
-          method,
-          url: url.toString(),
-          headers,
-          body,
-          timeoutMs,
-          maxBytes: MAX_RESPONSE_BYTES,
-          maxRedirects: MAX_REDIRECTS,
-          allowPrivate: allowPrivate(),
-          // Never forwarded to the host of a redirect.
-          secretHeaders: Object.keys(credentialHeaders),
-        });
-      } catch (error) {
-        if (error instanceof BlockedAddressError) {
-          throw new AppApiError(error.message, false);
-        }
-        if (error instanceof HttpTransportError) {
-          throw new AppApiError(error.message, error.retryable && idempotent, {
-            cause: error,
-          });
-        }
-        throw error;
-      }
-
-      const ok = response.status >= 200 && response.status < 300;
-      const data = parseResponse(
-        response,
-        text(parameters.response_format) || 'auto',
-      );
-      if (!ok && parameters.fail_on_error_status !== false) {
-        throw new AppApiError(
-          `The server answered ${response.status}${sentenceOf(data) ? `: ${sentenceOf(data)}` : ''}`,
-          idempotent && (response.status === 429 || response.status >= 500),
-        );
-      }
-      return {
-        status: response.status,
-        ok,
-        headers: response.headers,
-        body: data,
-      };
+      const response = await sendSafeRequest(send, request, idempotent);
+      return processHttpResponse(response, parameters, idempotent);
     },
   };
 

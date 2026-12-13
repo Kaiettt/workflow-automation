@@ -1,7 +1,8 @@
 import { AxiosError } from 'axios';
 import { workflowApi } from '../api/workflow.api';
+import type { WorkflowDraft } from '../hooks/useWorkflowDraft';
 import type { NodeTypeDefinition } from '../models/workflow.model';
-import type { PublishResult } from '../types/workflow.types';
+import type { PublishResult, WorkflowSummary } from '../types/workflow.types';
 import {
   WorkflowPublishValidationError,
   type WorkflowValidationIssue,
@@ -20,39 +21,18 @@ function isValidationIssue(value: unknown): value is WorkflowValidationIssue {
 
 export const workflowService = {
   async createWorkflow(name?: string): Promise<string> {
-    try {
-      const data = await workflowApi.createWorkflow(name);
-      return data.id;
-    } catch (error: unknown) {
-      throw new Error('Failed to create workflow', { cause: error });
-    }
+    const data = await workflowApi.createWorkflow(name);
+    return data.id;
   },
 
-  async getWorkflows(): Promise<import('../types/workflow.types').WorkflowSummary[]> {
-    try {
-      return await workflowApi.getWorkflows();
-    } catch (error: unknown) {
-      throw new Error('Failed to get workflows', { cause: error });
-    }
-  },
+  getWorkflows: (): Promise<WorkflowSummary[]> => workflowApi.getWorkflows(),
 
-  async renameWorkflow(id: string, name: string): Promise<void> {
-    try {
-      await workflowApi.renameWorkflow(id, name);
-    } catch (error: unknown) {
-      throw new Error('Failed to rename workflow', { cause: error });
-    }
-  },
+  renameWorkflow: (id: string, name: string): Promise<void> =>
+    workflowApi.renameWorkflow(id, name),
 
-  async deleteWorkflow(id: string): Promise<void> {
-    try {
-      await workflowApi.deleteWorkflow(id);
-    } catch (error: unknown) {
-      throw new Error('Failed to delete workflow', { cause: error });
-    }
-  },
+  deleteWorkflow: (id: string): Promise<void> => workflowApi.deleteWorkflow(id),
 
-  async getDraft(id: string): Promise<unknown> {
+  async getDraft(id: string): Promise<WorkflowDraft> {
     try {
       return await workflowApi.getDraft(id);
     } catch (error: unknown) {
@@ -65,17 +45,12 @@ export const workflowService = {
           },
         };
       }
-      throw new Error('Failed to get draft', { cause: error });
+      throw error;
     }
   },
 
-  async saveDraft(id: string, definition: unknown): Promise<void> {
-    try {
-      await workflowApi.saveDraft(id, definition);
-    } catch (error: unknown) {
-      throw new Error('Failed to save draft', { cause: error });
-    }
-  },
+  saveDraft: (id: string, definition: unknown): Promise<void> =>
+    workflowApi.saveDraft(id, definition),
 
   async publishWorkflow(id: string): Promise<PublishResult> {
     try {
@@ -104,12 +79,5 @@ export const workflowService = {
     }
   },
 
-  async getNodeTypes(): Promise<NodeTypeDefinition[]> {
-    try {
-      return await workflowApi.getNodeTypes();
-    } catch (error: unknown) {
-      console.warn('Failed to get node types, returning empty array fallback:', error);
-      return [];
-    }
-  },
+  getNodeTypes: (): Promise<NodeTypeDefinition[]> => workflowApi.getNodeTypes(),
 };

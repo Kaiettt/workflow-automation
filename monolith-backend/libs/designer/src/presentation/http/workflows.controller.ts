@@ -50,7 +50,7 @@ import { RestoreVersionDto } from './dtos/restore-version.dto';
 
 @ApiTags('workflows')
 @Controller('api/workflows')
-@UseGuards(JwtAuthGuard, WorkflowOwnershipGuard)
+@UseGuards(JwtAuthGuard)
 export class WorkflowsController {
   constructor(
     private readonly commandBus: CommandBus,
@@ -58,7 +58,6 @@ export class WorkflowsController {
   ) {}
 
   @Get()
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get list of workflows owned by caller' })
   @ApiResponse({ status: 200, description: 'List of workflows returned' })
@@ -73,7 +72,7 @@ export class WorkflowsController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Rename a workflow owned by caller' })
   async renameWorkflow(
@@ -81,18 +80,14 @@ export class WorkflowsController {
     @Body() body: RenameWorkflowDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    const name = body.name.trim();
-    if (!name || name.length > 255) {
-      throw new BadRequestException(
-        'Workflow name must be between 1 and 255 characters.',
-      );
-    }
-    await this.commandBus.execute(new RenameWorkflowCommand(id, user.id, name));
-    return { success: true, data: { id, name } };
+    await this.commandBus.execute(
+      new RenameWorkflowCommand(id, user.id, body.name),
+    );
+    return { success: true, data: { id, name: body.name } };
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Delete a workflow and its execution history' })
@@ -105,7 +100,7 @@ export class WorkflowsController {
   }
 
   @Post(':id/versions')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Publish a workflow draft to a new version' })
   @ApiResponse({ status: 201, description: 'Workflow published successfully' })
@@ -126,6 +121,7 @@ export class WorkflowsController {
   }
 
   @Get(':id/versions')
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiOperation({ summary: 'Get list of published versions of a workflow' })
   @ApiParam({ name: 'id', description: 'The workflow ID' })
   @ApiResponse({ status: 200, description: 'List of versions returned' })
@@ -141,6 +137,7 @@ export class WorkflowsController {
   }
 
   @Get(':id/versions/:versionId')
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiOperation({ summary: 'Get a specific version of a workflow' })
   @ApiParam({ name: 'id', description: 'The workflow ID' })
   @ApiParam({ name: 'versionId', description: 'The version ID' })
@@ -160,7 +157,7 @@ export class WorkflowsController {
   }
 
   @Post(':id/versions/:versionId/restore')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Restore a published version into workflow draft' })
@@ -193,6 +190,7 @@ export class WorkflowsController {
   }
 
   @Get(':id/draft/status')
+  @UseGuards(WorkflowOwnershipGuard)
   @ApiOperation({ summary: 'Get draft status and check unpublished changes' })
   @ApiParam({ name: 'id', description: 'The workflow ID' })
   @ApiResponse({ status: 200, description: 'Draft status returned' })
@@ -206,7 +204,6 @@ export class WorkflowsController {
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new workflow' })
   @ApiResponse({ status: 201, description: 'Workflow created successfully' })

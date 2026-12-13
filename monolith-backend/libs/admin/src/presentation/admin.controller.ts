@@ -43,6 +43,7 @@ import type {
   AdminExecutionPage,
   AdminExecutionDetail,
 } from '../application/admin-execution.types';
+import { AdminExceptionFilter } from './admin-exception.filter';
 import {
   ActiveDto,
   AdminAuditFilterDto,
@@ -63,7 +64,7 @@ import {
 } from './admin.dto';
 
 @Controller('api/admin')
-@UseFilters(NodeTypePolicyExceptionFilter)
+@UseFilters(NodeTypePolicyExceptionFilter, AdminExceptionFilter)
 @UseGuards(JwtAuthGuard, RolesGuard, AdminMutationFieldsGuard)
 @Roles(ADMIN_ROLE)
 @UsePipes(
@@ -131,14 +132,8 @@ export class AdminController {
           kind: 'nodeTypes',
           filter: {
             ...query,
-            isCatalogVisible:
-              query.isCatalogVisible === undefined
-                ? undefined
-                : query.isCatalogVisible === 'true',
-            isExecutionAllowed:
-              query.isExecutionAllowed === undefined
-                ? undefined
-                : query.isExecutionAllowed === 'true',
+            isCatalogVisible: parseOptionalBoolean(query.isCatalogVisible),
+            isExecutionAllowed: parseOptionalBoolean(query.isExecutionAllowed),
           },
         }),
       ),
@@ -184,10 +179,7 @@ export class AdminController {
           kind: 'users',
           filter: {
             ...query,
-            isActive:
-              query.isActive === undefined
-                ? undefined
-                : query.isActive === 'true',
+            isActive: parseOptionalBoolean(query.isActive),
           },
         }),
       ),
@@ -272,14 +264,10 @@ export class AdminController {
           kind: 'connectors',
           filter: {
             ...query,
-            isActive:
-              query.isActive === undefined
-                ? undefined
-                : query.isActive === 'true',
-            allowNewCredentials:
-              query.allowNewCredentials === undefined
-                ? undefined
-                : query.allowNewCredentials === 'true',
+            isActive: parseOptionalBoolean(query.isActive),
+            allowNewCredentials: parseOptionalBoolean(
+              query.allowNewCredentials,
+            ),
           },
         }),
       ),
@@ -394,6 +382,10 @@ export class AdminController {
       ),
     };
   }
+}
+
+function parseOptionalBoolean(value: string | undefined): boolean | undefined {
+  return value === undefined ? undefined : value === 'true';
 }
 
 function validateBillingRange(
