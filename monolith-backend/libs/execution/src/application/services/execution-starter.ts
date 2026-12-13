@@ -1,9 +1,5 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  Optional,
-} from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
+import { IdempotencyConflictError } from '../errors/execution.errors';
 import { QUOTA_RESERVATION_PORT } from '@app/subscription';
 import type { QuotaReservationPort } from '@app/subscription';
 import { ExecutionQueuePort } from '../ports/execution-queue.port';
@@ -152,9 +148,7 @@ export class ExecutionStarter {
     workflowVersionId: string,
   ): QueuedExecutionAcceptance {
     if (existing.workflowVersionId !== workflowVersionId) {
-      throw new ConflictException(
-        'Idempotency key was already used for a different workflow version',
-      );
+      throw new IdempotencyConflictError();
     }
     return existing;
   }

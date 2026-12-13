@@ -28,4 +28,9 @@ export const credentialApi = {
     const res = await apiClient.get<{ data: ConnectorSummary[] }>('/api/connectors');
     return res.data.data;
   },
+
+  getGoogleOAuthUrl: async (): Promise<string | undefined> => {
+    const res = await apiClient.get<{ url?: string }>('/api/integrations/google/auth');
+    return res.data.url;
+  },
 };

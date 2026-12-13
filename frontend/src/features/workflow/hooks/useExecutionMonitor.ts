@@ -7,6 +7,7 @@ import { useExecutionStream } from './useExecutionStream';
 import { useStartExecution } from './useStartExecution';
 import {
   applyExecutionStreamEvent,
+  executionDetailQueryKey,
   executionHistoryQueryKey,
   updateExecutionHistoryStatus,
 } from '../utils/execution-cache.util';
@@ -31,6 +32,7 @@ export interface UseExecutionMonitorReturn {
   executionHistory: ExecutionHistoryItem[] | undefined;
   streamState: 'connected' | 'reconnecting' | 'disconnected';
   isPending: boolean;
+  startExecutionError: string | null;
   handleRun: () => void;
 }
 
@@ -46,6 +48,7 @@ export function useExecutionMonitor({
     executionId: string | null;
     state: UseExecutionMonitorReturn['streamState'];
   }>();
+  const [startExecutionError, setStartExecutionError] = useState<string | null>(null);
   const streamState = stream?.executionId === selectedExecutionId
     ? stream.state
     : 'disconnected';
@@ -63,7 +66,7 @@ export function useExecutionMonitor({
       if (!selectedExecutionId || event.executionId !== selectedExecutionId) return;
 
       queryClient.setQueryData<ExecutionResult>(
-        ['execution', selectedExecutionId],
+        executionDetailQueryKey(selectedExecutionId),
         (current) => applyExecutionStreamEvent(current, event),
       );
     },
@@ -104,6 +107,7 @@ export function useExecutionMonitor({
     workflowId,
     workflowVersionId: versionId,
     onSuccess: (data) => {
+      setStartExecutionError(null);
       selectExecution(data.id);
     },
     onError: (err: unknown) => {
@@ -112,12 +116,13 @@ export function useExecutionMonitor({
         err instanceof Error
           ? err.message
           : 'An error occurred while executing the workflow.';
-      alert(`Execution error: ${message}`);
+      setStartExecutionError(message);
     },
   });
 
   const handleRun = useCallback(() => {
     if (!versionId || startExecutionMutation.isPending) return;
+    setStartExecutionError(null);
     onBeforeRun?.();
     startExecutionMutation.mutate({
       workflow_version_id: versionId,
@@ -133,6 +138,7 @@ export function useExecutionMonitor({
     executionHistory: displayedHistory?.items,
     streamState,
     isPending: startExecutionMutation.isPending,
+    startExecutionError,
     handleRun,
   };
 }

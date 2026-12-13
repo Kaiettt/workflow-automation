@@ -41,41 +41,31 @@ export interface StartRunInput {
 // path and the queue processor (webhook).
 @Injectable()
 export class WorkflowEngine {
-  private readonly catalog: NodeCatalogPort;
-  private readonly runner: NodeRunner;
-  private readonly observer: NodeExecutionObserver;
-  private readonly eventPublisher?: ExecutionEventPublisher;
-
   constructor(
     private readonly repository: ExecutionRepository,
-    executorsOrCatalog: INodeExecutor[] | NodeCatalogPort,
-    catalogOrRunner?: NodeCatalogPort | NodeRunner,
-    runnerOrObserver?:
-      NodeRunner | NodeExecutionObserver | ExecutionEventPublisher,
-    @Optional() eventPublisher?: ExecutionEventPublisher,
-  ) {
-    if (Array.isArray(executorsOrCatalog)) {
-      // Legacy signature: (repository, executors, catalog, publisher?)
-      const executors = executorsOrCatalog;
-      this.catalog = catalogOrRunner as NodeCatalogPort;
-      this.eventPublisher = runnerOrObserver as
-        ExecutionEventPublisher | undefined;
-      this.observer = new NodeExecutionObserver(
-        repository,
-        this.eventPublisher,
-      );
-      this.runner = NodeRunner.create(
-        repository,
-        executors,
-        this.eventPublisher,
-      );
-    } else {
-      // Clean DI signature: (repository, catalog, runner, observer, publisher?)
-      this.catalog = executorsOrCatalog;
-      this.runner = catalogOrRunner as NodeRunner;
-      this.observer = runnerOrObserver as NodeExecutionObserver;
-      this.eventPublisher = eventPublisher;
-    }
+    private readonly catalog: NodeCatalogPort,
+    private readonly runner: NodeRunner,
+    private readonly observer: NodeExecutionObserver,
+    @Optional() private readonly eventPublisher?: ExecutionEventPublisher,
+  ) {}
+
+  static create(
+    repository: ExecutionRepository,
+    executors: INodeExecutor[],
+    catalog: NodeCatalogPort = {
+      getConfigSchemas: () => Promise.resolve(new Map()),
+    },
+    eventPublisher?: ExecutionEventPublisher,
+  ): WorkflowEngine {
+    const observer = new NodeExecutionObserver(repository, eventPublisher);
+    const runner = NodeRunner.create(repository, executors, eventPublisher);
+    return new WorkflowEngine(
+      repository,
+      catalog,
+      runner,
+      observer,
+      eventPublisher,
+    );
   }
 
   // Throws when the definition cannot be run, before anything is stored.

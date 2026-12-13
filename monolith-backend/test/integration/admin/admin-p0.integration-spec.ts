@@ -769,7 +769,7 @@ describe('Admin P0 — PostgreSQL/Redis and HTTP', () => {
       expectedRevision: 0,
       reason: 'Suspend runtime owner',
     });
-    const engine = new WorkflowEngine(repository, []);
+    const engine = WorkflowEngine.create(repository, []);
     const engineRun = jest.spyOn(engine, 'run');
     const processor = new ExecutionProcessor(repository, engine);
     const job = {

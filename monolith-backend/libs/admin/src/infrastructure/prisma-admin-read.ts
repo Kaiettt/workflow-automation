@@ -1,7 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
-import { safeExecutionErrorCode } from '@app/execution/application/execution-error-code';
+import { safeExecutionErrorCode } from '@app/execution';
+import {
+  AdminAccountNotFoundError,
+  AdminConnectorNotFoundError,
+} from '../application/errors/admin.errors';
 import { AdminReadPort } from '../application/admin-read.port';
 import type {
   ConnectorFilter,
@@ -97,7 +101,7 @@ export class PrismaAdminRead extends AdminReadPort {
         },
       },
     });
-    if (!user) throw new NotFoundException('Account not found');
+    if (!user) throw new AdminAccountNotFoundError();
     const executions = await this.prisma.execution.count({
       where: { workflow: { ownerId: id } },
     });
@@ -113,7 +117,7 @@ export class PrismaAdminRead extends AdminReadPort {
   }
   async workflows(id: string, filter: UserFilter) {
     if (!(await this.prisma.user.count({ where: { id } })))
-      throw new NotFoundException('Account not found');
+      throw new AdminAccountNotFoundError();
     const where = { ownerId: id };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.workflow.findMany({
@@ -351,7 +355,7 @@ export class PrismaAdminRead extends AdminReadPort {
         _count: { select: { credentials: true } },
       },
     });
-    if (!connector) throw new NotFoundException('Connector not found');
+    if (!connector) throw new AdminConnectorNotFoundError();
 
     const publishedWorkflows = await this.prisma.workflow.findMany({
       where: { status: 'PUBLISHED', currentVersionId: { not: null } },

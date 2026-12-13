@@ -383,7 +383,7 @@ export function build(definition: unknown, options: BuildOptions = {}) {
     repository.llmConnectorKey = options.llmConnectorKey;
   }
 
-  const engine = new WorkflowEngine(
+  const engine = WorkflowEngine.create(
     repository,
     [
       new ManualTriggerExecutor(),

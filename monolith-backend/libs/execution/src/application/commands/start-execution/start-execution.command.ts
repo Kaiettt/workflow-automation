@@ -6,14 +6,13 @@ export class StartExecutionCommand {
   ) {}
 }
 
-import {
-  BadRequestException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import {
+  InvalidWorkflowDefinitionError,
+  WorkflowExecutionForbiddenError,
+  WorkflowVersionNotFoundError,
+} from '../../errors/execution.errors';
 import { ExecutionRepository } from '../../../domain/repositories/execution.repository';
 import { WorkflowVersionForExecution } from '../../../domain/models/execution.types';
 import { TriggerType } from '../../../domain/constants/execution.constants';
@@ -35,11 +34,11 @@ export class StartExecutionHandler implements ICommandHandler<StartExecutionComm
     actorId: string,
   ): Promise<WorkflowVersionForExecution> {
     const version = await this.repository.findVersion(versionId);
-    if (!version) throw new NotFoundException('Workflow version not found');
+    if (!version) throw new WorkflowVersionNotFoundError();
 
     const isAllowed = version.workflowOwnerId === actorId;
     if (!isAllowed) {
-      throw new ForbiddenException('You cannot run this workflow');
+      throw new WorkflowExecutionForbiddenError();
     }
     return version;
   }
@@ -48,7 +47,7 @@ export class StartExecutionHandler implements ICommandHandler<StartExecutionComm
     try {
       this.engine.plan(definition);
     } catch (error) {
-      throw new BadRequestException(
+      throw new InvalidWorkflowDefinitionError(
         error instanceof Error ? error.message : 'Invalid workflow definition',
       );
     }

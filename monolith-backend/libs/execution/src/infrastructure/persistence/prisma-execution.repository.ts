@@ -1,8 +1,9 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
 import { EncryptionUtil } from '@app/shared/utils/encryption.util';
 import { safeExecutionErrorCode } from '../../application/execution-error-code';
+import { WorkflowOwnerSuspendedError } from '../../application/errors/execution.errors';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
 import {
   ExecutionStatus,
@@ -13,11 +14,14 @@ import {
   ExecutionHistoryItem,
   ExecutionHistoryPage,
   ExecutionHistoryQuery,
+  ExecutionResultRecord,
   ExecutionStartRecord,
   NodeLogRecord,
   ResolvedCredential,
   WorkflowVersionForExecution,
 } from '../../domain/models/execution.types';
+
+export const EXECUTION_ENCRYPTION_KEY = Symbol('EXECUTION_ENCRYPTION_KEY');
 
 const jsonValue = (
   value: unknown,
@@ -26,7 +30,12 @@ const jsonValue = (
 
 @Injectable()
 export class PrismaExecutionRepository implements ExecutionRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(EXECUTION_ENCRYPTION_KEY)
+    private readonly encryptionKey?: string,
+  ) {}
 
   async findVersion(id: string): Promise<WorkflowVersionForExecution | null> {
     const row = await this.prisma.workflowVersion.findUnique({
@@ -47,11 +56,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
       const owners = await tx.$queryRaw<
         { is_active: boolean }[]
       >`SELECT u.is_active FROM users u JOIN workflows w ON w.owner_id = u.id WHERE w.id = ${input.workflowId}::uuid FOR UPDATE OF u`;
-      if (!owners[0]?.is_active)
-        throw new ForbiddenException({
-          code: 'OWNER_SUSPENDED',
-          message: 'Workflow owner is inactive',
-        });
+      if (!owners[0]?.is_active) throw new WorkflowOwnerSuspendedError();
       return tx.execution.create({
         data: {
           workflowId: input.workflowId,
@@ -110,7 +115,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
       throw new Error('credential does not belong to this workflow owner');
     }
 
-    const encryptionKey = process.env['ENCRYPTION_KEY'];
+    const encryptionKey = this.encryptionKey ?? process.env['ENCRYPTION_KEY'];
     if (!encryptionKey) {
       throw new Error('Credential decryption key is not configured');
     }
@@ -149,8 +154,13 @@ export class PrismaExecutionRepository implements ExecutionRepository {
         create: { executionId, nodeId: log.nodeId, ...data },
         update: data,
       });
-    } catch {
-      // Fallback if the database has not yet applied the unique constraint migration (Postgres 42P10)
+    } catch (error) {
+      // Fallback only if the database has not yet applied the unique constraint migration (Postgres 42P10)
+      const isMissingConstraint =
+        error instanceof Error && /42P10|ON CONFLICT/i.test(error.message);
+      if (!isMissingConstraint) {
+        throw error;
+      }
       const existing = await this.prisma.executionNodeLog.findFirst({
         where: { executionId, nodeId: log.nodeId },
         select: { id: true },
@@ -244,69 +254,23 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     return count;
   }
 
-  async findExecutionResult(id: string): Promise<unknown> {
+  async findExecutionResult(id: string): Promise<ExecutionResultRecord | null> {
     const row = await this.prisma.execution.findUnique({
       where: { id },
       include: { nodeLogs: { orderBy: { startedAt: 'asc' } } },
     });
-    if (!row) return null;
-    return {
-      id: row.id,
-      workflowId: row.workflowId,
-      workflowVersionId: row.workflowVersionId,
-      triggerType: row.triggerType as TriggerType,
-      status: row.status,
-      queuedAt: row.queuedAt,
-      startedAt: row.startedAt,
-      finishedAt: row.finishedAt,
-      durationMs: row.durationMs,
-      nodeLogs: row.nodeLogs.map((log) => ({
-        id: log.id,
-        nodeId: log.nodeId,
-        nodeKey: log.nodeKey,
-        status: log.status,
-        input: log.input,
-        output: log.output,
-        errorMessage: log.errorMessage,
-        startedAt: log.startedAt,
-        finishedAt: log.finishedAt,
-        durationMs: log.durationMs,
-      })),
-    };
+    return row ? mapExecutionResult(row) : null;
   }
 
   async findExecutionResultForOwner(
     id: string,
     ownerId: string,
-  ): Promise<unknown> {
+  ): Promise<ExecutionResultRecord | null> {
     const row = await this.prisma.execution.findFirst({
       where: { id, workflow: { is: { ownerId } } },
       include: { nodeLogs: { orderBy: { startedAt: 'asc' } } },
     });
-    if (!row) return null;
-    return {
-      id: row.id,
-      workflowId: row.workflowId,
-      workflowVersionId: row.workflowVersionId,
-      triggerType: row.triggerType,
-      status: row.status,
-      queuedAt: row.queuedAt,
-      startedAt: row.startedAt,
-      finishedAt: row.finishedAt,
-      durationMs: row.durationMs,
-      nodeLogs: row.nodeLogs.map((log) => ({
-        id: log.id,
-        nodeId: log.nodeId,
-        nodeKey: log.nodeKey,
-        status: log.status,
-        input: log.input,
-        output: log.output,
-        errorMessage: log.errorMessage,
-        startedAt: log.startedAt,
-        finishedAt: log.finishedAt,
-        durationMs: log.durationMs,
-      })),
-    };
+    return row ? mapExecutionResult(row) : null;
   }
 
   async listExecutionHistoryForOwner(
@@ -348,4 +312,34 @@ export class PrismaExecutionRepository implements ExecutionRepository {
       nextCursor: hasMore ? (items[items.length - 1]?.id ?? null) : null,
     };
   }
+}
+
+type ExecutionWithLogsRow = Prisma.ExecutionGetPayload<{
+  include: { nodeLogs: true };
+}>;
+
+function mapExecutionResult(row: ExecutionWithLogsRow): ExecutionResultRecord {
+  return {
+    id: row.id,
+    workflowId: row.workflowId,
+    workflowVersionId: row.workflowVersionId,
+    triggerType: row.triggerType as TriggerType,
+    status: row.status as ExecutionStatus,
+    queuedAt: row.queuedAt,
+    startedAt: row.startedAt,
+    finishedAt: row.finishedAt,
+    durationMs: row.durationMs,
+    nodeLogs: row.nodeLogs.map((log) => ({
+      id: log.id,
+      nodeId: log.nodeId,
+      nodeKey: log.nodeKey,
+      status: log.status,
+      input: log.input,
+      output: log.output,
+      errorMessage: log.errorMessage,
+      startedAt: log.startedAt,
+      finishedAt: log.finishedAt,
+      durationMs: log.durationMs,
+    })),
+  };
 }
