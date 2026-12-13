@@ -997,7 +997,10 @@ describe('Admin P0 — PostgreSQL/Redis and HTTP', () => {
       expect(admin.role).toBe('ADMIN');
       expect(admin.isActive).toBe(true);
       expect(
-        await bcrypt.compare(DEVELOPMENT_ADMIN_PASSWORD, admin.passwordHash),
+        await bcrypt.compare(
+          DEVELOPMENT_ADMIN_PASSWORD,
+          admin.passwordHash ?? '',
+        ),
       ).toBe(true);
       expect(
         await prisma.adminAuditEvent.count({
