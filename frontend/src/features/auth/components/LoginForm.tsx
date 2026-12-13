@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { useNavigate } from 'react-router-dom';
 import { useLogin } from '../hooks/useLogin';
 import { useAuthStore } from '../store/auth.store';
+import { GoogleSignInButton } from './GoogleSignInButton';
 import { Loader2, Mail, Lock, AlertCircle } from 'lucide-react';
 
 interface LoginFormProps {
@@ -106,6 +107,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
         <span>{loading ? 'Signing in...' : 'Sign In'}</span>
       </Button>
+
+      <GoogleSignInButton onSuccess={onSuccess} onError={setError} />
 
       {onSwitchToRegister && (
         <div className="text-center text-xs text-muted-foreground pt-2">

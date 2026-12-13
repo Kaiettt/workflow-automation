@@ -76,7 +76,7 @@ function setup(definition: unknown) {
     workflowOwnerId: 'actor-1',
     definition,
   });
-  const engine = new WorkflowEngine(
+  const engine = WorkflowEngine.create(
     repository,
     [
       new ManualTriggerExecutor(),

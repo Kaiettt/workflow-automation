@@ -26,7 +26,7 @@ export const draftKeys = {
 export function useWorkflowDraft(workflowId: string) {
   return useQuery<WorkflowDraft>({
     queryKey: draftKeys.detail(workflowId),
-    queryFn: () => workflowService.getDraft(workflowId) as Promise<WorkflowDraft>,
+    queryFn: () => workflowService.getDraft(workflowId),
     enabled: Boolean(workflowId),
   });
 }

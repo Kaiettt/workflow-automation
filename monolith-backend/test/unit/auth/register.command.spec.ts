@@ -25,8 +25,10 @@ describe('RegisterHandler [SCENARIO-SUB-01]', () => {
     userRepo = {
       findByEmail: jest.fn(),
       findById: jest.fn(),
+      findByGoogleId: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      linkGoogleId: jest.fn(),
     };
 
     otpRepo = {

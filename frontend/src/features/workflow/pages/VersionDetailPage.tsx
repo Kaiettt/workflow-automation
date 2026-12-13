@@ -56,6 +56,7 @@ export const VersionDetailPage: React.FC = () => {
     executionHistory,
     streamState,
     isPending,
+    startExecutionError,
     handleRun,
   } = useExecutionMonitor({
     workflowId,
@@ -169,6 +170,14 @@ export const VersionDetailPage: React.FC = () => {
               eventTriggerNode={eventTriggerNode}
               hasScheduleTrigger={hasScheduleTrigger}
             />
+
+            {startExecutionError && (
+              <Alert variant="destructive" role="alert">
+                <AlertCircle className="size-4" />
+                <AlertTitle>Could not start execution</AlertTitle>
+                <AlertDescription>{startExecutionError}</AlertDescription>
+              </Alert>
+            )}
 
             {executionError && selectedExecutionId && (
               <Alert variant="destructive" role="alert">

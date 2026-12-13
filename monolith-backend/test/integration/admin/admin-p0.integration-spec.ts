@@ -769,7 +769,7 @@ describe('Admin P0 — PostgreSQL/Redis and HTTP', () => {
       expectedRevision: 0,
       reason: 'Suspend runtime owner',
     });
-    const engine = new WorkflowEngine(repository, []);
+    const engine = WorkflowEngine.create(repository, []);
     const engineRun = jest.spyOn(engine, 'run');
     const processor = new ExecutionProcessor(repository, engine);
     const job = {
@@ -997,7 +997,10 @@ describe('Admin P0 — PostgreSQL/Redis and HTTP', () => {
       expect(admin.role).toBe('ADMIN');
       expect(admin.isActive).toBe(true);
       expect(
-        await bcrypt.compare(DEVELOPMENT_ADMIN_PASSWORD, admin.passwordHash),
+        await bcrypt.compare(
+          DEVELOPMENT_ADMIN_PASSWORD,
+          admin.passwordHash ?? '',
+        ),
       ).toBe(true);
       expect(
         await prisma.adminAuditEvent.count({

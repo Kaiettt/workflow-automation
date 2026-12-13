@@ -17,13 +17,10 @@ import { useDesignerNodeCatalog } from '../hooks/useDesignerNodeCatalog';
 import { useWorkflowMutations } from '../hooks/useWorkflowMutations';
 import { useDraftAutoSave } from '../hooks/useDraftAutoSave';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  PublishSuccessDialog,
+  type PublishSuccessInfo,
+} from '../components/dialogs/PublishSuccessDialog';
+import { TemplateReplaceDialog } from '../components/dialogs/TemplateReplaceDialog';
 import { Button } from '@/components/ui/button';
 
 interface DesignerPageProps {
@@ -32,6 +29,16 @@ interface DesignerPageProps {
 }
 
 const VALIDATION_NODE_CLASS = 'workflow-validation-error';
+
+function formatPublishActivationWarning(
+  versionNumber: number,
+  activation: { active?: boolean; error?: string | null },
+): string {
+  const reason = activation.error ?? 'its triggers could not listen';
+  return activation.active
+    ? `Published version ${versionNumber}, but it could not start listening: ${reason}. The previous version keeps answering events. Fix it and publish again.`
+    : `Published version ${versionNumber}, but the workflow was turned off: ${reason}. Fix it, publish, then activate again.`;
+}
 
 function updateValidationHighlights(
   nodes: Node[],
@@ -107,10 +114,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
   const [historyOpen, setHistoryOpen] = useState(false);
 
   // Dialog state replacements for window.confirm
-  const [publishSuccessInfo, setPublishSuccessInfo] = useState<{
-    versionNumber: number;
-    isActive: boolean;
-  } | null>(null);
+  const [publishSuccessInfo, setPublishSuccessInfo] = useState<PublishSuccessInfo | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<WorkflowTemplate | null>(null);
 
   // Synchronize draft definition into React Flow state
@@ -181,12 +185,8 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
 
       const activation = published.activation;
       if (activation && (activation.error || !activation.active)) {
-        // The new version could not listen.
-        const reason = activation.error ?? 'its triggers could not listen';
         setPublishValidation({
-          message: activation.active
-            ? `Published version ${published.versionNumber}, but it could not start listening: ${reason}. The previous version keeps answering events. Fix it and publish again.`
-            : `Published version ${published.versionNumber}, but the workflow was turned off: ${reason}. Fix it, publish, then activate again.`,
+          message: formatPublishActivationWarning(published.versionNumber, activation),
           issues: [],
         });
         setValidationDialogOpen(true);
@@ -329,74 +329,20 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         onRestoreSuccess={handleRestoreSuccess}
       />
 
-      {/* Publish Success Dialog */}
-      <Dialog
-        open={Boolean(publishSuccessInfo)}
-        onOpenChange={(open) => {
-          if (!open) setPublishSuccessInfo(null);
+      <PublishSuccessDialog
+        info={publishSuccessInfo}
+        onClose={() => setPublishSuccessInfo(null)}
+        onViewVersions={() => {
+          setPublishSuccessInfo(null);
+          navigate(`/workflows/${workflowId}/versions`);
         }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Workflow Published</DialogTitle>
-            <DialogDescription>
-              {publishSuccessInfo?.isActive
-                ? `Version ${publishSuccessInfo.versionNumber} is now published and listening for events.`
-                : `Version ${publishSuccessInfo?.versionNumber} has been published successfully.`}{' '}
-              Would you like to view the version history and run it?
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setPublishSuccessInfo(null)}
-            >
-              Stay in Designer
-            </Button>
-            <Button
-              onClick={() => {
-                setPublishSuccessInfo(null);
-                navigate(`/workflows/${workflowId}/versions`);
-              }}
-            >
-              View Version History
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      />
 
-      {/* Template Replacement Confirmation Dialog */}
-      <Dialog
-        open={Boolean(pendingTemplate)}
-        onOpenChange={(open) => {
-          if (!open) setPendingTemplate(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Replace Current Draft?</DialogTitle>
-            <DialogDescription>
-              Applying the “{pendingTemplate?.title}” template will overwrite your existing canvas nodes and connections. Any unsaved changes will be lost.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setPendingTemplate(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (pendingTemplate) void applyTemplate(pendingTemplate);
-              }}
-            >
-              Replace Draft
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <TemplateReplaceDialog
+        template={pendingTemplate}
+        onClose={() => setPendingTemplate(null)}
+        onConfirm={(template) => void applyTemplate(template)}
+      />
     </>
   );
 }

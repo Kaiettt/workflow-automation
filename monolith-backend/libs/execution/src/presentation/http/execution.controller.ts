@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Sse,
+  UseFilters,
   UseGuards,
   MessageEvent,
 } from '@nestjs/common';
@@ -26,10 +27,12 @@ import { GetExecutionQuery } from '../../application/queries/get-execution/get-e
 import { ListExecutionsQuery } from '../../application/queries/list-executions/list-executions.query';
 import { ListExecutionsDto } from './dtos/list-executions.dto';
 import { ExecutionStreamService } from '../../application/services/execution-stream.service';
+import { ExecutionExceptionFilter } from './execution-exception.filter';
 
 @ApiTags('executions')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
+@UseFilters(ExecutionExceptionFilter)
 @Controller('api/executions')
 export class ExecutionController {
   constructor(

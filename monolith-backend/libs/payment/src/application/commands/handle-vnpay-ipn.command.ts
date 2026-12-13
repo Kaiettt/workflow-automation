@@ -96,17 +96,7 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
       params.vnp_ResponseCode === '00' &&
       (params.vnp_TransactionStatus === '00' || !params.vnp_TransactionStatus);
 
-    let payDate: Date | null = null;
-    if (params.vnp_PayDate && params.vnp_PayDate.length === 14) {
-      const y = parseInt(params.vnp_PayDate.substring(0, 4), 10);
-      const m = parseInt(params.vnp_PayDate.substring(4, 6), 10) - 1;
-      const d = parseInt(params.vnp_PayDate.substring(6, 8), 10);
-      const h = parseInt(params.vnp_PayDate.substring(8, 10), 10);
-      const min = parseInt(params.vnp_PayDate.substring(10, 12), 10);
-      const s = parseInt(params.vnp_PayDate.substring(12, 14), 10);
-      payDate = new Date(Date.UTC(y, m, d, h - 7, min, s));
-    }
-
+    const payDate = parseVNPayPayDate(params.vnp_PayDate);
     const transition = await this.paymentOrderRepo.updatePendingOrder(
       orderCode,
       isSuccess ? PaymentOrderStatus.COMPLETED : PaymentOrderStatus.FAILED,
@@ -128,20 +118,11 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
     }
 
     if (isSuccess && transition.outboxEventId) {
-      try {
-        await this.paymentEventDispatcher.enqueuePaymentCompletedEvent(
-          transition.outboxEventId,
-        );
-      } catch (error) {
-        this.logger.warn(
-          JSON.stringify({
-            event: `payment.${command.source}.dispatch_deferred`,
-            transactionReference: orderCode,
-            outboxEventId: transition.outboxEventId,
-            errorType: error instanceof Error ? error.name : 'UnknownError',
-          }),
-        );
-      }
+      await this.dispatchOutboxEvent(
+        command.source,
+        orderCode,
+        transition.outboxEventId,
+      );
     }
 
     this.log(`payment.${command.source}.transitioned`, {
@@ -157,6 +138,27 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
     return { RspCode: '00', Message: 'Confirm Success' };
   }
 
+  private async dispatchOutboxEvent(
+    source: 'ipn' | 'return',
+    orderCode: string,
+    outboxEventId: string,
+  ): Promise<void> {
+    try {
+      await this.paymentEventDispatcher.enqueuePaymentCompletedEvent(
+        outboxEventId,
+      );
+    } catch (error) {
+      this.logger.warn(
+        JSON.stringify({
+          event: `payment.${source}.dispatch_deferred`,
+          transactionReference: orderCode,
+          outboxEventId,
+          errorType: error instanceof Error ? error.name : 'UnknownError',
+        }),
+      );
+    }
+  }
+
   private log(
     event: string,
     details: Record<string, string | number | null>,
@@ -168,4 +170,15 @@ export class HandleVNPayIpnHandler implements ICommandHandler<
     }
     this.logger.log(message);
   }
+}
+
+function parseVNPayPayDate(raw: string | undefined): Date | null {
+  if (!raw || raw.length !== 14) return null;
+  const year = parseInt(raw.substring(0, 4), 10);
+  const month = parseInt(raw.substring(4, 6), 10) - 1;
+  const day = parseInt(raw.substring(6, 8), 10);
+  const hour = parseInt(raw.substring(8, 10), 10);
+  const minute = parseInt(raw.substring(10, 12), 10);
+  const second = parseInt(raw.substring(12, 14), 10);
+  return new Date(Date.UTC(year, month, day, hour - 7, minute, second));
 }

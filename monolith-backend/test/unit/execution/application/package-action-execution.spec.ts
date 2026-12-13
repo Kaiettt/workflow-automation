@@ -83,7 +83,7 @@ function run(definition: unknown, graph: FakeMetaGraph) {
     workflowOwnerId: 'actor-1',
     definition,
   });
-  const engine = new WorkflowEngine(
+  const engine = WorkflowEngine.create(
     repository,
     packageExecutors(registry),
     new PackageCatalog(registry),

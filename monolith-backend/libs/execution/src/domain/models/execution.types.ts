@@ -81,3 +81,29 @@ export interface ResolvedCredential {
   connectorKey: string;
   secret: unknown;
 }
+
+export interface ExecutionResultNodeLog {
+  id: string;
+  nodeId: string;
+  nodeKey: string;
+  status: string;
+  input: unknown;
+  output: unknown;
+  errorMessage: string | null;
+  startedAt: Date;
+  finishedAt: Date | null;
+  durationMs: number | null;
+}
+
+export interface ExecutionResultRecord {
+  id: string;
+  workflowId: string;
+  workflowVersionId: string;
+  triggerType: TriggerType;
+  status: ExecutionStatus;
+  queuedAt: Date;
+  startedAt: Date | null;
+  finishedAt: Date | null;
+  durationMs: number | null;
+  nodeLogs: ExecutionResultNodeLog[];
+}

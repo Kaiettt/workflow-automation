@@ -7,6 +7,10 @@ import type {
 } from '../types/execution.types';
 import { isTerminalExecutionState } from './execution-status.util';
 
+export function executionDetailQueryKey(executionId: string | null) {
+  return ['execution', executionId] as const;
+}
+
 export function executionHistoryQueryKey(workflowId: string, workflowVersionId?: string) {
   return ['execution-history', workflowId, workflowVersionId] as const;
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useDesignerStore } from '../store/designer.store';
 import type { Node } from '@xyflow/react';
-import { apiClient } from '../../../shared/api/http-client';
+import type { NodeTypeDefinition } from '../models/workflow.model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +14,7 @@ import {
 import { ConfigField } from './config-fields/ConfigField';
 import { WebhookUrlField } from './config-fields/WebhookUrlField';
 import { TestEventPanel } from './TestEventPanel';
+import { credentialService } from '../services/credential.service';
 import { triggerService } from '../services/trigger.service';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { NodeOutputInspector } from './NodeOutputInspector';
@@ -42,32 +43,68 @@ export function PropertiesPanel({
 
   const selectedNode = nodes.find((n) => n.id === selectedNodeId);
   const nodeType = selectedNode ? nodeTypes.find((t) => t.key === selectedNode.data?.key) : null;
-  // Stable between renders so the OAuth message listener is not re-attached each time.
-  const properties = useMemo(() => getProperties(nodeType?.configSchema), [nodeType]);
 
-  const [localConfig, setLocalConfig] = useState<Record<string, unknown>>(() => {
-    return (selectedNode?.data?.config as Record<string, unknown>) || {};
-  });
-  const [prevNodeId, setPrevNodeId] = useState<string | null>(selectedNodeId);
+  if (!selectedNode || !nodeType) {
+    return (
+      <aside className={`${PANEL_CLASS} p-4`}>
+        <div className="text-gray-500 text-sm italic text-center mt-10">
+          Select a node to view its properties.
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <SelectedNodeProperties
+      key={selectedNode.id}
+      workflowId={workflowId}
+      nodes={nodes}
+      selectedNode={selectedNode}
+      nodeType={nodeType}
+      isSaving={isSaving}
+      onNodeDataChange={onNodeDataChange}
+      onDeleteNode={onDeleteNode}
+    />
+  );
+}
+
+interface SelectedNodePropertiesProps {
+  workflowId: string;
+  nodes: Node[];
+  selectedNode: Node;
+  nodeType: NodeTypeDefinition;
+  isSaving: boolean;
+  onNodeDataChange: (nodeId: string, data: Record<string, unknown>) => void;
+  onDeleteNode: (nodeId: string) => void;
+}
+
+function SelectedNodeProperties({
+  workflowId,
+  nodes,
+  selectedNode,
+  nodeType,
+  isSaving,
+  onNodeDataChange,
+  onDeleteNode,
+}: SelectedNodePropertiesProps) {
+  // Stable between renders so the OAuth message listener is not re-attached each time.
+  const properties = useMemo(() => getProperties(nodeType.configSchema), [nodeType]);
+
+  const [localConfig, setLocalConfig] = useState<Record<string, unknown>>(
+    () => (selectedNode.data?.config as Record<string, unknown>) || {},
+  );
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
-
-  if (selectedNodeId !== prevNodeId) {
-    setPrevNodeId(selectedNodeId);
-    setLocalConfig((selectedNode?.data?.config as Record<string, unknown>) || {});
-    setOauthError(null);
-  }
 
   // `undefined` removes the key. Fields that depend on this one (a credential
   // picked for a provider) are cleared, as their old value no longer applies.
   const handleConfigChange = useCallback(
     (key: string, value: unknown) => {
-      if (!selectedNode) return;
       const newConfig = { ...localConfig };
       if (value === undefined) delete newConfig[key];
       else newConfig[key] = value;
       if (value !== localConfig[key]) {
-        for (const dependent of dependentKeys(nodeType?.configSchema, key)) {
+        for (const dependent of dependentKeys(nodeType.configSchema, key)) {
           delete newConfig[dependent];
         }
       }
@@ -92,25 +129,15 @@ export function PropertiesPanel({
     return () => window.removeEventListener('message', handleMessage);
   }, [properties, handleConfigChange]);
 
-  if (!selectedNode || !nodeType) {
-    return (
-      <aside className={`${PANEL_CLASS} p-4`}>
-        <div className="text-gray-500 text-sm italic text-center mt-10">
-          Select a node to view its properties.
-        </div>
-      </aside>
-    );
-  }
-
   const nodeName = String(selectedNode.data?.name ?? '');
   const nameIsDuplicate = isDuplicateNodeName(nodes, selectedNode.id, nodeName);
 
   const handleConnect = async () => {
     setOauthError(null);
     try {
-      const res = await apiClient.get('/api/integrations/google/auth');
-      if (res.data.url) {
-        window.open(res.data.url, 'OAuth', 'width=500,height=600');
+      const url = await credentialService.getGoogleOAuthUrl();
+      if (url) {
+        window.open(url, 'OAuth', 'width=500,height=600');
       }
     } catch (e: unknown) {
       const err = e as { response?: { data?: { message?: string } }; message?: string };
@@ -123,7 +150,6 @@ export function PropertiesPanel({
     }
   };
 
-
   const fields = orderedProperties(nodeType.configSchema).filter(
     ([key]) => key !== 'input_schema' && key !== 'output_schema',
   );
@@ -134,11 +160,17 @@ export function PropertiesPanel({
 
   return (
     <aside className={PANEL_CLASS}>
-      {nodeType.isExecutionAllowed === false && <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">Loại node này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.</p>}
+      {nodeType.isExecutionAllowed === false && (
+        <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">
+          Loại node này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
+        </p>
+      )}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <p className="text-xs font-semibold text-primary uppercase tracking-wider truncate">{nodeType.displayName}</p>
+            <p className="text-xs font-semibold text-primary uppercase tracking-wider truncate">
+              {nodeType.displayName}
+            </p>
             <Button
               type="button"
               variant="ghost"
@@ -151,7 +183,9 @@ export function PropertiesPanel({
               Hướng dẫn
             </Button>
           </div>
-          <span className="text-[10px] font-mono text-muted-foreground uppercase shrink-0">{nodeType.category}</span>
+          <span className="text-[10px] font-mono text-muted-foreground uppercase shrink-0">
+            {nodeType.category}
+          </span>
         </div>
         {nodeType.description && (
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2" title={nodeType.description}>
@@ -183,34 +217,34 @@ export function PropertiesPanel({
           <TabsTrigger value="output">Output & Inspector</TabsTrigger>
         </TabsList>
         <TabsContent value="config" className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1">
-        {webhook?.scope === 'node' && (
-          <WebhookUrlField workflowId={workflowId} nodeId={selectedNode.id} />
-        )}
-        {fields.length === 0 && !webhook ? (
-          <div className="text-sm text-gray-500 italic">No configuration is required for this node.</div>
-        ) : (
-          fields.map(([key, schema]) => (
-            <ConfigField
-              key={key}
-              nodeKey={nodeType.key}
-              fieldKey={key}
-              schema={schema}
-              config={localConfig}
-              needsCredential={needsCredential}
-              onChange={handleConfigChange}
-              onConnectOAuth={() => void handleConnect()}
-              oauthError={oauthError}
+          {webhook?.scope === 'node' && (
+            <WebhookUrlField workflowId={workflowId} nodeId={selectedNode.id} />
+          )}
+          {fields.length === 0 && !webhook ? (
+            <div className="text-sm text-gray-500 italic">No configuration is required for this node.</div>
+          ) : (
+            fields.map(([key, schema]) => (
+              <ConfigField
+                key={key}
+                nodeKey={nodeType.key}
+                fieldKey={key}
+                schema={schema}
+                config={localConfig}
+                needsCredential={needsCredential}
+                onChange={handleConfigChange}
+                onConnectOAuth={() => void handleConnect()}
+                oauthError={oauthError}
+              />
+            ))
+          )}
+          {webhook && (
+            <TestEventPanel
+              key={selectedNode.id}
+              workflowId={workflowId}
+              nodeId={selectedNode.id}
+              draftSaving={isSaving}
             />
-          ))
-        )}
-        {webhook && (
-          <TestEventPanel
-            key={selectedNode.id}
-            workflowId={workflowId}
-            nodeId={selectedNode.id}
-            draftSaving={isSaving}
-          />
-        )}
+          )}
         </TabsContent>
         <TabsContent value="output" className="mt-3 min-h-0 flex-1 overflow-y-auto p-1">
           <NodeOutputInspector nodeKey={nodeType.key} nodeName={nodeName} />

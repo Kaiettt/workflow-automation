@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { NodeLibraryModule, NodeTypePolicyPort } from '@app/node-library';
+import { NodeLibraryModule } from '@app/node-library';
 import { CqrsModule } from '@nestjs/cqrs';
 import { PrismaModule } from '@app/database';
 import { AuthModule } from '@app/auth';
@@ -23,7 +23,10 @@ import {
 } from './infrastructure/queue/schedule-queue.module';
 import { ScheduleProcessor } from './infrastructure/queue/schedule.processor';
 import { ExecutionRepository } from './domain/repositories/execution.repository';
-import { PrismaExecutionRepository } from './infrastructure/persistence/prisma-execution.repository';
+import {
+  EXECUTION_ENCRYPTION_KEY,
+  PrismaExecutionRepository,
+} from './infrastructure/persistence/prisma-execution.repository';
 import { NodeCatalogPort } from './application/ports/node-catalog.port';
 import { NodeCatalogAdapter } from './infrastructure/adapters/node-catalog.adapter';
 import { LlmProvider } from './application/ports/llm-provider.port';
@@ -115,6 +118,10 @@ import { NodeRunner } from './application/services/node-runner';
         ),
       inject: [LlmProviderRegistry],
     },
+    {
+      provide: EXECUTION_ENCRYPTION_KEY,
+      useValue: process.env['ENCRYPTION_KEY'],
+    },
     { provide: ExecutionRepository, useClass: PrismaExecutionRepository },
     {
       provide: ExecutionEventPublisher,
@@ -174,50 +181,8 @@ import { NodeRunner } from './application/services/node-runner';
     NodeExecutionObserver,
     OnceExecutionStrategy,
     PerItemExecutionStrategy,
-    {
-      provide: NodeRunner,
-      useFactory: (
-        configResolver: NodeConfigResolver,
-        observer: NodeExecutionObserver,
-        onceStrategy: OnceExecutionStrategy,
-        perItemStrategy: PerItemExecutionStrategy,
-        executorsMap: ReadonlyMap<string, INodeExecutor>,
-        policy: NodeTypePolicyPort,
-      ) =>
-        new NodeRunner(
-          configResolver,
-          observer,
-          onceStrategy,
-          perItemStrategy,
-          executorsMap,
-          policy,
-        ),
-      inject: [
-        NodeConfigResolver,
-        NodeExecutionObserver,
-        OnceExecutionStrategy,
-        PerItemExecutionStrategy,
-        'NODE_EXECUTORS_MAP',
-        NodeTypePolicyPort,
-      ],
-    },
-    {
-      provide: WorkflowEngine,
-      useFactory: (
-        repository: ExecutionRepository,
-        catalog: NodeCatalogPort,
-        runner: NodeRunner,
-        observer: NodeExecutionObserver,
-        publisher: ExecutionEventPublisher,
-      ) => new WorkflowEngine(repository, catalog, runner, observer, publisher),
-      inject: [
-        ExecutionRepository,
-        NodeCatalogPort,
-        NodeRunner,
-        NodeExecutionObserver,
-        ExecutionEventPublisher,
-      ],
-    },
+    NodeRunner,
+    WorkflowEngine,
     { provide: ExecutionQueuePort, useClass: BullMqExecutionQueue },
     { provide: ScheduleRegistrar, useClass: BullMqScheduleRegistrar },
     ExecutionStarter,

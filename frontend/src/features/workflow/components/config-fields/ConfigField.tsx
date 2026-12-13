@@ -40,6 +40,7 @@ export function ConfigField({
   const label = propertyTitle(fieldKey, schema);
   const value = config[fieldKey];
   const change = (next: unknown) => onChange(fieldKey, next);
+  const hint = typeof schema.description === 'string' ? schema.description : undefined;
 
   // Hidden while a sibling field has one of the listed values (an "is empty"
   // condition has nothing to compare to).
@@ -48,9 +49,7 @@ export function ConfigField({
     return null;
   }
 
-  if (typeof schema['x-connectorKeyFrom'] === 'string') {
-    const provider = config[schema['x-connectorKeyFrom']];
-    if (
+  if (
     schema['x-cronBuilder'] === true ||
     (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
   ) {
@@ -61,11 +60,12 @@ export function ConfigField({
         value={typeof value === 'string' ? value : ''}
         timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
         placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        hint={hint}
         onChange={change}
       />
     );
   }
+
   if (
     schema['x-timezone'] === true ||
     (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
@@ -76,12 +76,15 @@ export function ConfigField({
         label={label}
         value={typeof value === 'string' ? value : ''}
         placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        hint={hint}
         onChange={change}
       />
     );
   }
-  return (
+
+  if (typeof schema['x-connectorKeyFrom'] === 'string') {
+    const provider = config[schema['x-connectorKeyFrom']];
+    return (
       <CredentialPicker
         id={id}
         label={label}
@@ -91,41 +94,11 @@ export function ConfigField({
       />
     );
   }
+
   // Created from a form (API key, or an OAuth2 app's ID / secret followed by
   // a sign-in pop-up) and picked from the saved ones.
   if (typeof schema['x-connectorKey'] === 'string' && schema['x-credentialInput'] === 'form') {
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <CredentialPicker
         id={id}
         label={label}
@@ -135,39 +108,9 @@ export function ConfigField({
       />
     );
   }
+
   if (schema['x-connectorKey']) {
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <OAuthField
         id={id}
         label={label}
@@ -179,41 +122,11 @@ export function ConfigField({
       />
     );
   }
+
   // Choices read from the server with the node's credential (e.g. its Pages).
   if (schema['x-loadOptions'] === true) {
     const credentialId = config.credential_id;
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <LoadOptionsField
         id={id}
         label={label}
@@ -222,44 +135,14 @@ export function ConfigField({
         credentialId={typeof credentialId === 'string' && credentialId ? credentialId : undefined}
         needsCredential={needsCredential}
         value={typeof value === 'string' ? value : ''}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        hint={hint}
         onChange={change}
       />
     );
   }
+
   if (schema.type === 'array' && typeof schema.items === 'object' && schema.items !== null) {
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <ListField
         id={id}
         label={label}
@@ -270,82 +153,22 @@ export function ConfigField({
       />
     );
   }
+
   if (schema.type === 'boolean') {
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <BooleanField
         id={id}
         label={label}
         value={value === true}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
+        hint={hint}
         onChange={change}
       />
     );
   }
+
   if (Array.isArray(schema.enum)) {
     const labels = schema['x-enumLabels'];
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <EnumField
         id={id}
         label={label}
@@ -356,39 +179,9 @@ export function ConfigField({
       />
     );
   }
+
   if (schema.type === 'integer' || schema.type === 'number') {
-    if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
     return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  return (
       <NumberField
         id={id}
         label={label}
@@ -399,37 +192,7 @@ export function ConfigField({
       />
     );
   }
-  if (
-    schema['x-cronBuilder'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'cronExpression')
-  ) {
-    return (
-      <CronField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        timezone={typeof config.timezone === 'string' ? config.timezone : undefined}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
-  if (
-    schema['x-timezone'] === true ||
-    (nodeKey === 'trigger.schedule' && fieldKey === 'timezone')
-  ) {
-    return (
-      <TimezoneField
-        id={id}
-        label={label}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={placeholderFor(schema, config)}
-        hint={typeof schema.description === 'string' ? schema.description : undefined}
-        onChange={change}
-      />
-    );
-  }
+
   return (
     <TextField
       id={id}
@@ -437,7 +200,7 @@ export function ConfigField({
       multiline={schema['x-multiline'] === true}
       expression={schema['x-allowExpression'] === true}
       placeholder={placeholderFor(schema, config)}
-      hint={typeof schema.description === 'string' ? schema.description : undefined}
+      hint={hint}
       value={typeof value === 'string' ? value : ''}
       onChange={change}
     />

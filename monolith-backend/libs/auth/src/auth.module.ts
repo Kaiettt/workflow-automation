@@ -26,6 +26,7 @@ import { RolesGuard } from './infrastructure/guards/roles.guard';
 
 import { RegisterHandler } from './application/commands/register.command';
 import { LoginHandler } from './application/commands/login.command';
+import { GoogleLoginHandler } from './application/commands/google-login.command';
 import { ForgotPasswordHandler } from './application/commands/forgot-password.command';
 import { ResetPasswordHandler } from './application/commands/reset-password.command';
 import { SendRegisterOtpHandler } from './application/commands/send-register-otp.command';
@@ -38,6 +39,7 @@ import { AuthController } from './presentation/http/auth.controller';
 const CommandHandlers = [
   RegisterHandler,
   LoginHandler,
+  GoogleLoginHandler,
   ForgotPasswordHandler,
   ResetPasswordHandler,
   SendRegisterOtpHandler,

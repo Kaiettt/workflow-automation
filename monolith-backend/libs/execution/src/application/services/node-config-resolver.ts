@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InvalidCredentialFormatError } from '../errors/execution.errors';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
 import { INodeExecutor } from '../../domain/entities/node-executor';
 import {
@@ -39,7 +40,7 @@ export class NodeConfigResolver {
     const candidate = rawConfig.credential_id;
     if (candidate === undefined) return null;
     if (typeof candidate !== 'string' || !UUID_PATTERN.test(candidate)) {
-      throw new BadRequestException('Invalid credential ID format');
+      throw new InvalidCredentialFormatError();
     }
 
     const resolved = await this.repository.resolveCredential(

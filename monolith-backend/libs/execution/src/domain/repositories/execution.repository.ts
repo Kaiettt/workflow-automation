@@ -4,6 +4,7 @@ import {
   ExecutionRecord,
   ExecutionHistoryQuery,
   ExecutionHistoryPage,
+  ExecutionResultRecord,
   ExecutionStartRecord,
   NodeLogRecord,
   ResolvedCredential,
@@ -27,11 +28,13 @@ export abstract class ExecutionRepository {
     finishedAt: Date,
     durationMs: number,
   ): Promise<void>;
-  abstract findExecutionResult(id: string): Promise<unknown>;
+  abstract findExecutionResult(
+    id: string,
+  ): Promise<ExecutionResultRecord | null>;
   abstract findExecutionResultForOwner(
     id: string,
     ownerId: string,
-  ): Promise<unknown>;
+  ): Promise<ExecutionResultRecord | null>;
   abstract listExecutionHistoryForOwner(
     query: ExecutionHistoryQuery,
   ): Promise<ExecutionHistoryPage>;
