@@ -24,6 +24,14 @@ export class PrismaUserRepository implements UserRepository {
     return UserMapper.toDomain(raw);
   }
 
+  async findByGoogleId(googleId: string): Promise<User | null> {
+    const raw = await this.prisma.user.findUnique({
+      where: { googleId },
+    });
+    if (!raw) return null;
+    return UserMapper.toDomain(raw);
+  }
+
   async create(user: User): Promise<string> {
     const data = UserMapper.toPersistence(user);
     const created = await this.prisma.user.create({
@@ -37,6 +45,13 @@ export class PrismaUserRepository implements UserRepository {
     await this.prisma.user.update({
       where: { id: user.id },
       data,
+    });
+  }
+
+  async linkGoogleId(userId: string, googleId: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { googleId },
     });
   }
 }
