@@ -17,6 +17,7 @@ import {
 } from '@nestjs/swagger';
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
+import { GoogleLoginDto } from './dtos/google-login.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { SendRegisterOtpDto } from './dtos/send-register-otp.dto';
@@ -24,6 +25,7 @@ import { VerifyOtpDto } from './dtos/verify-otp.dto';
 import { RefreshTokenDto } from './dtos/refresh-token.dto';
 import { RegisterCommand } from '../../application/commands/register.command';
 import { LoginCommand } from '../../application/commands/login.command';
+import { GoogleLoginCommand } from '../../application/commands/google-login.command';
 import { ForgotPasswordCommand } from '../../application/commands/forgot-password.command';
 import { ResetPasswordCommand } from '../../application/commands/reset-password.command';
 import { SendRegisterOtpCommand } from '../../application/commands/send-register-otp.command';
@@ -96,6 +98,25 @@ export class AuthController {
       dto.name,
       dto.otp,
     );
+    const result = await this.commandBus.execute(command);
+    return {
+      success: true,
+      data: result,
+    };
+  }
+
+  @Public()
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Login or register with Google ID token' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Google login successful, returns JWT accessToken and refreshToken',
+  })
+  @ApiResponse({ status: 401, description: 'Invalid Google token' })
+  async googleLogin(@Body() dto: GoogleLoginDto) {
+    const command = new GoogleLoginCommand(dto.idToken);
     const result = await this.commandBus.execute(command);
     return {
       success: true,

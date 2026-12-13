@@ -4,7 +4,8 @@ import * as bcrypt from 'bcryptjs';
 export interface UserProps {
   id?: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string | null;
+  googleId?: string | null;
   name: string;
   role?: UserRole;
   isActive?: boolean;
@@ -16,7 +17,8 @@ export interface UserProps {
 export class User {
   private readonly _id?: string;
   private _email: string;
-  private _passwordHash: string;
+  private _passwordHash: string | null;
+  private _googleId: string | null;
   private _name: string;
   private _role: UserRole;
   private _isActive: boolean;
@@ -27,7 +29,8 @@ export class User {
   private constructor(props: UserProps) {
     this._id = props.id;
     this._email = props.email.toLowerCase().trim();
-    this._passwordHash = props.passwordHash;
+    this._passwordHash = props.passwordHash ?? null;
+    this._googleId = props.googleId ?? null;
     this._name = props.name.trim();
     this._role = props.role ?? UserRole.CLIENT;
     this.sessionVersion = props.sessionVersion ?? 0;
@@ -54,8 +57,12 @@ export class User {
     return this._email;
   }
 
-  public get passwordHash(): string {
+  public get passwordHash(): string | null {
     return this._passwordHash;
+  }
+
+  public get googleId(): string | null {
+    return this._googleId;
   }
 
   public get name(): string {
@@ -79,6 +86,7 @@ export class User {
   }
 
   public async validatePassword(plainPassword: string): Promise<boolean> {
+    if (!this._passwordHash) return false;
     return bcrypt.compare(plainPassword, this._passwordHash);
   }
 

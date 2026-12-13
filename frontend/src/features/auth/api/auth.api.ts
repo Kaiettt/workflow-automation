@@ -41,6 +41,17 @@ export const authApi = {
     }
   },
 
+  loginWithGoogle: async (idToken: string): Promise<AuthResponse> => {
+    try {
+      const res = await apiClient.post<AuthResponse>('/api/auth/google', { idToken });
+      return res.data;
+    } catch (error: unknown) {
+      throw new Error(extractErrorMessage(error, 'Google login failed'), {
+        cause: error,
+      });
+    }
+  },
+
   sendRegisterOtp: async (
     payload: SendRegisterOtpRequest,
   ): Promise<SendRegisterOtpResponse> => {
