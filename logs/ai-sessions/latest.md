@@ -1,9 +1,9 @@
 # AI Session Log
 
 - **Conversation ID**: `00dae20a-d27a-42fd-ba4b-c5222a59753a`
-- **Last Updated**: 22:34:27 13/12/2026
+- **Last Updated**: 22:51:53 13/12/2026
 - **Model**: gemini-4-hydrogen-medium
-- **Total Turns**: 20
+- **Total Turns**: 21
 
 ---
 
@@ -805,7 +805,29 @@ fix
 
 ### 🤖 AI Output:
 
-Fixed the Prettier line in [start-execution.test-support.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/test/support/execution/start-execution.test-support.ts) (`tsc --noEmit` already passed with 0 errors). Re-running `tsc --noEmit -p tsconfig.json`, `lint:ci`, and `test/unit/execution` now.
+Fixed the backend typecheck and lint issues in [start-execution.test-support.ts](file:///c:/project/tlcn/workflow-automation/monolith-backend/test/support/execution/start-execution.test-support.ts):
+
+- Updated `MemoryExecutionRepository.findExecutionResult` and `findExecutionResultForOwner` to return `Promise<ExecutionResultRecord | null>` matching `ExecutionRepository`.
+- **Verified (`monolith-backend/`):**
+  - `npx tsc --noEmit -p tsconfig.json` — **passed** (0 errors).
+  - `npm run lint:ci` — **passed** (0 errors, 0 warnings).
+  - `npx jest test/unit/execution` — **26 suites, 324 tests passed**.
+
+---
+
+## Turn 21
+
+### 👤 Prompt:
+
+https://github.com/Kaiettt/workflow-automation/pull/51
+thêm vào srs,prd
+
+### 🤖 AI Output:
+
+Đã cập nhật thông tin tính năng **Google Sign-In** từ PR #51 (`82a7d4a`) vào tài liệu SRS và PRD:
+
+- **[docs/srs.md](file:///c:/project/tlcn/workflow-automation/docs/srs.md#L90):** Thêm yêu cầu **FR-AU-10 (Đăng nhập bằng Google)** vào mục *3.1 Authentication và Authorization* — mô tả luồng `POST /api/auth/google` với Google ID token, xác minh `GOOGLE_CLIENT_ID` và `email_verified = true`, tìm/liên kết `googleId` theo email hoặc tạo tài khoản `CLIENT` mới (`passwordHash = null`) kèm gói Free mặc định, từ chối tài khoản bị vô hiệu hóa và cấp cặp JWT access/refresh token.
+- **[docs/prd.md](file:///c:/project/tlcn/workflow-automation/docs/prd.md#L136):** Cập nhật bảng phạm vi MVP (*Quản lý người dùng*) và bổ sung mục **4.10 Xác thực và tài khoản** mô tả đăng ký OTP, đăng nhập email/password hoặc Google Sign-In, duy trì phiên JWT và khôi phục mật khẩu.
 
 ---
 
