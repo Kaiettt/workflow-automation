@@ -133,7 +133,7 @@ Người quản trị hệ thống, chịu trách nhiệm vận hành nền tả
 | **Vận hành workflow** | Workflow Execution Engine thực thi workflow theo đúng luồng đã thiết kế và hỗ trợ cơ chế tự động thử lại (retry) khi gặp lỗi tạm thời. |
 | **Theo dõi và giám sát** | Execution Monitor hiển thị trạng thái các lần chạy; Workflow Logs lưu lịch sử thực thi để phục vụ tra cứu và xử lý sự cố. |
 | **Quản lý phiên bản** | Lưu phiên bản workflow, so sánh sự khác biệt giữa các phiên bản và khôi phục về phiên bản trước đó. |
-| **Quản lý người dùng** | Hỗ trợ đăng ký (OTP), đăng nhập (email/password và Google Sign-In), quản lý tài khoản và phân quyền với hai vai trò Client và Admin; tài khoản tự đăng ký mặc định là Client. |
+| **Quản lý người dùng** | Hỗ trợ đăng ký (OTP), đăng nhập (email/password và Google Sign-In), quản lý tài khoản và phân quyền với hai` vai trò Client và Admin; tài khoản tự đăng ký mặc định là Client. |
 | **Quản lý kết nối** | Client quản lý các tài khoản kết nối của mình; Admin cấu hình và quản lý các kết nối dịch vụ của nền tảng theo quyền quản trị. |
 | **Quản trị nền tảng** | Admin quản lý trạng thái tài khoản và role, xem dashboard, tra cứu metadata execution, kiểm soát việc tạo kết nối mới và theo dõi nhật ký quản trị. |
 | **Subscription và thanh toán** | Người dùng xem gói, thanh toán qua VNPAY Sandbox, theo dõi hạn mức execution và quản lý gia hạn thủ công. Admin quản lý plans, subscriptions, payment orders và doanh thu. |
