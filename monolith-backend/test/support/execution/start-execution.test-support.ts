@@ -7,6 +7,7 @@ import {
 import { ExecutionRepository } from '@app/execution/domain/repositories/execution.repository';
 import {
   ExecutionRecord,
+  ExecutionResultRecord,
   ExecutionStartRecord,
   ExecutionHistoryPage,
   NodeLogRecord,
@@ -16,6 +17,7 @@ import {
 import {
   ExecutionStatus,
   NodeKeys,
+  TriggerType,
 } from '@app/execution/domain/constants/execution.constants';
 import { Item } from '@app/execution/domain/models/item';
 import { NodeCatalogPort } from '@app/execution/application/ports/node-catalog.port';
@@ -175,16 +177,40 @@ export class MemoryExecutionRepository extends ExecutionRepository {
     return Promise.resolve();
   }
 
-  findExecutionResult(id: string): Promise<unknown> {
+  findExecutionResult(id: string): Promise<ExecutionResultRecord | null> {
     if (id !== 'execution-1') return Promise.resolve(null);
+    const created = this.created[this.created.length - 1];
     return Promise.resolve({
       id: 'execution-1',
-      status: this.finishedStatus,
-      nodeLogs: this.logs,
+      workflowId: this.version.workflowId,
+      workflowVersionId: this.version.id,
+      triggerType: created?.triggerType ?? TriggerType.MANUAL,
+      status: this.finishedStatus ?? this.status ?? ExecutionStatus.QUEUED,
+      queuedAt: created?.queuedAt ?? new Date(0),
+      startedAt: created?.startedAt ?? null,
+      finishedAt: null,
+      durationMs: null,
+      nodeLogs: this.logs.map((log, index) => ({
+        id: `log-${index + 1}`,
+        nodeId: log.nodeId,
+        nodeKey: log.nodeKey,
+        status: log.status,
+        input: log.input,
+        output: log.output,
+        errorMessage: log.errorMessage ?? null,
+        startedAt: log.startedAt,
+        finishedAt: log.finishedAt,
+        durationMs: log.finishedAt
+          ? log.finishedAt.getTime() - log.startedAt.getTime()
+          : null,
+      })),
     });
   }
 
-  findExecutionResultForOwner(id: string, ownerId: string): Promise<unknown> {
+  findExecutionResultForOwner(
+    id: string,
+    ownerId: string,
+  ): Promise<ExecutionResultRecord | null> {
     if (id !== 'execution-1' || ownerId !== this.version.workflowOwnerId) {
       return Promise.resolve(null);
     }
