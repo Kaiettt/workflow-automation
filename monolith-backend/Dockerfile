@@ -13,7 +13,8 @@ COPY apps ./apps/
 COPY libs ./libs/
 
 ENV NODE_OPTIONS="--max-old-space-size=4096"
-RUN npx prisma generate && npx nest build
+RUN npx prisma generate
+RUN npx nest build
 
 FROM node:20-alpine AS runner
 RUN apk add --no-cache openssl
@@ -24,7 +25,7 @@ ENV PORT=8080
 
 COPY package*.json ./
 COPY prisma ./prisma/
-RUN npm ci --omit=dev && npm cache clean --force
+RUN npm ci --omit=dev && npm install -g prisma@5.22.0 && npm cache clean --force
 
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
