@@ -87,6 +87,7 @@ Mỗi yêu cầu có mã `FR-<module>-<số>`. Yêu cầu mô tả hành vi đí
 | FR-AU-07 | Phân quyền | Backend xác thực JWT và áp dụng hai role `CLIENT`, `ADMIN` cùng kiểm tra ownership cho workflow, version, credential và execution. Client được thiết kế, publish, chạy và theo dõi workflow thuộc quyền của mình; không được truy cập tài nguyên của người dùng khác hoặc chức năng quản trị. Endpoint quản trị chỉ cho phép role `ADMIN`. |
 | FR-AU-08 | Kiểm tra mật khẩu | Mật khẩu đăng ký/đổi mới tối thiểu 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt; UI phản hồi độ mạnh và lỗi xác nhận mật khẩu trước khi gửi. |
 | FR-AU-09 | Quản lý người dùng | Admin có thể tra cứu và quản lý tài khoản, trạng thái hoạt động và thay đổi role giữa `CLIENT` và `ADMIN` theo chính sách quản trị. Client không được tự thay đổi role; mọi thao tác thay đổi quyền phải được backend kiểm tra quyền Admin. |
+| FR-AU-10 | Đăng nhập bằng Google | Người dùng có thể đăng nhập qua Google Sign-In (`POST /api/auth/google` với Google ID token). Backend xác minh chữ ký/token, `GOOGLE_CLIENT_ID` (audience) và `email_verified = true`; tìm user theo `googleId` hoặc liên kết `googleId` vào tài khoản cùng email đã tồn tại; nếu chưa có tài khoản thì tạo user mới với role `CLIENT` (`passwordHash = null`) và cấp gói Free mặc định. Tài khoản bị vô hiệu hóa bị từ chối; đăng nhập thành công cấp cặp JWT access/refresh token như luồng chuẩn. |
 
 ### 3.2 Workflow Designer và Draft
 

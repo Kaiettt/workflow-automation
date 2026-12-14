@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
+import { getRedisConnectionOptions } from '@app/shared/utils/redis-config';
 import {
   OtpRepository,
   OtpRecord,
@@ -12,17 +13,14 @@ export class RedisOtpRepository implements OtpRepository, OnModuleDestroy {
   private readonly redis: Redis;
 
   constructor() {
-    const host = process.env.REDIS_HOST || 'localhost';
-    const port = parseInt(process.env.REDIS_PORT || '6379', 10);
-    const password = process.env.REDIS_PASSWORD || undefined;
-
-    this.redis = new Redis({
-      host,
-      port,
-      password,
+    const options = getRedisConnectionOptions({
       lazyConnect: true,
       maxRetriesPerRequest: 3,
     });
+    const host = options.host ?? 'localhost';
+    const port = options.port ?? 6379;
+
+    this.redis = new Redis(options);
 
     this.redis
       .connect()
