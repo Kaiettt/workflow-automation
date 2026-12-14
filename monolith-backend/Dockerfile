@@ -13,7 +13,8 @@ COPY apps ./apps/
 COPY libs ./libs/
 
 ENV NODE_OPTIONS="--max-old-space-size=4096"
-RUN npx prisma generate && npx nest build
+RUN npx prisma generate
+RUN npx nest build
 
 FROM node:20-alpine AS runner
 RUN apk add --no-cache openssl
