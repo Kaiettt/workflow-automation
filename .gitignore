@@ -6,3 +6,4 @@
 /logs/ai-sessions/assets
 /scripts/ai-sessions/dist/
 /logs/ai-sessions/.state
+.eslintcache
