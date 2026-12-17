@@ -1,20 +1,39 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { CheckCircle2, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { useBillingActions, useBillingPlans, useBillingSubscription, usePaymentHistory } from '../api/billing.api';
 import { ExpiredWarningBanner } from '../components/ExpiredWarningBanner';
 import { PaymentHistoryTable } from '../components/PaymentHistoryTable';
 import { PricingPlansGrid } from '../components/PricingPlansGrid';
 import { QuotaUsageCard } from '../components/QuotaUsageCard';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 
+interface PaymentSuccessState {
+  paymentSuccess: true;
+  orderCode?: string;
+}
+
+function isPaymentSuccessState(state: unknown): state is PaymentSuccessState {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'paymentSuccess' in state &&
+    (state as { paymentSuccess?: unknown }).paymentSuccess === true
+  );
+}
+
 export function BillingDashboardPage() {
+  const location = useLocation();
   const subscription = useBillingSubscription();
   const plans = useBillingPlans();
   const history = usePaymentHistory();
   const actions = useBillingActions();
   const [redirectError, setRedirectError] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const actionError = actions.checkout.error ?? actions.downgrade.error ?? actions.switchToFree.error;
   const busy = actions.checkout.isPending || actions.downgrade.isPending || actions.switchToFree.isPending;
+  const paymentSuccessState = isPaymentSuccessState(location.state) ? location.state : null;
 
   const startCheckout = (planId: string) => {
     setRedirectError(false);
@@ -41,6 +60,30 @@ export function BillingDashboardPage() {
   const current = subscription.data;
   return <main className="container mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
     <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-muted-foreground">Workspace</p><h1 className="text-2xl font-bold">Billing</h1></div><Button variant="outline" nativeButton={false} render={<Link to="/workflows" />}>Back to workflows</Button></header>
+    {paymentSuccessState && !bannerDismissed && (
+      <Alert className="border-emerald-500/40 bg-emerald-50/70 text-emerald-950">
+        <CheckCircle2 className="text-emerald-600" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <AlertTitle>Payment confirmed</AlertTitle>
+            <AlertDescription className="text-emerald-900/80">
+              {paymentSuccessState.orderCode
+                ? `Order ${paymentSuccessState.orderCode} is complete and your plan is active.`
+                : 'Your payment is complete and your plan is active.'}
+            </AlertDescription>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Dismiss"
+            onClick={() => setBannerDismissed(true)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      </Alert>
+    )}
     {current?.status === 'EXPIRED' && <ExpiredWarningBanner busy={busy} onSwitch={() => void switchToFree()} />}
     {current ? <QuotaUsageCard subscription={current} /> : <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">No subscription is associated with this account.</p>}
     {(actionError || redirectError) && <p role="alert" className="text-sm text-destructive">{redirectError ? 'Could not open the secure payment page. Please try again.' : 'Billing action failed. Please try again.'}</p>}
