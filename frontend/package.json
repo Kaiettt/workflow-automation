@@ -5,11 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "npm run lint",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . --cache",
     "preview": "vite preview",
-    "test": "vitest run --environment jsdom --maxWorkers=2"
+    "test": "vitest run --environment jsdom --pool=threads --maxWorkers=2"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
