@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BullModule, InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { getRedisConnectionOptions } from '@app/shared/utils/redis-config';
 import {
   ExecutionQueuePort,
   QueuedExecutionJob,
@@ -15,11 +16,7 @@ export const executionQueueImports = [
       // Separate key space per environment, e.g. so e2e runs are not picked
       // up by a dev server sharing the same Redis.
       prefix: process.env['BULLMQ_PREFIX'] || 'bull',
-      connection: {
-        host: process.env['REDIS_HOST'] || 'localhost',
-        port: parseInt(process.env['REDIS_PORT'] || '6379', 10),
-        password: process.env['REDIS_PASSWORD'] || undefined,
-      },
+      connection: getRedisConnectionOptions(),
     }),
   }),
   BullModule.registerQueue({

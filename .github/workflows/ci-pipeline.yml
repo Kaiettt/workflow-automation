@@ -134,6 +134,23 @@ jobs:
           path: frontend/coverage
 
   # ---------------------------------------------------------------
+  # 2c. Validate backend Docker image build
+  # ---------------------------------------------------------------
+  docker-backend:
+    name: Validate Docker (monolith-backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: monolith-backend
+          file: monolith-backend/Dockerfile
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------
   # 3. Security: quét secret + quét phụ thuộc
   # ---------------------------------------------------------------
   security:

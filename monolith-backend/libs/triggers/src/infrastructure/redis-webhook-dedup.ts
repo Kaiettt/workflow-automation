@@ -1,16 +1,16 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import Redis from 'ioredis';
+import { getRedisConnectionOptions } from '@app/shared/utils/redis-config';
 import { WebhookDedupPort } from '../application/ports/webhook-dedup.port';
 
 @Injectable()
 export class RedisWebhookDedup implements WebhookDedupPort, OnModuleDestroy {
-  private readonly redis = new Redis({
-    host: process.env['REDIS_HOST'] || 'localhost',
-    port: parseInt(process.env['REDIS_PORT'] || '6379', 10),
-    password: process.env['REDIS_PASSWORD'] || undefined,
-    lazyConnect: true,
-    maxRetriesPerRequest: 3,
-  });
+  private readonly redis = new Redis(
+    getRedisConnectionOptions({
+      lazyConnect: true,
+      maxRetriesPerRequest: 3,
+    }),
+  );
 
   async claim(key: string, ttlSeconds: number): Promise<boolean> {
     const result = await this.redis.set(key, '1', 'EX', ttlSeconds, 'NX');
