@@ -1,3 +1,4 @@
+import type { Node } from '@xyflow/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,14 +24,32 @@ vi.mock('../api/workflow.api', () => ({
 vi.mock('../components/DesignerLayout', () => ({
     DesignerLayout: ({
         nodes,
+        setNodes,
         onPublish,
     }: {
-        nodes: Array<{ id: string; className?: string }>;
+        nodes: Array<Node & { className?: string }>;
+        setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
         onPublish: () => void;
     }) => (
         <>
             <button type="button" onClick={() => void onPublish()}>
                 Publish
+            </button>
+            <button
+                type="button"
+                onClick={() =>
+                    setNodes((prev) => [
+                        ...prev,
+                        {
+                            id: `node-${prev.length + 1}`,
+                            type: 'custom',
+                            position: { x: 100, y: 100 },
+                            data: { name: `Node ${prev.length + 1}` },
+                        },
+                    ])
+                }
+            >
+                Add Node
             </button>
             <output data-testid="designer-nodes">
                 {JSON.stringify(
@@ -152,5 +171,36 @@ describe('DesignerPage publish validation', () => {
         const alert = await screen.findByRole('alert');
         expect(alert.textContent).toContain('Published version 2, but it could not start listening');
         expect(alert.textContent).toContain('The previous version keeps answering events');
+    });
+
+    it('keeps newly added nodes when slow auto-save completes without overwriting canvas state', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            let resolveSlowSave!: () => void;
+            mockWorkflowService.saveDraft.mockImplementationOnce(
+                () =>
+                    new Promise<void>((resolve) => {
+                        resolveSlowSave = resolve;
+                    }),
+            );
+
+            renderPage();
+            await screen.findByTestId('designer-nodes');
+
+            fireEvent.click(screen.getByRole('button', { name: 'Add Node' }));
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(mockWorkflowService.saveDraft).toHaveBeenCalledTimes(1);
+
+            fireEvent.click(screen.getByRole('button', { name: 'Add Node' }));
+            resolveSlowSave();
+            await vi.advanceTimersByTimeAsync(0);
+
+            const renderedNodes = JSON.parse(
+                screen.getByTestId('designer-nodes').textContent ?? '[]',
+            ) as RenderedNode[];
+            expect(renderedNodes.map((n) => n.id)).toEqual(['action-1', 'node-2', 'node-3']);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

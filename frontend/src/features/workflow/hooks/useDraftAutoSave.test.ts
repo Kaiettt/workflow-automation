@@ -104,5 +104,61 @@ describe('useDraftAutoSave', () => {
       }),
     );
   });
+
+  it('serializes and coalesces slow in-flight saves so newer node edits are not overwritten', async () => {
+    let resolveFirstSave!: () => void;
+    mockMutateAsync
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveFirstSave = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({});
+
+    const { rerender } = renderHook(
+      ({ nodes }) =>
+        useDraftAutoSave({
+          workflowId: 'wf-1',
+          nodes,
+          edges: sampleEdges,
+          loading: false,
+          debounceMs: 2000,
+        }),
+      { initialProps: { nodes: sampleNodes } },
+    );
+
+    const twoNodes: Node[] = [...sampleNodes, { id: 'n2', position: { x: 10, y: 10 }, data: {} }];
+    rerender({ nodes: twoNodes });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+
+    // While first save is still in-flight, user adds n3 and debounce fires
+    const threeNodes: Node[] = [...twoNodes, { id: 'n3', position: { x: 20, y: 20 }, data: {} }];
+    rerender({ nodes: threeNodes });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    // Must not start a concurrent second save while first is in-flight
+    expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+
+    // Finish first save -> queued latest snapshot runs next
+    await act(async () => {
+      resolveFirstSave();
+      await Promise.resolve();
+    });
+
+    expect(mockMutateAsync).toHaveBeenCalledTimes(2);
+    expect(mockMutateAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        id: 'wf-1',
+        definition: expect.objectContaining({
+          nodes: threeNodes,
+        }),
+      }),
+    );
+  });
 });
 

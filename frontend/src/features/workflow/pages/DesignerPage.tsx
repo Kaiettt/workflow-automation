@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useNodesState, useEdgesState, useReactFlow, ReactFlowProvider } from '@xyflow/react';
 import type { Node, Edge } from '@xyflow/react';
@@ -116,10 +116,12 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
   // Dialog state replacements for window.confirm
   const [publishSuccessInfo, setPublishSuccessInfo] = useState<PublishSuccessInfo | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<WorkflowTemplate | null>(null);
+  const hydratedWorkflowIdRef = useRef<string | null>(null);
 
-  // Synchronize draft definition into React Flow state
+  // Synchronize initial draft definition into React Flow state once per workflowId
   useEffect(() => {
-    if (!draft) return;
+    if (!draft || hydratedWorkflowIdRef.current === workflowId) return;
+    hydratedWorkflowIdRef.current = workflowId;
 
     if (draft.definition) {
       const rawNodes = (draft.definition.nodes || []) as Node[];
@@ -139,7 +141,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
       setValidationIssues(issues);
       setNodes((currentNodes) => updateValidationHighlights(currentNodes, issues));
     }
-  }, [draft, setNodes, setEdges, setValidationIssues]);
+  }, [draft, workflowId, setNodes, setEdges, setValidationIssues]);
 
   // Synchronize node types definition into designer store
   useEffect(() => {
