@@ -3,6 +3,7 @@ import { workflowService } from '../services/workflow.service';
 import { workflowKeys } from './useWorkflows';
 import { versionKeys } from './useWorkflowVersions';
 import { triggerKeys } from './useWorkflowTriggers';
+import type { WorkflowDraft } from './useWorkflowDraft';
 import { draftKeys } from './useWorkflowDraft';
 import type { WorkflowTemplate } from '../templates/catalog';
 import type { PublishResult } from '../types/workflow.types';
@@ -62,8 +63,11 @@ export function useSaveDraftMutation() {
   return useMutation({
     mutationFn: ({ id, definition }: { id: string; definition: unknown }) =>
       workflowService.saveDraft(id, definition),
-    onSuccess: (_, { id }) => {
-      void queryClient.invalidateQueries({ queryKey: draftKeys.detail(id) });
+    onSuccess: (_, { id, definition }) => {
+      queryClient.setQueryData<WorkflowDraft>(draftKeys.detail(id), (prev) => ({
+        ...prev,
+        definition: definition as WorkflowDraft['definition'],
+      }));
       void queryClient.invalidateQueries({ queryKey: versionKeys.draftStatus(id) });
     },
   });

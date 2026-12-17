@@ -29,11 +29,12 @@ describe('useWorkflowMutations', () => {
       defaultOptions: { mutations: { retry: false } },
     });
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    const setQueryDataSpy = vi.spyOn(queryClient, 'setQueryData');
     const wrapper = ({ children }: PropsWithChildren) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
     const { result } = renderHook(() => useWorkflowMutations(), { wrapper });
-    return { result, invalidateSpy };
+    return { result, invalidateSpy, setQueryDataSpy, queryClient };
   };
 
   it('handles createWorkflow mutation', async () => {
@@ -116,7 +117,7 @@ describe('useWorkflowMutations', () => {
 
   it('handles saveDraft mutation', async () => {
     vi.mocked(workflowService.saveDraft).mockResolvedValue(undefined);
-    const { result, invalidateSpy } = setup();
+    const { result, invalidateSpy, setQueryDataSpy, queryClient } = setup();
 
     result.current.saveDraftMutation.mutate({
       id: 'wf-1',
@@ -130,7 +131,14 @@ describe('useWorkflowMutations', () => {
       nodes: [],
       edges: [],
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({
+    expect(setQueryDataSpy).toHaveBeenCalledWith(
+      ['workflow-draft', 'wf-1'],
+      expect.any(Function),
+    );
+    expect(queryClient.getQueryData(['workflow-draft', 'wf-1'])).toEqual({
+      definition: { nodes: [], edges: [] },
+    });
+    expect(invalidateSpy).not.toHaveBeenCalledWith({
       queryKey: ['workflow-draft', 'wf-1'],
     });
     expect(invalidateSpy).toHaveBeenCalledWith({
