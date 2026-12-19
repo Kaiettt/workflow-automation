@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Workflow, Loader2 } from 'lucide-react';
 import { LoginForm } from './LoginForm';
 import { RegisterForm } from './RegisterForm';
@@ -17,6 +17,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 }) => {
   const [tab, setTab] = useState<'login' | 'register' | 'forgot-password'>(defaultTab);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const isGoogleLoadingRef = useRef(false);
   const [prevDefaultTab, setPrevDefaultTab] = useState(defaultTab);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
@@ -28,19 +29,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   }
 
   useEffect(() => {
+    isGoogleLoadingRef.current = isGoogleLoading;
+  }, [isGoogleLoading]);
+
+  const handleGoogleLoadingChange = useCallback((isLoading: boolean) => {
+    isGoogleLoadingRef.current = isLoading;
+    setIsGoogleLoading(isLoading);
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && !isGoogleLoading) {
+      if (e.key === 'Escape' && isOpen && !isGoogleLoadingRef.current) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isGoogleLoading, onClose]);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const handleClose = () => {
-    if (!isGoogleLoading) {
+    if (!isGoogleLoadingRef.current) {
       onClose();
     }
   };
@@ -117,7 +127,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onSuccess={onClose}
               onSwitchToRegister={() => setTab('register')}
               onForgotPassword={() => setTab('forgot-password')}
-              onGoogleLoadingChange={setIsGoogleLoading}
+              onGoogleLoadingChange={handleGoogleLoadingChange}
             />
           )}
 
