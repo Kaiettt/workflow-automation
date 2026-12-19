@@ -4,6 +4,7 @@ import { Item, ItemJson } from '../models/item';
 
 // Where an input item came from: `index` is its position in the `output` of node `nodeId`.
 export interface ItemSource {
+  targetHandle?: string;
   nodeId: string;
   index: number;
 }

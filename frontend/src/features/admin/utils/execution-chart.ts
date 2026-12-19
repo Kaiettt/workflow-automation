@@ -6,6 +6,7 @@ export const executionChartConfig = {
   FAILED: { label: 'Failed', color: 'var(--destructive)' },
   CANCELLED: { label: 'Cancelled', color: 'var(--muted-foreground)' },
   RUNNING: { label: 'Running', color: '#3b82f6' },
+  WAITING: { label: 'Đang chờ', color: '#a855f7' },
   QUEUED: { label: 'Queued', color: '#f59e0b' },
 } satisfies ChartConfig;
 
@@ -15,6 +16,7 @@ interface ExecutionTrendPoint {
   FAILED: number;
   CANCELLED: number;
   RUNNING: number;
+  WAITING: number;
   QUEUED: number;
 }
 
@@ -25,7 +27,7 @@ function isExecutionStatus(status: string): status is keyof typeof executionChar
 export function executionTrendPoints(trend: Dashboard['trend']) {
   const rows = new Map<string, ExecutionTrendPoint>();
   for (const row of trend) {
-    const point = rows.get(row.day) ?? { day: row.day, SUCCESS: 0, FAILED: 0, CANCELLED: 0, RUNNING: 0, QUEUED: 0 };
+    const point = rows.get(row.day) ?? { day: row.day, SUCCESS: 0, FAILED: 0, CANCELLED: 0, RUNNING: 0, WAITING: 0, QUEUED: 0 };
     if (isExecutionStatus(row.status)) point[row.status] += row.count;
     rows.set(row.day, point);
   }

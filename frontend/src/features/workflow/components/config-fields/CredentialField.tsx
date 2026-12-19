@@ -161,9 +161,9 @@ export function OAuthField({
         onClick={onConnect}
       >
         {connecting && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
-        {connecting ? 'Connecting…' : `Connect ${connector?.name ?? connectorName}`}
+        {connecting ? 'Đang kết nối…' : `Kết nối ${connector?.name ?? connectorName}`}
       </Button>
-      {connected && <p className="text-xs text-green-600">✓ Connected</p>}
+      {connected && <p className="text-xs text-green-600">✓ Đã kết nối</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </FieldShell>
   );

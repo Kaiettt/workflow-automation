@@ -164,7 +164,7 @@ const NODE_GUIDES: Record<string, NodeGuide> = {
     tips: ['Tắt "Fail on error status" nếu muốn tự xử lý mã lỗi 4xx/5xx thay vì làm dừng workflow. Timeout tối đa 120000 ms.'],
   },
   'integration.google_sheet.readRows': {
-    summary: 'Đọc tất cả các dòng dữ liệu từ một tab (sheet) trong file Google Sheets.',
+    summary: 'Đọc, tìm, thêm hoặc cập nhật hàng. Dùng cột có khóa duy nhất khi tìm. Với bước IF, kiểm tra sheets.found và truyền {{$json.sheets.rowNumber}} để cập nhật.',
     examples: [
       {
         title: 'Đọc danh sách khách hàng từ Google Sheet',
@@ -261,6 +261,36 @@ const NODE_GUIDES: Record<string, NodeGuide> = {
         result: 'Mỗi item đầu ra được thêm/cập nhật trường reply.',
       },
     ],
+  },
+  'control.wait': {
+    summary: 'Tạm dừng cả lượt chạy. Chọn số giây từ 1 đến 2.592.000 hoặc thời điểm có múi giờ. Mốc đã qua sẽ đi tiếp ngay.',
+    examples: [{
+      title: 'Nhắc khách sau một ngày',
+      situation: 'Chờ sau khi tiếp nhận đơn rồi gửi thư nhắc.',
+      fillIn: [{ field: 'Số giây', value: '86400' }],
+      result: 'Sau một ngày, bước kế tiếp nhận đủ danh sách ban đầu.',
+    }],
+  },
+  'data.mergeByKey': {
+    summary: 'Nối mỗi cổng với một nguồn. Mỗi khóa bên Phải phải duy nhất. Các mục bên Trái giữ nguyên thứ tự.',
+    examples: [{
+      title: 'Ghép đơn với khách hàng',
+      situation: 'Nối đơn hàng vào Trái và danh sách khách hàng vào Phải.',
+      fillIn: [
+        { field: 'Khóa bên Trái', value: 'customerId' },
+        { field: 'Khóa bên Phải', value: 'id' },
+        { field: 'Trường chứa dữ liệu bên Phải', value: 'customer' },
+      ],
+      result: 'Mỗi đơn có thêm customer. Nếu không khớp, giữ đơn với customer bằng null hoặc chọn chỉ giữ mục khớp.',
+    }],
+  },
+  'data.splitOut': {
+    summary: 'Tách mỗi phần tử của mảng thành một mục theo thứ tự ban đầu.',
+    examples: [{ title: 'Tách sản phẩm', situation: 'Đơn hàng có hai sản phẩm.', fillIn: [{ field: 'Đường dẫn tới mảng', value: 'products' }], result: 'Hai mục có cùng mã đơn, mỗi mục có một sản phẩm trong line.' }],
+  },
+  'data.removeDuplicates': {
+    summary: 'Giữ mục đầu tiên của mỗi khóa trong danh sách hiện tại.',
+    examples: [{ title: 'Lọc dòng đơn lặp', situation: 'Hai dòng cùng mã đơn và mã dòng.', fillIn: [{ field: 'Các khóa', value: 'orderId, line.lineId' }], result: 'Giữ dòng đầu tiên. Lượt chạy mới xét lại từ đầu.' }],
   },
   'data.aggregate': {
     summary: 'Gom tất cả các item đầu vào thành 1 item duy nhất chứa một mảng.',

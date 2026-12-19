@@ -1,10 +1,10 @@
+import { seedWorkflowNodes } from './seed-workflow-nodes';
 import { PrismaClient, ConnectorAuthType, NodeCategory } from '@prisma/client';
 import {
   AGGREGATE_CONFIG_SCHEMA,
   API_KEY_CONNECTOR_CONFIG_SCHEMA,
   FILTER_CONFIG_SCHEMA,
   GMAIL_SEND_CONFIG_SCHEMA,
-  GOOGLE_SHEET_READ_ROWS_CONFIG_SCHEMA,
   LLM_GENERATE_CONFIG_SCHEMA,
   MANUAL_TRIGGER_CONFIG_SCHEMA,
 } from './mvp-node-schemas';
@@ -15,9 +15,21 @@ export async function seedAi(prisma: PrismaClient) {
   // 1. LLM vendors: the user brings an API key (stored encrypted as a credential).
   console.log('Seeding LLM connectors...');
   const llmConnectors = [
-    { id: '22222222-2222-2222-2222-222222222222', key: 'anthropic', name: 'Anthropic' },
-    { id: '22222222-2222-2222-2222-222222222223', key: 'openai', name: 'OpenAI' },
-    { id: '22222222-2222-2222-2222-222222222224', key: 'gemini', name: 'Google Gemini' },
+    {
+      id: '22222222-2222-2222-2222-222222222222',
+      key: 'anthropic',
+      name: 'Anthropic',
+    },
+    {
+      id: '22222222-2222-2222-2222-222222222223',
+      key: 'openai',
+      name: 'OpenAI',
+    },
+    {
+      id: '22222222-2222-2222-2222-222222222224',
+      key: 'gemini',
+      name: 'Google Gemini',
+    },
   ];
   for (const { id, ...llmConnector } of llmConnectors) {
     const data = {
@@ -78,7 +90,6 @@ export async function seedAi(prisma: PrismaClient) {
   console.log('Updating config schemas of the MVP node types...');
   const updatedSchemas = [
     ['trigger.manual', MANUAL_TRIGGER_CONFIG_SCHEMA],
-    ['integration.google_sheet.readRows', GOOGLE_SHEET_READ_ROWS_CONFIG_SCHEMA],
     ['logic.filter', FILTER_CONFIG_SCHEMA],
     ['integration.gmail.send', GMAIL_SEND_CONFIG_SCHEMA],
   ] as const;
@@ -89,5 +100,6 @@ export async function seedAi(prisma: PrismaClient) {
     });
   }
 
+  await seedWorkflowNodes(prisma);
   console.log('Seeded AI catalogs successfully!');
 }

@@ -67,7 +67,7 @@ export const VersionDetailPage: React.FC = () => {
     return (
       (version?.definition as {
         nodes?: RawDefinitionNode[];
-        edges?: Array<{ id: string; source: string; target: string }>;
+        edges?: Array<{ id: string; source: string; target: string; targetHandle?: string | null }>;
       }) || { nodes: [], edges: [] }
     );
   }, [version]);
@@ -90,6 +90,7 @@ export const VersionDetailPage: React.FC = () => {
       id: e.id,
       source: e.source,
       target: e.target,
+      ...(e.targetHandle === 'left' || e.targetHandle === 'right' ? { targetHandle: e.targetHandle } : {}),
       animated: false,
       style: { stroke: '#94a3b8', strokeWidth: 2 },
     }));

@@ -17,20 +17,21 @@ export function executionHistoryQueryKey(workflowId: string, workflowVersionId?:
 
 export function updateExecutionHistoryStatus(
   page: ExecutionHistoryPage,
-  execution: Pick<ExecutionResult, 'id' | 'status'>,
+  execution: Pick<ExecutionResult, 'id' | 'status' | 'wakeAt'>,
 ): ExecutionHistoryPage {
   const index = page.items.findIndex((item) => item.id === execution.id);
   const item = page.items[index];
-  if (!item || item.status === execution.status) return page;
+  if (!item || (item.status === execution.status && item.wakeAt === execution.wakeAt)) return page;
   if (shouldPreserveExecutionStatus(item.status, execution.status)) return page;
 
   const items = [...page.items];
-  items[index] = { ...item, status: execution.status };
+  items[index] = { ...item, status: execution.status, wakeAt: execution.wakeAt };
   return { ...page, items };
 }
 
 const EXECUTION_STATUS_RANK: Record<string, number> = {
   QUEUED: 0,
+  WAITING: 1,
   RUNNING: 1,
   SUCCESS: 2,
   FAILED: 2,
@@ -120,6 +121,7 @@ export function applyExecutionStreamEvent(
     return mergeExecutionSnapshot(current, {
       ...current,
       status,
+      wakeAt: status === 'WAITING' && typeof event.wakeAt === 'string' ? event.wakeAt : null,
       startedAt:
         typeof event.startedAt === 'string'
           ? event.startedAt

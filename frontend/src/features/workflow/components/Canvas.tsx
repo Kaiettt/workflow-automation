@@ -161,6 +161,12 @@ function CanvasContent({ nodes, edges, onNodesChange, onEdgesChange, setNodes, s
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
+        isValidConnection={(link) => {
+          if (link.source === link.target) return false;
+          if (nodes.find((n) => n.id === link.target)?.data.key !== 'data.mergeByKey') return true;
+          return (link.targetHandle === 'left' || link.targetHandle === 'right')
+            && !edges.some((e) => e.target === link.target && e.targetHandle === link.targetHandle);
+        }}
         onDrop={onDrop}
         onDragOver={onDragOver}
         deleteKeyCode={['Backspace', 'Delete']}

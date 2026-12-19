@@ -48,7 +48,7 @@ export function PropertiesPanel({
     return (
       <aside className={`${PANEL_CLASS} p-4`}>
         <div className="text-gray-500 text-sm italic text-center mt-10">
-          Select a node to view its properties.
+          Chọn một bước để xem thuộc tính.
         </div>
       </aside>
     );
@@ -93,6 +93,8 @@ function SelectedNodeProperties({
   const [localConfig, setLocalConfig] = useState<Record<string, unknown>>(
     () => (selectedNode.data?.config as Record<string, unknown>) || {},
   );
+  const sheets = nodeType.key === 'integration.google_sheet.readRows';
+  const writing = sheets && ['append', 'update'].includes(String(localConfig.operation));
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [oauthConnecting, setOauthConnecting] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -109,10 +111,16 @@ function SelectedNodeProperties({
           delete newConfig[dependent];
         }
       }
+      if (sheets && key === 'operation' && value !== localConfig.operation) {
+        for (const name of ['keyColumn', 'keyValue', 'columns', 'rowNumber', 'replaceResult']) delete newConfig[name];
+      }
+      if (nodeType.key === 'control.wait' && key === 'mode') {
+        delete newConfig[value === 'until' ? 'durationSeconds' : 'until'];
+      }
       setLocalConfig(newConfig);
       onNodeDataChange(selectedNode.id, { ...selectedNode.data, config: newConfig });
     },
-    [selectedNode, localConfig, nodeType, onNodeDataChange],
+    [selectedNode, localConfig, nodeType, onNodeDataChange, sheets],
   );
 
   useEffect(() => {
@@ -138,7 +146,7 @@ function SelectedNodeProperties({
     setOauthError(null);
     setOauthConnecting(true);
     try {
-      const url = await credentialService.getGoogleOAuthUrl();
+      const url = await credentialService.getGoogleOAuthUrl(writing);
       if (url) {
         window.open(url, 'OAuth', 'width=500,height=600');
       }
@@ -147,7 +155,7 @@ function SelectedNodeProperties({
       const message =
         err?.response?.data?.message ||
         err?.message ||
-        'Failed to initiate OAuth connection';
+        'Không mở được kết nối Google';
       setOauthError(message);
       console.error('Failed to initiate OAuth', e);
     } finally {
@@ -155,6 +163,16 @@ function SelectedNodeProperties({
     }
   };
 
+  const operation = localConfig.operation ?? 'read';
+  const isLookup = operation === 'find' || operation === 'update';
+  const missing = sheets ? [
+    ...(isLookup ? ['keyColumn', 'keyValue'] : []),
+    ...(operation === 'update' ? ['rowNumber'] : []),
+    ...(writing ? ['columns'] : []),
+  ].filter((key) => {
+    const value = localConfig[key];
+    return value == null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && !value.length);
+  }) : [];
   const fields = orderedProperties(nodeType.configSchema).filter(
     ([key]) => key !== 'input_schema' && key !== 'output_schema',
   );
@@ -165,6 +183,7 @@ function SelectedNodeProperties({
 
   return (
     <aside className={PANEL_CLASS}>
+      {writing && <p className="bg-amber-50 p-3 text-sm text-amber-900">Cần quyền ghi Google Sheets. Nếu kết nối chỉ có quyền đọc, hãy kết nối lại. Sau bước Tìm hàng, chọn thay kết quả cũ hoặc đổi tên trường kết quả.</p>}
       {nodeType.isExecutionAllowed === false && (
         <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">
           Loại node này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
@@ -198,7 +217,7 @@ function SelectedNodeProperties({
           </p>
         )}
         <Label htmlFor="node-name" className="mt-2 mb-1.5">
-          Name
+          Tên bước
         </Label>
         <Input
           id="node-name"
@@ -210,37 +229,38 @@ function SelectedNodeProperties({
         />
         {nameIsDuplicate && (
           <p className="text-xs text-amber-600 mt-1.5">
-            Another node already uses this name, so {'$node["' + nodeName + '"]'} is ambiguous.
-            Rename one of them.
+            Tên đã được dùng ở bước khác nên {'$node["' + nodeName + '"]'} không xác định được bước. Hãy đổi tên.
           </p>
         )}
       </div>
 
       <Tabs defaultValue="config" className="min-h-0 flex-1 p-3">
-        <TabsList aria-label="Node properties">
-          <TabsTrigger value="config">Configuration</TabsTrigger>
-          <TabsTrigger value="output">Output & Inspector</TabsTrigger>
+        <TabsList aria-label="Thuộc tính bước">
+          <TabsTrigger value="config">Cấu hình</TabsTrigger>
+          <TabsTrigger value="output">Đầu ra</TabsTrigger>
         </TabsList>
         <TabsContent value="config" className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1">
           {webhook?.scope === 'node' && (
             <WebhookUrlField workflowId={workflowId} nodeId={selectedNode.id} />
           )}
           {fields.length === 0 && !webhook ? (
-            <div className="text-sm text-gray-500 italic">No configuration is required for this node.</div>
+            <div className="text-sm text-gray-500 italic">Bước này không cần cấu hình.</div>
           ) : (
             fields.map(([key, schema]) => (
+              <div key={key} className="contents">
               <ConfigField
-                key={key}
                 nodeKey={nodeType.key}
                 fieldKey={key}
                 schema={schema}
-                config={localConfig}
+                config={sheets ? { operation: 'read', ...localConfig } : localConfig}
                 needsCredential={needsCredential}
                 onChange={handleConfigChange}
                 onConnectOAuth={() => void handleConnect()}
                 oauthConnecting={oauthConnecting}
                 oauthError={oauthError}
               />
+              {missing.includes(key) && <p className="text-xs text-amber-700">{String(schema.title ?? key)} là trường bắt buộc.</p>}
+              </div>
             ))
           )}
           {webhook && (
@@ -253,7 +273,7 @@ function SelectedNodeProperties({
           )}
         </TabsContent>
         <TabsContent value="output" className="mt-3 min-h-0 flex-1 overflow-y-auto p-1">
-          <NodeOutputInspector nodeKey={nodeType.key} nodeName={nodeName} />
+          <NodeOutputInspector config={localConfig} nodeKey={nodeType.key} nodeName={nodeName} />
         </TabsContent>
       </Tabs>
 
@@ -264,7 +284,7 @@ function SelectedNodeProperties({
           className="w-full"
           onClick={() => onDeleteNode(selectedNode.id)}
         >
-          Delete node
+          Xóa bước
         </Button>
       </div>
 

@@ -29,6 +29,10 @@ export function mapDefinitionNodeToRunner(
     category = 'Trigger';
     iconType = 'webhook';
     detail = key;
+  } else if (key === 'data.mergeByKey') {
+    category = 'Dữ liệu';
+    iconType = 'filter';
+    detail = rawNode.data?.config?.mode === 'inner' ? 'Chỉ giữ mục khớp' : 'Giữ tất cả mục bên Trái';
   } else if (key.startsWith('logic.') || key.includes('filter')) {
     category = 'Logic';
     iconType = 'filter';
@@ -58,6 +62,7 @@ export function mapDefinitionNodeToRunner(
       iconType,
       detail,
       status: 'idle',
+      ...(key === 'data.mergeByKey' ? { merge: true } : {}),
       hasTarget,
       hasSource,
     },

@@ -15,8 +15,8 @@ export const credentialService = {
 
   listConnectors: (): Promise<ConnectorSummary[]> => credentialApi.listConnectors(),
 
-  getGoogleOAuthUrl: (): Promise<string | undefined> =>
-    credentialApi.getGoogleOAuthUrl(),
+  getGoogleOAuthUrl: (write = false): Promise<string | undefined> =>
+    credentialApi.getGoogleOAuthUrl(write),
 
   save: (
     connectorKey: string,

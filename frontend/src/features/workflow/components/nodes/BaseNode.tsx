@@ -6,6 +6,7 @@ import { useDesignerStore } from '../../store/designer.store';
 import { useConnectors } from '../../hooks/useCredentials';
 import { isNodeConnectorDisabled } from '../../utils/connector-status.util';
 import { hasNamedOutputs, outputHandleId, resolveOutputs } from '../../utils/node-outputs';
+import { MergeInputs } from '../MergeInputs';
 import { NodeIcon } from './NodeIcon';
 
 export interface WorkflowNodeProps {
@@ -120,7 +121,12 @@ export function BaseNode({ id, selected, data, trigger = false }: BaseNodeProps)
         {errorCount > 0 && <AlertCircle className="size-4 shrink-0 text-rose-500" />}
       </div>
 
-      {SIDES.map(([position, side]) => (
+      {data.key === 'data.mergeByKey' ? (
+        <>
+          <MergeInputs />
+          <Handle type="source" position={Position.Right} id="right-source" className={HANDLE_CLASS} />
+        </>
+      ) : SIDES.map(([position, side]) => (
         <span key={side}>
           <Handle type="target" position={position} id={`${side}-target`} className={HANDLE_CLASS} />
           {!named && (

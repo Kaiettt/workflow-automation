@@ -1,3 +1,4 @@
+import { MergeInputs } from '../MergeInputs';
 import React from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
@@ -21,6 +22,7 @@ export interface ExecutionCanvasNodeData extends Record<string, unknown> {
   iconType: 'webhook' | 'filter' | 'database' | 'mail' | 'action' | 'ai';
   detail: string;
   status: ExecutionNodeViewStatus;
+  merge?: boolean;
   hasTarget: boolean;
   hasSource: boolean;
   outputSummary?: string;
@@ -72,7 +74,7 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
       className={`relative min-w-[200px] rounded-xl border bg-card p-3 shadow-md transition-all duration-300 ${getStatusBorder()}`}
       data-testid={`execution-node-${data.label}`}
     >
-      {data.hasTarget && (
+      {data.merge ? <MergeInputs editable={false} /> : data.hasTarget && (
         <Handle
           type="target"
           position={Position.Left}

@@ -1,5 +1,6 @@
 import {
   Body,
+  ParseUUIDPipe,
   Controller,
   Get,
   Headers,
@@ -21,6 +22,7 @@ import {
   CurrentUser,
   AuthenticatedUser,
 } from '@app/auth/infrastructure/decorators/current-user.decorator';
+import { CancelWaitCommand } from '../../application/commands/cancel-wait.command';
 import { StartExecutionCommand } from '../../application/commands/start-execution/start-execution.command';
 import { StartExecutionDto } from './dtos/start-execution.dto';
 import { GetExecutionQuery } from '../../application/queries/get-execution/get-execution.query';
@@ -59,6 +61,17 @@ export class ExecutionController {
     return { success: true, data: result };
   }
 
+  @Post(':executionId/cancel-wait')
+  @HttpCode(HttpStatus.OK)
+  async cancelWait(
+    @Param('executionId', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    const data: unknown = await this.commandBus.execute(
+      new CancelWaitCommand(id, user.id),
+    );
+    return { success: true, data };
+  }
   @Sse(':executionId/events')
   @ApiOperation({ summary: 'Subscribe to execution lifecycle events via SSE' })
   stream(

@@ -1,3 +1,4 @@
+import { WaitingExecution } from './WaitingExecution';
 import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Activity, CheckCircle2, XCircle, Loader2, Copy, Check } from 'lucide-react';
@@ -25,6 +26,7 @@ export const ExecutionResultStats: React.FC<ExecutionResultStatsProps> = ({
         <h2 className="text-lg font-bold">Execution result</h2>
       </div>
 
+      {executionResult.status === 'WAITING' && <WaitingExecution key={executionResult.id} execution={executionResult} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {/* Status Badge Card */}
         <Card className="p-4 flex flex-col justify-between">
@@ -37,6 +39,10 @@ export const ExecutionResultStats: React.FC<ExecutionResultStatsProps> = ({
                   SUCCESS
                 </span>
               </>
+            ) : executionResult.status === 'WAITING' ? (
+              <span className="font-semibold text-amber-700">Đang chờ</span>
+            ) : executionResult.status === 'CANCELLED' ? (
+              <span>Đã hủy</span>
             ) : executionResult.status === 'FAILED' ? (
               <>
                 <XCircle className="size-5 text-destructive" />

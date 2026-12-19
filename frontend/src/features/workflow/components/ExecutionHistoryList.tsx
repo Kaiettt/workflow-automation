@@ -37,6 +37,9 @@ export function ExecutionHistoryList({
                 >
                   <span className="flex flex-col items-start">
                     <span className="font-mono text-xs">{execution.id}</span>
+                    {execution.status === 'WAITING' && execution.wakeAt && (
+                      <time dateTime={execution.wakeAt}>Tiếp tục lúc {new Date(execution.wakeAt).toLocaleString('vi-VN')}</time>
+                    )}
                     {timestamp && (
                       <time
                         dateTime={timestamp}
@@ -46,7 +49,7 @@ export function ExecutionHistoryList({
                       </time>
                     )}
                   </span>
-                  <Badge variant="outline">{execution.status}</Badge>
+                  <Badge variant="outline">{execution.status === 'WAITING' ? 'Đang chờ' : execution.status}</Badge>
                 </Button>
               </li>
             );

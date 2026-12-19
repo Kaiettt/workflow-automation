@@ -175,3 +175,13 @@ describe('execution cache merging', () => {
     })).toBe(runningExecution);
   });
 });
+
+it('accepts waiting, resume and cancellation without reviving terminal runs', () => {
+  const wakeAt = '2030-01-01T00:00:00Z';
+  const event = { executionId: runningExecution.id, ts: wakeAt, event: 'execution.waiting', status: 'WAITING', wakeAt };
+  const waiting = applyExecutionStreamEvent(runningExecution, event);
+  expect(waiting).toMatchObject({ status: 'WAITING', wakeAt });
+  expect(applyExecutionStreamEvent(waiting, { ...event, event: 'execution.started', status: 'RUNNING' })).toMatchObject({ status: 'RUNNING', wakeAt: null });
+  const cancelled = applyExecutionStreamEvent(waiting, { ...event, event: 'execution.cancelled', status: 'CANCELLED' });
+  expect(applyExecutionStreamEvent(cancelled, event)?.status).toBe('CANCELLED');
+});

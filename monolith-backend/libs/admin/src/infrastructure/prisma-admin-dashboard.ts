@@ -104,6 +104,7 @@ function summarizeExecutions(
 ) {
   const executions: Record<string, number> = {
     QUEUED: 0,
+    WAITING: 0,
     RUNNING: 0,
     SUCCESS: 0,
     FAILED: 0,
