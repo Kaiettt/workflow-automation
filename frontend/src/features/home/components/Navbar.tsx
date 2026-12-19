@@ -5,7 +5,6 @@ import { Plus, LogIn, Shield } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { FlowPilotBrand } from '@/components/layout/FlowPilotBrand';
 import { useAuthStore, UserDropdown } from '@/features/auth';
-import { NotificationBell } from '@/features/notifications';
 
 const GithubIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -60,10 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onCreateWorkflow, onOpenAuthModa
           </a>
 
           {isAuthenticated ? (
-            <>
-              <NotificationBell />
-              <UserDropdown />
-            </>
+            <UserDropdown />
           ) : (
             <Button
               variant="outline"

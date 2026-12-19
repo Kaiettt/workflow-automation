@@ -133,7 +133,6 @@
       "^@app/admin(|/.*)$": "<rootDir>/libs/admin/src/$1",
       "^@app/subscription(|/.*)$": "<rootDir>/libs/subscription/src/$1",
       "^@app/payment(|/.*)$": "<rootDir>/libs/payment/src/$1",
-      "^@app/notifications(|/.*)$": "<rootDir>/libs/notifications/src/$1",
       "^@app/billing(|/.*)$": "<rootDir>/libs/payment/src/$1",
       "^@test/(.*)$": "<rootDir>/test/$1"
     },

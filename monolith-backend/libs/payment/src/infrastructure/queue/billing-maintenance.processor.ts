@@ -1,10 +1,9 @@
-import { Inject, OnModuleInit, Optional } from '@nestjs/common';
+import { Inject, OnModuleInit } from '@nestjs/common';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Queue, Job } from 'bullmq';
 import { PAYMENT_ORDER_REPOSITORY } from '../../domain/repositories';
 import type { PaymentOrderRepository } from '../../domain/repositories';
 import { SubscriptionLifecycleService } from '@app/subscription';
-import { NotificationType, NotificationWriter } from '@app/notifications';
 
 export const BILLING_MAINTENANCE_QUEUE = 'billing-maintenance';
 
@@ -41,9 +40,6 @@ export class BillingMaintenanceProcessor
     @Inject(PAYMENT_ORDER_REPOSITORY)
     private readonly paymentOrders: PaymentOrderRepository,
     private readonly subscriptionLifecycle: SubscriptionLifecycleService,
-    @Optional()
-    @Inject(NotificationWriter)
-    private readonly notifications?: NotificationWriter,
   ) {
     super();
   }
@@ -75,13 +71,6 @@ export class BillingMaintenanceProcessor
       }
 
       await this.subscriptionLifecycle.handlePaymentCompleted(event.payload);
-      await this.notifications?.create({
-        userId: event.payload.userId,
-        idempotencyKey: `payment:${event.payload.orderCode}:succeeded`,
-        type: NotificationType.PAYMENT_SUCCEEDED,
-        title: 'Payment successful',
-        body: 'Your payment was successful and your subscription is active.',
-      });
       await this.paymentOrders.markOutboxEventProcessed(event.id, new Date());
     }
 

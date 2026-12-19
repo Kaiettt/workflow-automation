@@ -1,9 +1,9 @@
 # AI Session Log
 
 - **Conversation ID**: `d0ae10c9-a3f7-4c05-85bc-fe230c038287`
-- **Last Updated**: 15:15:35 19/12/2026
+- **Last Updated**: 15:09:46 19/12/2026
 - **Model**: gemini-helium-medium
-- **Total Turns**: 9
+- **Total Turns**: 8
 
 ---
 
@@ -227,68 +227,6 @@ Audited `frontend/src` across `admin`, `auth`, `billing`, `home`, and `workflow`
 ### Known Limitations / Remaining Low-Severity Polish
 - A few minor polish items from the audit were left untouched to keep the diff focused: spinner icons on `HomePage`/`Navbar`/`TemplateGrid`/`WorkflowListPage` creation buttons, `ActiveToggle`, `WebhookUrlField`, and subtle `isFetching` opacity indicators on `UsersPage`/`AuditEventsPage`/`ExecutionsPage`/`ExecutionDetailPage` (which already use `QueryFeedback` spinners for initial load).
 - New unit tests were not added for every updated dialog/page beyond running the existing 53 tests covering those features.
-
----
-
-## Turn 9
-
-### 👤 Prompt:
-
-✓ src/features/billing/components/PaymentHistoryTable.test.tsx (1 test) 34ms
-
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-
- FAIL  src/features/auth/components/AuthModal.test.tsx > AuthModal Google login loading UX > shows a loading state and locks form, tabs, and dismissal while Google login is pending (SC-AUTH-GGL-01)
-AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
-
-Received:
-
-  1st vi.fn() call:
-
-    Array []
-
-
-Number of calls: 1
-
- ❯ src/features/auth/components/AuthModal.test.tsx:114:25
-    112|     // Pressing Escape must not dismiss while verifying
-    113|     fireEvent.keyDown(window, { key: 'Escape' });
-    114|     expect(onClose).not.toHaveBeenCalled();
-       |                         ^
-    115|
-    116|     // Clicking backdrop must not dismiss while verifying
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
-
-
- Test Files  1 failed | 70 passed (71)
-      Tests  1 failed | 243 passed (244)
-   Start at  08:12:52
-   Duration  39.01s (environment 49%, tests 22%, import 22%, worker 3%, transform 3%)
-
-    Isolate  71 workers spawned · ~553ms startup each (spawn + environment, per file)
-             at least ~19.07s faster with isolate: false — reuses workers across files instead of one per file
-
-
-Error: AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times
-
-Received:
-
-  1st vi.fn() call:
-
-    Array []
-
-
-Number of calls: 1
-
- ❯ src/features/auth/components/AuthModal.test.tsx:114:25
-
-
-Error: Process completed with exit code 1. @[c:\project\tlcn\workflow-automation\frontend\src\features\auth\components\AuthModal.test.tsx]
-
-### 🤖 AI Output:
-
-*(Lượt này chưa có output hoặc bị gián đoạn)*
 
 ---
 

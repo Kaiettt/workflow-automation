@@ -2,14 +2,12 @@ import { Job, Queue } from 'bullmq';
 import { PaymentOrderRepository } from '@app/payment/domain/repositories';
 import { BillingMaintenanceProcessor } from '@app/payment/infrastructure/queue/billing-maintenance.processor';
 import { SubscriptionLifecycleService } from '@app/subscription';
-import { NotificationType, NotificationWriter } from '@app/notifications';
 
 describe('BillingMaintenanceProcessor', () => {
   let queue: jest.Mocked<Pick<Queue, 'upsertJobScheduler'>>;
   let paymentOrders: jest.Mocked<PaymentOrderRepository>;
   let subscriptionLifecycle: jest.Mocked<SubscriptionLifecycleService>;
   let processor: BillingMaintenanceProcessor;
-  let notifications: jest.Mocked<Pick<NotificationWriter, 'create'>>;
 
   const event = {
     id: 'outbox-123',
@@ -28,12 +26,10 @@ describe('BillingMaintenanceProcessor', () => {
       handlePaymentCompleted: jest.fn(),
       runScheduledLifecycle: jest.fn(),
     } as unknown as typeof subscriptionLifecycle;
-    notifications = { create: jest.fn().mockResolvedValue(undefined) };
     processor = new BillingMaintenanceProcessor(
       queue as unknown as Queue,
       paymentOrders,
       subscriptionLifecycle,
-      notifications,
     );
   });
 
@@ -54,16 +50,6 @@ describe('BillingMaintenanceProcessor', () => {
     expect(calls).toEqual(['fulfill', 'mark']);
     expect(subscriptionLifecycle.handlePaymentCompleted).toHaveBeenCalledWith(
       event.payload,
-    );
-    expect(notifications.create).toHaveBeenCalledWith({
-      userId: 'user-1',
-      idempotencyKey: 'payment:order-1:succeeded',
-      type: NotificationType.PAYMENT_SUCCEEDED,
-      title: 'Payment successful',
-      body: 'Your payment was successful and your subscription is active.',
-    });
-    expect(notifications.create.mock.invocationCallOrder[0]).toBeLessThan(
-      paymentOrders.markOutboxEventProcessed.mock.invocationCallOrder[0],
     );
     expect(subscriptionLifecycle.runScheduledLifecycle).not.toHaveBeenCalled();
   });

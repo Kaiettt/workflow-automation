@@ -6,7 +6,6 @@ import { FlowPilotBrand } from '@/components/layout/FlowPilotBrand';
 import { Button } from '@/components/ui/button';
 import { UserDropdown } from '@/features/auth';
 import { cn } from '@/lib/utils';
-import { NotificationBell } from '@/features/notifications';
 
 export function AdminLayout() {
   return (
@@ -24,7 +23,6 @@ export function AdminLayout() {
             <ArrowLeft className="size-3.5" />
             <span className="hidden sm:inline">Back to workspace</span>
           </Button>
-          <NotificationBell />
           <UserDropdown />
         </div>
       </AppHeader>

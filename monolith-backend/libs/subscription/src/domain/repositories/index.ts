@@ -17,14 +17,6 @@ export type QuotaReservationResult =
   | 'NO_ACTIVE_PERIOD'
   | 'QUOTA_EXCEEDED';
 
-export interface AppliedPlanTransition {
-  readonly userId: string;
-  readonly subscriptionId: string;
-  readonly previousPlanCode: PlanCode;
-  readonly newPlanCode: PlanCode;
-  readonly idempotencyKey: string;
-}
-
 export interface SubscriptionRepository {
   findByUserId(userId: string): Promise<SubscriptionModel | null>;
   create(
@@ -64,11 +56,8 @@ export interface SubscriptionRepository {
     periodStart: Date;
     periodEnd: Date;
     totalQuota: number;
-  }): Promise<{
-    readonly previousPlanId: string | null;
-    readonly planId: string;
-  }>;
-  applyDueLifecycleTransitions(now: Date): Promise<AppliedPlanTransition[]>;
+  }): Promise<void>;
+  applyDueLifecycleTransitions(now: Date): Promise<void>;
   activateFreePlan(input: {
     userId: string;
     planId: string;
