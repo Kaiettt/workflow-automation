@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PlanCode, Prisma, SubscriptionStatus } from '@prisma/client';
+import { Prisma, SubscriptionStatus } from '@prisma/client';
 import { PrismaService } from '@app/database';
 import {
   SubscriptionModel,
@@ -8,7 +8,6 @@ import {
 import {
   QuotaReservationResult,
   SubscriptionRepository,
-  AppliedPlanTransition,
 } from '../../domain/repositories';
 
 @Injectable()
@@ -234,19 +233,14 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     periodStart: Date;
     periodEnd: Date;
     totalQuota: number;
-  }): Promise<{ previousPlanId: string | null; planId: string }> {
+  }): Promise<void> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      await this.prisma.$transaction(async (tx) => {
         const alreadyApplied =
           await tx.subscriptionPaymentFulfillment.findUnique({
             where: { orderCode: input.orderCode },
           });
-        if (alreadyApplied) {
-          return {
-            previousPlanId: alreadyApplied.previousPlanId,
-            planId: alreadyApplied.planId ?? input.planId,
-          };
-        }
+        if (alreadyApplied) return;
 
         const subscription = await tx.subscription.findUnique({
           where: { userId: input.userId },
@@ -256,11 +250,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
         }
 
         await tx.subscriptionPaymentFulfillment.create({
-          data: {
-            orderCode: input.orderCode,
-            previousPlanId: subscription.planId,
-            planId: input.planId,
-          },
+          data: { orderCode: input.orderCode },
         });
         await tx.subscription.update({
           where: { id: subscription.id },
@@ -285,31 +275,20 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
             scheduleUsage: 0,
           },
         });
-        return { previousPlanId: subscription.planId, planId: input.planId };
       });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        const fulfillment =
-          await this.prisma.subscriptionPaymentFulfillment.findUniqueOrThrow({
-            where: { orderCode: input.orderCode },
-          });
-        return {
-          previousPlanId: fulfillment.previousPlanId,
-          planId: fulfillment.planId ?? input.planId,
-        };
+        return;
       }
       throw error;
     }
   }
 
-  async applyDueLifecycleTransitions(
-    now: Date,
-  ): Promise<AppliedPlanTransition[]> {
-    return this.prisma.$transaction(async (tx) => {
-      const transitions: AppliedPlanTransition[] = [];
+  async applyDueLifecycleTransitions(now: Date): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
       const due = await tx.subscription.findMany({
         where: {
           status: SubscriptionStatus.ACTIVE,
@@ -319,10 +298,8 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
       });
 
       for (const subscription of due) {
-        const transition = await this.applyDueTransition(tx, subscription, now);
-        if (transition) transitions.push(transition);
+        await this.applyDueTransition(tx, subscription, now);
       }
-      return transitions;
     });
   }
 
@@ -330,36 +307,23 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     tx: Prisma.TransactionClient,
     subscription: {
       id: string;
-      userId: string;
       nextPlanId: string | null;
       currentPeriodEnd: Date;
-      plan: { code: PlanCode; monthlyQuota: number };
+      plan: { code: string; monthlyQuota: number };
     },
     now: Date,
-  ): Promise<AppliedPlanTransition | null> {
+  ): Promise<void> {
     if (subscription.nextPlanId) {
       const nextPlan = await tx.subscriptionPlan.findUnique({
         where: { id: subscription.nextPlanId },
       });
       if (nextPlan?.isActive) {
-        const applied = await this.renewSubscriptionPeriod(
-          tx,
-          subscription,
-          now,
-          {
-            planId: nextPlan.id,
-            nextPlanId: null,
-            monthlyQuota: nextPlan.monthlyQuota,
-          },
-        );
-        if (!applied) return null;
-        return {
-          userId: subscription.userId,
-          subscriptionId: subscription.id,
-          previousPlanCode: subscription.plan.code,
-          newPlanCode: nextPlan.code,
-          idempotencyKey: `plan-change:${subscription.id}:${subscription.currentPeriodEnd.toISOString()}`,
-        };
+        await this.renewSubscriptionPeriod(tx, subscription, now, {
+          planId: nextPlan.id,
+          nextPlanId: null,
+          monthlyQuota: nextPlan.monthlyQuota,
+        });
+        return;
       }
     }
 
@@ -367,7 +331,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
       await this.renewSubscriptionPeriod(tx, subscription, now, {
         monthlyQuota: subscription.plan.monthlyQuota,
       });
-      return null;
+      return;
     }
 
     await tx.subscription.updateMany({
@@ -378,7 +342,6 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
       },
       data: { status: SubscriptionStatus.EXPIRED, nextPlanId: null },
     });
-    return null;
   }
 
   private async renewSubscriptionPeriod(
@@ -386,7 +349,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     subscription: { id: string; currentPeriodEnd: Date },
     now: Date,
     options: { planId?: string; nextPlanId?: null; monthlyQuota: number },
-  ): Promise<boolean> {
+  ): Promise<void> {
     const periodEnd = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     const transitioned = await tx.subscription.updateMany({
       where: {
@@ -403,7 +366,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
         currentPeriodEnd: periodEnd,
       },
     });
-    if (transitioned.count === 0) return false;
+    if (transitioned.count === 0) return;
 
     await tx.subscriptionUsage.create({
       data: {
@@ -413,7 +376,6 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
         totalQuota: options.monthlyQuota,
       },
     });
-    return true;
   }
 
   async activateFreePlan(input: {

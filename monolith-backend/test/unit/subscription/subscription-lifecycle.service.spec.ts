@@ -4,7 +4,6 @@ import type {
   SubscriptionPlanRepository,
   SubscriptionRepository,
 } from '../../../libs/subscription/src/domain/repositories';
-import { NotificationType, NotificationWriter } from '@app/notifications';
 
 describe('SubscriptionLifecycleService', () => {
   const freePlan = {
@@ -48,9 +47,7 @@ describe('SubscriptionLifecycleService', () => {
       createUsage: jest.fn(),
       incrementUsage: jest.fn(),
       reserveQuota: jest.fn(),
-      applyPaidPlan: jest
-        .fn()
-        .mockResolvedValue({ previousPlanId: null, planId: proPlan.id }),
+      applyPaidPlan: jest.fn(),
       applyDueLifecycleTransitions: jest.fn(),
       activateFreePlan: jest.fn(),
     };
@@ -64,10 +61,6 @@ describe('SubscriptionLifecycleService', () => {
 
   it('fulfills each paid order with a fresh cycle and full plan quota', async () => {
     plans.findById.mockResolvedValue(proPlan);
-    subscriptions.applyPaidPlan.mockResolvedValue({
-      previousPlanId: null,
-      planId: proPlan.id,
-    });
 
     await service.handlePaymentCompleted({
       userId: 'user-id',
@@ -87,74 +80,6 @@ describe('SubscriptionLifecycleService', () => {
     expect(
       application.periodEnd.getTime() - application.periodStart.getTime(),
     ).toBe(30 * 24 * 60 * 60 * 1000);
-  });
-
-  it('notifies a user after a paid plan change is applied', async () => {
-    subscriptions.findByUserId.mockResolvedValue({
-      ...subscription,
-      plan: freePlan,
-      planId: freePlan.id,
-    });
-    plans.findById
-      .mockResolvedValueOnce(proPlan)
-      .mockResolvedValueOnce(freePlan);
-    subscriptions.applyPaidPlan.mockResolvedValue({
-      previousPlanId: freePlan.id,
-      planId: proPlan.id,
-    });
-    const notifications: jest.Mocked<Pick<NotificationWriter, 'create'>> = {
-      create: jest.fn().mockResolvedValue(undefined),
-    };
-    const serviceWithNotifications = new SubscriptionLifecycleService(
-      subscriptions,
-      plans,
-      notifications,
-    );
-
-    await serviceWithNotifications.handlePaymentCompleted({
-      userId: 'user-id',
-      planId: proPlan.id,
-      orderCode: 'ORDER-UPGRADE',
-    });
-
-    expect(notifications.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'user-id',
-        idempotencyKey: 'plan-change:payment:ORDER-UPGRADE',
-        type: NotificationType.PLAN_CHANGED,
-        body: 'Your plan changed from Free to Pro.',
-      }),
-    );
-  });
-
-  it('notifies only after the scheduled plan transition has been applied', async () => {
-    subscriptions.applyDueLifecycleTransitions.mockResolvedValue([
-      {
-        userId: 'user-id',
-        subscriptionId: 'subscription-id',
-        previousPlanCode: PlanCode.PRO,
-        newPlanCode: PlanCode.STARTER,
-        idempotencyKey: 'plan-change:subscription-id:period-end',
-      },
-    ]);
-    const notifications: jest.Mocked<Pick<NotificationWriter, 'create'>> = {
-      create: jest.fn().mockResolvedValue(undefined),
-    };
-    const serviceWithNotifications = new SubscriptionLifecycleService(
-      subscriptions,
-      plans,
-      notifications,
-    );
-
-    await serviceWithNotifications.runScheduledLifecycle(new Date());
-
-    expect(notifications.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'user-id',
-        type: NotificationType.PLAN_CHANGED,
-        body: 'Your plan changed from PRO to STARTER.',
-      }),
-    );
   });
 
   it('schedules a lower priced active plan at the current cycle boundary', async () => {
@@ -196,32 +121,6 @@ describe('SubscriptionLifecycleService', () => {
         userId: 'user-id',
         planId: freePlan.id,
         totalQuota: 100,
-      }),
-    );
-  });
-
-  it('notifies the user when an expired paid plan switches to Free', async () => {
-    subscriptions.findByUserId.mockResolvedValue({
-      ...subscription,
-      status: SubscriptionStatus.EXPIRED,
-    });
-    plans.findByCode.mockResolvedValue(freePlan);
-    const notifications: jest.Mocked<Pick<NotificationWriter, 'create'>> = {
-      create: jest.fn().mockResolvedValue(undefined),
-    };
-    const serviceWithNotifications = new SubscriptionLifecycleService(
-      subscriptions,
-      plans,
-      notifications,
-    );
-
-    await serviceWithNotifications.switchToFree('user-id');
-
-    expect(notifications.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        userId: 'user-id',
-        type: NotificationType.PLAN_CHANGED,
-        body: 'Your plan changed from Pro to Free.',
       }),
     );
   });
