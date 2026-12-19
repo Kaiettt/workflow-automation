@@ -207,7 +207,15 @@ export function PaymentResultPage() {
             ) : (
               <>
                 {canRetryCheck && (
-                  <Button onClick={() => void order.refetch()}>Check status again</Button>
+                  <Button
+                    disabled={order.isFetching}
+                    onClick={() => void order.refetch()}
+                  >
+                    {order.isFetching && (
+                      <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
+                    )}
+                    {order.isFetching ? 'Checking…' : 'Check status again'}
+                  </Button>
                 )}
                 <Button
                   variant={canRetryCheck ? 'outline' : 'default'}

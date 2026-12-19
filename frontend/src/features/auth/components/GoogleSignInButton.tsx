@@ -30,13 +30,44 @@ declare global {
 interface GoogleSignInButtonProps {
   onSuccess?: () => void;
   onError?: (message: string) => void;
+  onLoadingChange?: (isLoading: boolean) => void;
+  disabled?: boolean;
 }
 
-export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({
+  onSuccess,
+  onError,
+  onLoadingChange,
+  disabled = false,
+}: GoogleSignInButtonProps) {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
   const buttonRef = useRef<HTMLDivElement | null>(null);
   const googleLogin = useGoogleLogin();
   const login = useAuthStore((state) => state.login);
+
+  const mutateRef = useRef(googleLogin.mutate);
+  const isPendingRef = useRef(googleLogin.isPending);
+  const loginRef = useRef(login);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  const onLoadingChangeRef = useRef(onLoadingChange);
+  const wasPendingRef = useRef(false);
+
+  useEffect(() => {
+    mutateRef.current = googleLogin.mutate;
+    isPendingRef.current = googleLogin.isPending;
+    loginRef.current = login;
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+    onLoadingChangeRef.current = onLoadingChange;
+  });
+
+  useEffect(() => {
+    if (googleLogin.isPending !== wasPendingRef.current) {
+      wasPendingRef.current = googleLogin.isPending;
+      onLoadingChangeRef.current?.(googleLogin.isPending);
+    }
+  }, [googleLogin.isPending]);
 
   useEffect(() => {
     if (!clientId || !buttonRef.current) return;
@@ -49,17 +80,18 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
         client_id: clientId,
         callback: (response) => {
           if (!response.credential) {
-            onError?.('Không nhận được thông tin xác thực từ Google.');
+            onErrorRef.current?.('Unable to retrieve Google credentials.');
             return;
           }
-          googleLogin.mutate(response.credential, {
+          if (isPendingRef.current) return;
+          mutateRef.current(response.credential, {
             onSuccess: (res) => {
               const { accessToken, refreshToken, user } = res.data;
-              login(accessToken, refreshToken, user);
-              onSuccess?.();
+              loginRef.current(accessToken, refreshToken, user);
+              onSuccessRef.current?.();
             },
             onError: (err) => {
-              onError?.(err instanceof Error ? err.message : 'Đăng nhập Google thất bại.');
+              onErrorRef.current?.(err instanceof Error ? err.message : 'Google sign-in failed.');
             },
           });
         },
@@ -91,26 +123,33 @@ export function GoogleSignInButton({ onSuccess, onError }: GoogleSignInButtonPro
     }
     script.addEventListener('load', renderGoogleButton);
     return () => script?.removeEventListener('load', renderGoogleButton);
-  }, [clientId, googleLogin, onError, onSuccess, login]);
+  }, [clientId]);
+
+  const isDisabled = disabled || googleLogin.isPending;
 
   return (
     <div className="space-y-3">
       <div className="relative flex items-center justify-center text-xs uppercase">
         <span className="w-full border-t border-border" />
-        <span className="bg-background px-2 text-muted-foreground shrink-0">Hoặc</span>
+        <span className="bg-background px-2 text-muted-foreground shrink-0">Or</span>
         <span className="w-full border-t border-border" />
       </div>
       {clientId ? (
-        <div ref={buttonRef} className="flex justify-center" />
+        <div
+          ref={buttonRef}
+          className={`flex justify-center ${isDisabled ? 'pointer-events-none opacity-60' : ''}`}
+          aria-disabled={isDisabled}
+        />
       ) : (
         <button
           type="button"
+          disabled={isDisabled}
           onClick={() =>
-            onError?.('Chưa cấu hình VITE_GOOGLE_CLIENT_ID trong frontend/.env để bật đăng nhập Google.')
+            onError?.('VITE_GOOGLE_CLIENT_ID is not configured in frontend/.env.')
           }
-          className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+          className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-60 disabled:pointer-events-none"
         >
-          <span>Đăng nhập bằng Google</span>
+          <span>Continue with Google</span>
         </button>
       )}
     </div>

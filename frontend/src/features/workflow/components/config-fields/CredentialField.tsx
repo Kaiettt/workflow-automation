@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -129,6 +130,7 @@ export interface OAuthFieldProps {
   connectorName: string;
   connected: boolean;
   onConnect: () => void;
+  connecting?: boolean;
   error?: string | null;
 }
 
@@ -140,14 +142,15 @@ export function OAuthField({
   connectorName,
   connected,
   onConnect,
+  connecting = false,
   error,
 }: OAuthFieldProps) {
   const { data: connector } = useConnector(connectorKey ?? connectorName);
-  const isDisabled = connector?.allowNewCredentials === false;
+  const isDisabled = connector?.allowNewCredentials === false || connecting;
 
   return (
     <FieldShell id={id} label={label}>
-      {isDisabled && (
+      {connector?.allowNewCredentials === false && (
         <ConnectorDisabledBanner connectorName={connector?.name ?? connectorName} />
       )}
       <Button
@@ -157,7 +160,8 @@ export function OAuthField({
         disabled={isDisabled}
         onClick={onConnect}
       >
-        Connect {connector?.name ?? connectorName}
+        {connecting && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
+        {connecting ? 'Connecting…' : `Connect ${connector?.name ?? connectorName}`}
       </Button>
       {connected && <p className="text-xs text-green-600">✓ Connected</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
