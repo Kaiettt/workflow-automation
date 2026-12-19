@@ -3,6 +3,45 @@ import { PrismaService } from '@app/database';
 import { PrismaSubscriptionRepository } from '@app/subscription/infrastructure/persistence/prisma-subscription.repository';
 
 describe('PrismaSubscriptionRepository lifecycle transitions', () => {
+  it('preserves the original plan change when a payment fulfillment is retried', async () => {
+    const fulfillment = {
+      orderCode: 'ORDER-1',
+      previousPlanId: 'free-plan-id',
+      planId: 'pro-plan-id',
+    };
+    const transaction = {
+      subscriptionPaymentFulfillment: {
+        findUnique: jest.fn().mockResolvedValue(fulfillment),
+      },
+    };
+    const prisma = {
+      $transaction: jest.fn(
+        (work: (client: typeof transaction) => Promise<unknown>) =>
+          work(transaction),
+      ),
+    } as unknown as PrismaService;
+    const result = await new PrismaSubscriptionRepository(prisma).applyPaidPlan(
+      {
+        userId: 'user-1',
+        planId: 'pro-plan-id',
+        orderCode: fulfillment.orderCode,
+        periodStart: new Date(),
+        periodEnd: new Date(),
+        totalQuota: 1000,
+      },
+    );
+
+    expect(result).toEqual({
+      previousPlanId: 'free-plan-id',
+      planId: 'pro-plan-id',
+    });
+    expect(
+      transaction.subscriptionPaymentFulfillment.findUnique,
+    ).toHaveBeenCalledWith({
+      where: { orderCode: fulfillment.orderCode },
+    });
+  });
+
   it('switches due subscriptions, expires paid plans, and renews Free atomically', async () => {
     const findMany = jest.fn().mockResolvedValue([
       {
