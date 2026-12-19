@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Check, Copy, HelpCircle } from 'lucide-react';
+import { Check, Copy, HelpCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -64,11 +64,12 @@ export function AddCredentialDialog({
   );
   const oauth2 = useOAuth2Popup(handleConnected);
 
+  const busy = save.isPending || oauth2.pending;
+
   const canSave =
     name.trim() !== '' &&
     fields.every((field) => (values[field.key] ?? '').trim() !== '') &&
-    !save.isPending &&
-    !oauth2.pending;
+    !busy;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -104,7 +105,13 @@ export function AddCredentialDialog({
         : 'Save';
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && busy) return;
+        handleOpenChange(next);
+      }}
+    >
       <DialogContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
@@ -160,7 +167,7 @@ export function AddCredentialDialog({
               id="credential-name"
               value={name}
               placeholder="e.g. My shop"
-              disabled={!!savedId}
+              disabled={!!savedId || busy}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
@@ -172,7 +179,7 @@ export function AddCredentialDialog({
                 type={field.secret ? 'password' : 'text'}
                 autoComplete="off"
                 value={values[field.key] ?? ''}
-                disabled={!!savedId}
+                disabled={!!savedId || busy}
                 onChange={(e) =>
                   setValues((current) => ({ ...current, [field.key]: e.target.value }))
                 }
@@ -193,10 +200,16 @@ export function AddCredentialDialog({
           {oauth2.error && <p className="text-xs text-destructive">{oauth2.error}</p>}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => handleOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={!canSave || connector?.allowNewCredentials === false}>
+              {busy && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
               {submitLabel}
             </Button>
           </DialogFooter>

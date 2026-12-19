@@ -1,4 +1,4 @@
-import { ArrowRight, Workflow } from 'lucide-react';
+import { ArrowRight, Loader2, Workflow } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -25,7 +25,13 @@ export function TemplateGalleryDialog({
   busy = false,
 }: TemplateGalleryDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && busy) return;
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="flex h-[min(88vh,850px)] w-[min(94vw,1120px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
         <DialogHeader className="shrink-0 border-b bg-muted/30 px-6 py-5 pr-12">
           <div className="mb-2 flex items-center gap-2">
@@ -105,6 +111,7 @@ function TemplateCard({ template, index, busy, onSelect }: TemplateCardProps) {
             {template.nodes.length} nodes · {template.edges.length} connections
           </span>
           <Button disabled={busy} onClick={() => onSelect(template)} size="sm" className="gap-2">
+            {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
             {busy ? 'Adding…' : 'Use template'}
             {!busy && <ArrowRight className="size-3.5" />}
           </Button>

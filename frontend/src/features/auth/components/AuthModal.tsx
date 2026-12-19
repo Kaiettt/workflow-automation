@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Workflow } from 'lucide-react';
+import { X, Workflow, Loader2 } from 'lucide-react';
 import { LoginForm } from './LoginForm';
 import { RegisterForm } from './RegisterForm';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
@@ -16,6 +16,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   defaultTab = 'login',
 }) => {
   const [tab, setTab] = useState<'login' | 'register' | 'forgot-password'>(defaultTab);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [prevDefaultTab, setPrevDefaultTab] = useState(defaultTab);
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
@@ -23,30 +24,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setPrevDefaultTab(defaultTab);
     setPrevIsOpen(isOpen);
     setTab(defaultTab);
+    setIsGoogleLoading(false);
   }
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && !isGoogleLoading) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isGoogleLoading, onClose]);
 
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    if (!isGoogleLoading) {
+      onClose();
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
+        data-testid="auth-modal-backdrop"
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
+        onClick={handleClose}
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-2xl transition-all animate-in zoom-in-95 duration-200 z-10">
+      <div
+        className="relative w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-2xl transition-all animate-in zoom-in-95 duration-200 z-10 overflow-hidden"
+        aria-busy={isGoogleLoading}
+      >
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border/60">
           <div className="flex items-center gap-2">
@@ -59,8 +71,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           </div>
           <button
-            onClick={onClose}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+            onClick={handleClose}
+            disabled={isGoogleLoading}
+            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 disabled:pointer-events-none"
             aria-label="Close"
           >
             <X className="size-4" />
@@ -72,8 +85,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div className="mt-4 grid grid-cols-2 rounded-lg bg-muted p-1 text-xs font-medium text-muted-foreground">
             <button
               type="button"
+              disabled={isGoogleLoading}
               onClick={() => setTab('login')}
-              className={`rounded-md py-1.5 transition-colors ${
+              className={`rounded-md py-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none ${
                 tab === 'login'
                   ? 'bg-background text-foreground shadow-xs font-semibold'
                   : 'hover:text-foreground'
@@ -83,8 +97,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </button>
             <button
               type="button"
+              disabled={isGoogleLoading}
               onClick={() => setTab('register')}
-              className={`rounded-md py-1.5 transition-colors ${
+              className={`rounded-md py-1.5 transition-colors disabled:opacity-50 disabled:pointer-events-none ${
                 tab === 'register'
                   ? 'bg-background text-foreground shadow-xs font-semibold'
                   : 'hover:text-foreground'
@@ -102,6 +117,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onSuccess={onClose}
               onSwitchToRegister={() => setTab('register')}
               onForgotPassword={() => setTab('forgot-password')}
+              onGoogleLoadingChange={setIsGoogleLoading}
             />
           )}
 
@@ -119,6 +135,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             />
           )}
         </div>
+
+        {/* Google sign-in verification overlay */}
+        {isGoogleLoading && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 rounded-xl bg-card/90 backdrop-blur-[2px] p-6 text-center animate-in fade-in duration-150"
+          >
+            <Loader2 className="size-7 animate-spin text-indigo-600 dark:text-indigo-400" />
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">Signing in with Google...</p>
+              <p className="text-xs text-muted-foreground">
+                Please wait while we verify your account.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

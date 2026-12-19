@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { ConnectorAdminItem } from '../../types/admin.types';
 import { useChangeConnectorPolicy } from '../../hooks/useAdminConnectors';
 
@@ -85,7 +85,7 @@ export function ConnectorPolicyDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
+    <Dialog open={open} onOpenChange={(val) => { if (!val && !mutation.isPending) onClose(); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Điều chỉnh chính sách kết nối</DialogTitle>
@@ -168,6 +168,7 @@ export function ConnectorPolicyDialog({
             disabled={!isValid || mutation.isPending}
             onClick={handleConfirm}
           >
+            {mutation.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
             {mutation.isPending ? 'Đang lưu…' : 'Xác nhận thay đổi'}
           </Button>
         </DialogFooter>

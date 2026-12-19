@@ -21,6 +21,7 @@ interface ConfigFieldProps {
   needsCredential?: boolean;
   onChange: (key: string, value: unknown) => void;
   onConnectOAuth: () => void;
+  oauthConnecting?: boolean;
   oauthError?: string | null;
 }
 
@@ -34,6 +35,7 @@ export function ConfigField({
   needsCredential = false,
   onChange,
   onConnectOAuth,
+  oauthConnecting = false,
   oauthError,
 }: ConfigFieldProps) {
   const id = `${idPrefix}field-${fieldKey}`;
@@ -118,6 +120,7 @@ export function ConfigField({
         connectorName={String(schema['x-connectorKey'])}
         connected={!!value}
         onConnect={onConnectOAuth}
+        connecting={oauthConnecting}
         error={oauthError}
       />
     );

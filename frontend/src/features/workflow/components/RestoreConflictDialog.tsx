@@ -10,7 +10,7 @@ import {
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertTriangle, ShieldCheck, Copy, Trash2 } from 'lucide-react';
+import { AlertTriangle, ShieldCheck, Copy, Trash2, Loader2 } from 'lucide-react';
 import type { RestoreStrategy } from '../types/version.types';
 
 interface RestoreConflictDialogProps {
@@ -36,7 +36,13 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && loading) return;
+        onOpenChange(next);
+      }}
+    >
       <DialogContent className="max-w-lg sm:max-w-xl">
         <DialogHeader>
           <div className="flex items-center gap-2">
@@ -58,7 +64,7 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
           </AlertDescription>
         </Alert>
 
-        <div className="flex flex-col gap-3 py-2">
+        <div className={`flex flex-col gap-3 py-2 ${loading ? 'pointer-events-none opacity-60' : ''}`}>
           {/* Option 1: PUBLISH_THEN_RESTORE */}
           <div
             onClick={() => setSelectedStrategy('PUBLISH_THEN_RESTORE')}
@@ -146,6 +152,7 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
             onClick={handleConfirm}
             disabled={loading}
           >
+            {loading && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
             {loading ? 'Restoring…' : 'Confirm restore'}
           </Button>
         </DialogFooter>

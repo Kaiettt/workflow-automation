@@ -1,3 +1,4 @@
+import { Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -11,12 +12,14 @@ import type { WorkflowTemplate } from '../../templates/catalog';
 
 interface TemplateReplaceDialogProps {
   template: WorkflowTemplate | null;
+  loading?: boolean;
   onClose: () => void;
   onConfirm: (template: WorkflowTemplate) => void;
 }
 
 export function TemplateReplaceDialog({
   template,
+  loading = false,
   onClose,
   onConfirm,
 }: TemplateReplaceDialogProps) {
@@ -24,7 +27,7 @@ export function TemplateReplaceDialog({
     <Dialog
       open={Boolean(template)}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !loading) onClose();
       }}
     >
       <DialogContent>
@@ -36,16 +39,18 @@ export function TemplateReplaceDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
           <Button
             variant="destructive"
+            disabled={loading}
             onClick={() => {
               if (template) onConfirm(template);
             }}
           >
-            Replace Draft
+            {loading && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
+            {loading ? 'Replacing…' : 'Replace Draft'}
           </Button>
         </DialogFooter>
       </DialogContent>

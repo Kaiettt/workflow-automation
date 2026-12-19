@@ -7,7 +7,7 @@ import { TemplateGalleryDialog } from './TemplateGalleryDialog';
 import type { WorkflowTemplate } from '../templates/catalog';
 import { useDesignerStore } from '../store/designer.store';
 import { Button } from '@/components/ui/button';
-import { History, ArrowLeft, GitBranch, AlertCircle } from 'lucide-react';
+import { History, ArrowLeft, GitBranch, AlertCircle, Loader2 } from 'lucide-react';
 import type { Node, Edge, OnNodesChange, OnEdgesChange } from '@xyflow/react';
 
 interface DesignerLayoutProps {
@@ -140,6 +140,7 @@ export function DesignerLayout({
             disabled={isPublishing || isSaving}
             className="gap-1.5 text-xs font-medium"
           >
+            {isPublishing && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
             {isPublishing ? 'Publishing...' : 'Publish'}
           </Button>
         </div>
