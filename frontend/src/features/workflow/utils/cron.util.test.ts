@@ -58,11 +58,11 @@ describe('cron.util', () => {
   });
 
   it('produces human-readable summaries', () => {
-    expect(describeCron('* * * * *')).toBe('Every minute');
-    expect(describeCron('15 * * * *')).toBe('Every hour at :15');
-    expect(describeCron('10 16 * * *')).toBe('Every day at 16:10');
-    expect(describeCron('0 9 * * 1,5')).toBe('Every Mon, Fri at 09:00');
-    expect(describeCron('bad')).toBe('Invalid cron expression');
+    expect(describeCron('* * * * *')).toBe('Mỗi phút');
+    expect(describeCron('15 * * * *')).toBe('Mỗi giờ vào phút 15');
+    expect(describeCron('10 16 * * *')).toBe('Hằng ngày lúc 16:10');
+    expect(describeCron('0 9 * * 1,5')).toBe('Mỗi Thứ Hai, Thứ Sáu lúc 09:00');
+    expect(describeCron('bad')).toBe('Biểu thức cron không hợp lệ');
   });
 
   it('computes the next run timestamp in the given IANA timezone and UTC', () => {

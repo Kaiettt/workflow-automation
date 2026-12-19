@@ -16,9 +16,9 @@ describe('PricingPlansGrid', () => {
       plan: plans[1], usage: null,
     }} busy={false} onCheckout={onCheckout} onDowngrade={onDowngrade} />);
 
-    expect(screen.getByRole('button', { name: 'Current plan' }).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Upgrade' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule downgrade' }));
+    expect(screen.getByRole('button', { name: 'Gói hiện tại' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Nâng cấp' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lên lịch hạ gói' }));
     expect(onCheckout).toHaveBeenCalledWith(plans[2]);
     expect(onDowngrade).toHaveBeenCalledWith(plans[0]);
   });

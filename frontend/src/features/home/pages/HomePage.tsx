@@ -52,17 +52,17 @@ export const HomePage: React.FC<HomePageProps> = ({
           {/* Badge */}
           <div className="inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-mono text-muted-foreground mb-6">
             <span className="size-1.5 rounded-full bg-emerald-500" />
-            <span>FlowPilot v1.0 • Workflow Orchestration Engine</span>
+            <span>FlowPilot v1.0 • Bộ điều phối quy trình</span>
           </div>
 
           {/* Headline */}
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground max-w-4xl mx-auto leading-tight">
-            Visual workflow automation for modern applications.
+            Tự động hóa quy trình trực quan cho ứng dụng hiện đại.
           </h1>
 
           {/* Subtitle */}
           <p className="mt-5 text-sm sm:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Build, test, and run automated pipelines connecting webhooks, databases, and APIs. Drag-and-drop simplicity with developer-grade reliability.
+            Kéo thả để tạo, kiểm thử và chạy quy trình kết nối webhook, cơ sở dữ liệu và API.
           </p>
 
           {/* Actions */}
@@ -73,7 +73,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="w-full sm:w-auto rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 px-5 py-2.5 h-10 text-xs font-medium shadow-sm transition-all"
             >
               <Plus className="size-4 mr-1.5" />
-              <span>{loading ? 'Creating Workflow...' : 'Create New Workflow'}</span>
+              <span>{loading ? 'Đang tạo quy trình…' : 'Tạo quy trình mới'}</span>
               <ArrowRight className="size-3.5 ml-1.5" />
             </Button>
 
@@ -81,14 +81,14 @@ export const HomePage: React.FC<HomePageProps> = ({
               href="#templates"
               className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border border-border bg-card hover:bg-muted px-4 py-2.5 h-10 text-xs font-medium text-foreground transition-colors"
             >
-              Browse Templates
+              Xem quy trình mẫu
             </a>
           </div>
 
           {/* 3. Interactive Canvas Preview */}
           <div className="mt-12 sm:mt-16">
             <WorkflowCanvasPreview 
-              onOpenInDesigner={(nodes, edges) => handleCreateWorkflow('Order Processing Demo', { nodes, edges })}
+              onOpenInDesigner={(nodes, edges) => handleCreateWorkflow('Minh họa xử lý đơn hàng', { nodes, edges })}
               loading={loading}
             />
           </div>

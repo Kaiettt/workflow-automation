@@ -19,25 +19,25 @@ export function ExecutionDetailPage() {
     status === 404
       ? "Không tìm thấy lượt thực thi."
       : status === 401 || status === 403
-        ? "Bạn không có quyền xem execution này."
-        : "Không thể tải chi tiết execution.";
+        ? "Bạn không có quyền xem lượt chạy này."
+        : "Không tải được chi tiết lượt chạy.";
   return (
     <div className="space-y-6">
       <Link
         to={`/admin/executions${search}`}
         className="text-sm text-primary underline-offset-4 hover:underline"
       >
-        Danh sách execution
+        Danh sách lượt chạy
       </Link>
       <AdminPageHeader
-        title="Chi tiết execution"
-        description="Trạng thái, thời gian và kết quả thực thi của từng node."
+        title="Chi tiết lượt chạy"
+        description="Trạng thái, thời gian và kết quả thực thi của từng bước."
         eyebrow="Vận hành"
       />
       <QueryFeedback
         pending={query.isLoading}
         error={query.isError}
-        loadingText="Đang tải chi tiết execution…"
+        loadingText="Đang tải chi tiết lượt chạy…"
         errorText={errorText}
         onRetry={() => {
           void query.refetch();
@@ -52,17 +52,17 @@ export function ExecutionDetailPage() {
             </div>
             <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
-                ["Execution ID", execution.id],
-                ["Workflow", execution.workflowName],
-                ["Workflow ID", execution.workflowId],
+                ["Mã lượt chạy", execution.id],
+                ["Quy trình", execution.workflowName],
+                ["Mã quy trình", execution.workflowId],
                 [
                   "Chủ sở hữu",
                   `${execution.ownerName} · ${execution.ownerEmail}`,
                 ],
-                ["Owner ID", execution.ownerId],
+                ["Mã chủ sở hữu", execution.ownerId],
                 ["Phiên bản", String(execution.versionNumber)],
-                ["Version ID", execution.versionId],
-                ["Trigger", execution.triggerType],
+                ["Mã phiên bản", execution.versionId],
+                ["Kích hoạt", execution.triggerType],
                 ["Vào hàng đợi", executionTime(execution.queuedAt)],
                 ["Bắt đầu", executionTime(execution.startedAt)],
                 ["Kết thúc", executionTime(execution.finishedAt)],

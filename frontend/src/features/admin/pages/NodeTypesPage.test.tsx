@@ -58,7 +58,7 @@ describe("Node types Admin page (BDD-NM-01)", () => {
       </QueryClientProvider>,
     );
     expect(
-      screen.getByRole("heading", { name: "Quản lý loại node" }),
+      screen.getByRole("heading", { name: "Quản lý loại bước" }),
     ).toBeTruthy();
     await screen.findByText("AI Generate");
     expect(screen.getByText("7")).toBeTruthy();

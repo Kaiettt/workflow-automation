@@ -25,13 +25,13 @@ describe('Admin route access', () => {
   it('denies a current Client even if persisted state says Admin', async () => {
     vi.mocked(authApi.getMe).mockResolvedValue({ success: true, data: { ...admin, role: 'CLIENT' } });
     mount();
-    expect(await screen.findByText('You do not have access to the Admin area.')).toBeTruthy();
+    expect(await screen.findByText('Bạn không có quyền truy cập khu vực quản trị.')).toBeTruthy();
     expect(screen.queryByText('Admin content')).toBeNull();
   });
   it('lets the user retry a failed session lookup', async () => {
     vi.mocked(authApi.getMe).mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValue({ success: true, data: admin });
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('Admin content')).toBeTruthy();
   });
   it('redirects unauthenticated visitors without querying Admin data', async () => {

@@ -1,3 +1,4 @@
+import { flowAccessibility } from '@/shared/ui/flow-accessibility';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -47,10 +48,10 @@ export const VersionCanvas: React.FC<VersionCanvasProps> = ({
           </span>
           <span className="text-border">/</span>
           <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-            Live Runner Canvas
+            Sơ đồ theo dõi lượt chạy
           </span>
           <span className="text-muted-foreground text-[10px] hidden sm:inline">
-            ({nodes.length} nodes, {edges.length} edges)
+            ({nodes.length} bước, {edges.length} kết nối)
           </span>
         </div>
 
@@ -62,7 +63,7 @@ export const VersionCanvas: React.FC<VersionCanvasProps> = ({
               className="h-8 rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium px-3 gap-1.5"
             >
               <ExternalLink className="size-3.5" />
-              <span>Open in Designer</span>
+              <span>Mở trong trình thiết kế</span>
             </Button>
           </Link>
         </div>
@@ -72,6 +73,7 @@ export const VersionCanvas: React.FC<VersionCanvasProps> = ({
       <div className="relative h-[340px] w-full bg-background">
         <ReactFlowProvider>
           <ReactFlow
+            ariaLabelConfig={flowAccessibility}
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}

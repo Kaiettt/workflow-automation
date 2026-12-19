@@ -54,8 +54,8 @@ export function ConnectorsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Quản lý Connector"
-        description="Theo dõi danh mục kết nối bên thứ ba, thống kê mức độ sử dụng và điều phối chính sách cấp mới credential."
+        title="Quản lý trình kết nối"
+        description="Theo dõi các kết nối bên thứ ba, thống kê mức sử dụng và quản lý chính sách tạo thông tin xác thực."
         eyebrow="Tích hợp & Kết nối"
       />
 
@@ -84,14 +84,14 @@ export function ConnectorsPage() {
             }}
           >
             <SelectTrigger className="w-[140px] text-xs">
-              <SelectValue placeholder="Auth Type" />
+              <SelectValue placeholder="Phương thức xác thực" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Tất cả Auth</SelectItem>
               <SelectItem value="OAUTH2">OAuth2</SelectItem>
-              <SelectItem value="API_KEY">API Key</SelectItem>
-              <SelectItem value="BASIC">Basic</SelectItem>
-              <SelectItem value="NONE">None</SelectItem>
+              <SelectItem value="API_KEY">Khóa API</SelectItem>
+              <SelectItem value="BASIC">Xác thực cơ bản</SelectItem>
+              <SelectItem value="NONE">Không có</SelectItem>
             </SelectContent>
           </Select>
 
@@ -122,14 +122,14 @@ export function ConnectorsPage() {
           className="flex h-48 items-center justify-center gap-2 rounded-md border text-sm text-muted-foreground"
         >
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          Đang tải danh sách connector…
+          Đang tải danh sách trình kết nối…
         </div>
       ) : error ? (
         <div
           role="alert"
           className="flex h-48 flex-col items-center justify-center gap-3 rounded-md border text-sm text-destructive"
         >
-          <p>Không thể tải danh sách connector. Vui lòng thử lại.</p>
+          <p>Không tải được danh sách trình kết nối. Vui lòng thử lại.</p>
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             Thử lại
           </Button>

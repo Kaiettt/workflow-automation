@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { errorText } from '@/shared/ui/error-copy';
 import { History, RotateCcw, Clock, AlertCircle, Loader2 } from 'lucide-react';
 import {
   useWorkflowVersions,
@@ -47,15 +48,15 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
       setConflictDialogOpen(false);
       onOpenChange(false);
       onRestoreSuccess(data.definition);
-      alert(`Restored version v${data.restoredVersionNumber} successfully!`);
+      alert(`Đã khôi phục phiên bản v${data.restoredVersionNumber}!`);
     },
     onError: (err: unknown) => {
       setRestoringVersionId(null);
       const message =
         err instanceof Error
-          ? err.message
-          : 'Could not restore the version';
-      alert(`Restore failed: ${message}`);
+          ? errorText(err.message)
+          : 'Không khôi phục được phiên bản';
+      alert(`Khôi phục thất bại: ${message}`);
     },
   });
 
@@ -69,7 +70,7 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
       // Seamless restore if draft is clean
       if (
         window.confirm(
-          `Restore the draft to version v${version.versionNumber}?`,
+          `Khôi phục bản nháp về phiên bản v${version.versionNumber}?`,
         )
       ) {
         setRestoringVersionId(version.id);
@@ -103,10 +104,10 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
           <DialogHeader>
             <div className="flex items-center gap-2">
               <History className="size-5 text-primary" />
-              <DialogTitle>Version history</DialogTitle>
+              <DialogTitle>Lịch sử phiên bản</DialogTitle>
             </div>
             <DialogDescription>
-              Review published versions and restore one into the draft for editing.
+              Xem các phiên bản đã phát hành và khôi phục một phiên bản vào bản nháp để chỉnh sửa.
             </DialogDescription>
           </DialogHeader>
 
@@ -117,28 +118,28 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
                 className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"
               >
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                Loading versions…
+                Đang tải các phiên bản…
               </div>
             )}
 
             {isError && (
               <div className="flex items-center gap-2 rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
                 <AlertCircle className="size-4 shrink-0" />
-                <span>Could not load version history.</span>
+                <span>Không tải được lịch sử phiên bản.</span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => refetch()}
                   className="ml-auto"
                 >
-                  Try again
+                  Thử lại
                 </Button>
               </div>
             )}
 
             {!isLoading && (!versions || versions.length === 0) && (
               <div className="py-8 text-center text-sm text-muted-foreground">
-                No published versions yet.
+                Chưa có phiên bản đã phát hành.
               </div>
             )}
 
@@ -156,14 +157,14 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
                         </Badge>
                         {draftStatus?.currentPublishedVersion?.id === ver.id && (
                           <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
-                            Active
+                            Đang hoạt động
                           </Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <Clock className="size-3.5" />
                         <span>
-                          {new Date(ver.publishedAt).toLocaleString('en-US')}
+                          {new Date(ver.publishedAt).toLocaleString('vi-VN')}
                         </span>
                       </div>
                     </div>
@@ -181,8 +182,8 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
                         <RotateCcw className="size-3.5" />
                       )}
                       {restoreMutation.isPending && restoringVersionId === ver.id
-                        ? 'Restoring…'
-                        : 'Restore'}
+                        ? 'Đang khôi phục…'
+                        : 'Khôi phục'}
                     </Button>
                   </div>
                 ))}

@@ -21,15 +21,15 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
   const getStrengthMeta = () => {
     switch (score) {
       case 1:
-        return { label: 'Weak', color: 'bg-red-500', text: 'text-red-500' };
+        return { label: 'Yếu', color: 'bg-red-500', text: 'text-red-500' };
       case 2:
-        return { label: 'Fair', color: 'bg-amber-500', text: 'text-amber-500' };
+        return { label: 'Trung bình', color: 'bg-amber-500', text: 'text-amber-500' };
       case 3:
-        return { label: 'Good', color: 'bg-blue-500', text: 'text-blue-500' };
+        return { label: 'Khá', color: 'bg-blue-500', text: 'text-blue-500' };
       case 4:
-        return { label: 'Strong', color: 'bg-emerald-500', text: 'text-emerald-500' };
+        return { label: 'Mạnh', color: 'bg-emerald-500', text: 'text-emerald-500' };
       default:
-        return { label: 'Very Weak', color: 'bg-zinc-500', text: 'text-zinc-500' };
+        return { label: 'Rất yếu', color: 'bg-zinc-500', text: 'text-zinc-500' };
     }
   };
 
@@ -51,7 +51,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
 
       {/* Strength Label */}
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-muted-foreground">Password strength:</span>
+        <span className="text-muted-foreground">Độ mạnh của mật khẩu:</span>
         <span className={`font-semibold ${meta.text}`}>{meta.label}</span>
       </div>
 
@@ -63,7 +63,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
           ) : (
             <X className="size-3 text-zinc-400 shrink-0" />
           )}
-          <span className={rules.length ? 'text-foreground' : ''}>Min 8 chars</span>
+          <span className={rules.length ? 'text-foreground' : ''}>Ít nhất 8 ký tự</span>
         </div>
 
         <div className="flex items-center gap-1">
@@ -73,7 +73,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
             <X className="size-3 text-zinc-400 shrink-0" />
           )}
           <span className={rules.hasUpper && rules.hasLower ? 'text-foreground' : ''}>
-            Upper & lower
+            Chữ hoa và chữ thường
           </span>
         </div>
 
@@ -83,7 +83,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
           ) : (
             <X className="size-3 text-zinc-400 shrink-0" />
           )}
-          <span className={rules.hasNumber ? 'text-foreground' : ''}>At least 1 number</span>
+          <span className={rules.hasNumber ? 'text-foreground' : ''}>Ít nhất 1 chữ số</span>
         </div>
 
         <div className="flex items-center gap-1">
@@ -92,7 +92,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({ pa
           ) : (
             <X className="size-3 text-zinc-400 shrink-0" />
           )}
-          <span className={rules.hasSpecial ? 'text-foreground' : ''}>Special char (!@#$)</span>
+          <span className={rules.hasSpecial ? 'text-foreground' : ''}>Ký tự đặc biệt (!@#$)</span>
         </div>
       </div>
     </div>

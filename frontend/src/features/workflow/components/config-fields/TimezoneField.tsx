@@ -55,7 +55,7 @@ export function TimezoneField({
               variant="outline"
               onClick={() => onChange(browserTimezone)}
             >
-              Use local
+              Dùng giờ địa phương
             </Button>
           )}
         </div>
@@ -66,7 +66,7 @@ export function TimezoneField({
         </datalist>
         {!valid && (
           <p className="text-xs text-destructive">
-            Unknown IANA timezone. Example: {browserTimezone} or UTC.
+            Múi giờ IANA không hợp lệ. Ví dụ: {browserTimezone} hoặc UTC.
           </p>
         )}
       </div>

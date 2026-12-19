@@ -59,7 +59,7 @@ export function useNodeOptions(
       try {
         return await triggerService.loadOptions(nodeKey, property, credentialId);
       } catch (error) {
-        throw new Error(errorMessage(error, 'Options could not be loaded'), { cause: error });
+        throw new Error(errorMessage(error, 'Không tải được các lựa chọn'), { cause: error });
       }
     },
     enabled: !needsCredential || !!credentialId,
@@ -106,7 +106,7 @@ export function useTestListen(workflowId: string, nodeId: string) {
       active.current = started.listenId;
       setListen(started);
     } catch (cause) {
-      setError(errorMessage(cause, 'Could not start listening'));
+      setError(errorMessage(cause, 'Không bắt đầu nhận sự kiện được'));
     } finally {
       setStarting(false);
     }

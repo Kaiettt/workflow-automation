@@ -19,16 +19,16 @@ export function EventTriggerInfo({ workflowId, versionId, triggerName }: EventTr
     <div className="w-full max-w-md space-y-2 rounded-xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Zap className="size-4 text-primary" />
-        Runs automatically when “{triggerName}” receives an event
+        Tự động chạy khi “{triggerName}” nhận được sự kiện
       </div>
       <p className="text-xs text-muted-foreground">
         {isLoading
-          ? 'Loading…'
+          ? 'Đang tải…'
           : listening
-            ? 'This version is listening for events while the workflow is active.'
+            ? 'Phiên bản này đang lắng nghe sự kiện khi quy trình được bật.'
             : state?.active
-              ? 'Another version is active. This version will not receive events.'
-              : 'This workflow is inactive. Turn on Active in the designer to start listening.'}
+              ? 'Một phiên bản khác đang hoạt động, nên phiên bản này sẽ không nhận sự kiện.'
+              : 'Quy trình đang tắt. Hãy bật quy trình trong trình thiết kế để bắt đầu nhận sự kiện.'}
       </p>
       {listening &&
         urls.map((webhook) => (

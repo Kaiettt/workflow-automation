@@ -30,7 +30,7 @@ describe('mapExecutionNodeStates', () => {
     expect(states.get('running')).toEqual({ status: 'running' });
     expect(states.get('success')).toEqual({
       status: 'success',
-      outputSummary: 'Completed (42 ms)',
+      outputSummary: 'Đã hoàn tất (42 ms)',
       durationMs: 42,
     });
     expect(states.get('failed')).toEqual({
@@ -55,6 +55,6 @@ describe('mapExecutionNodeStates', () => {
       errorMessage: 'Time limit reached',
     });
     expect(states.get('unknown')).toEqual({ status: 'unknown' });
-    expect(states.get('success')).toEqual({ status: 'success', outputSummary: 'Completed' });
+    expect(states.get('success')).toEqual({ status: 'success', outputSummary: 'Đã hoàn tất' });
   });
 });

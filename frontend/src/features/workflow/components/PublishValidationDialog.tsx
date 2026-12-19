@@ -48,7 +48,7 @@ export function PublishValidationDialog({
       <DialogContent
         data-testid="publish-validation-dialog"
         role="alert"
-        aria-label="Workflow Validation Issues"
+        aria-label="Lỗi kiểm tra quy trình"
         className="max-w-md sm:max-w-lg p-0 gap-0 overflow-hidden rounded-2xl bg-white shadow-2xl border border-zinc-200/90 dark:bg-zinc-950 dark:border-zinc-800"
       >
         {/* Header - Clean neutral styling with subtle red alert indicator */}
@@ -60,17 +60,17 @@ export function PublishValidationDialog({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
                 <DialogTitle className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Workflow Issues Found
+                  Phát hiện lỗi trong quy trình
                 </DialogTitle>
                 <Badge
                   variant="outline"
                   className="border-rose-200 bg-rose-50/80 text-[11px] font-semibold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-400"
                 >
-                  {totalErrors} {totalErrors === 1 ? 'error' : 'errors'}
+                  {totalErrors} lỗi
                 </Badge>
               </div>
               <DialogDescription className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Please resolve the following required fields or connections before publishing.
+                Hãy điền các trường bắt buộc hoặc sửa các kết nối bên dưới trước khi phát hành.
               </DialogDescription>
             </div>
           </div>
@@ -103,7 +103,7 @@ export function PublishValidationDialog({
                       {group.nodeName}
                     </span>
                     <span className="text-xs font-normal text-zinc-400">
-                      ({group.issues.length} {group.issues.length === 1 ? 'error' : 'errors'})
+                      ({group.issues.length} lỗi)
                     </span>
                   </div>
 
@@ -112,10 +112,10 @@ export function PublishValidationDialog({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      aria-label={`Focus node ${group.nodeId ?? group.nodeName}`}
+                      aria-label={`Đi đến bước ${group.nodeId ?? group.nodeName}`}
                       className="h-6 px-1.5 text-xs text-zinc-400 group-hover:text-primary font-medium flex items-center gap-0.5"
                     >
-                      <span>Fix</span>
+                      <span>Sửa</span>
                       <ChevronRight className="size-3" />
                     </Button>
                   )}
@@ -138,7 +138,7 @@ export function PublishValidationDialog({
         {/* Footer */}
         <div className="p-4 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 flex items-center justify-between">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Click any node above to zoom and open its properties panel.
+            Bấm vào một bước phía trên để phóng tới bước đó và mở bảng thuộc tính.
           </p>
           <Button
             variant="outline"
@@ -146,7 +146,7 @@ export function PublishValidationDialog({
             onClick={() => onOpenChange(false)}
             className="text-xs h-8 px-3"
           >
-            Close
+            Đóng
           </Button>
         </div>
       </DialogContent>

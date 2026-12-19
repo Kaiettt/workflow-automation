@@ -76,6 +76,7 @@ describe('WorkflowListPage', () => {
 
     expect(screen.getByText('Customer Onboarding')).toBeTruthy();
     expect(screen.getByText('wf-1')).toBeTruthy();
+    expect(screen.getByText('Bản nháp')).toBeTruthy();
   });
 
   it('triggers createWorkflowMutation when clicking create button', () => {
@@ -89,7 +90,7 @@ describe('WorkflowListPage', () => {
     renderComponent();
 
     const createButtons = screen.getAllByRole('button', {
-      name: /New workflow/i,
+      name: /Quy trình mới/i,
     });
     fireEvent.click(createButtons[0]);
 
@@ -116,15 +117,15 @@ describe('WorkflowListPage', () => {
     renderComponent();
 
     const renameButton = screen.getByRole('button', {
-      name: 'Rename My Workflow',
+      name: 'Đổi tên My Workflow',
     });
     fireEvent.click(renameButton);
 
-    const input = screen.getByLabelText('Workflow name');
+    const input = screen.getByLabelText('Tên quy trình');
     expect(input).toBeTruthy();
 
     fireEvent.change(input, { target: { value: 'Updated Workflow' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     expect(mockRenameWorkflowMutation.mutate).toHaveBeenCalledWith(
       { id: 'wf-1', name: 'Updated Workflow' },
@@ -152,14 +153,14 @@ describe('WorkflowListPage', () => {
     renderComponent();
 
     const deleteButton = screen.getByRole('button', {
-      name: 'Delete My Workflow',
+      name: 'Xóa My Workflow',
     });
     fireEvent.click(deleteButton);
 
-    expect(screen.getByText('Delete workflow?')).toBeTruthy();
+    expect(screen.getByText('Xóa quy trình?')).toBeTruthy();
 
     const confirmDeleteButton = screen.getByRole('button', {
-      name: 'Delete workflow',
+      name: 'Xóa quy trình',
     });
     fireEvent.click(confirmDeleteButton);
 

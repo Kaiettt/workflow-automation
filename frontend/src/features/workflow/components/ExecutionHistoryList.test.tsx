@@ -31,10 +31,10 @@ describe('ExecutionHistoryList', () => {
     );
 
     const selected = screen.getByRole('button', {
-      name: 'Execution execution-1, FAILED',
+      name: 'Lượt chạy execution-1, Thất bại',
     });
     const other = screen.getByRole('button', {
-      name: 'Execution execution-2, RUNNING',
+      name: 'Lượt chạy execution-2, Đang chạy',
     });
     expect(selected.getAttribute('aria-pressed')).toBe('true');
 

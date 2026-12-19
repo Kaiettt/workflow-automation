@@ -33,19 +33,19 @@ export function PublishSuccessDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Workflow Published</DialogTitle>
+          <DialogTitle>Đã phát hành quy trình</DialogTitle>
           <DialogDescription>
             {info?.isActive
-              ? `Version ${info.versionNumber} is now published and listening for events.`
-              : `Version ${info?.versionNumber} has been published successfully.`}{' '}
-            Would you like to view the version history and run it?
+              ? `Phiên bản ${info.versionNumber} đã được phát hành và đang lắng nghe sự kiện.`
+              : `Đã phát hành phiên bản ${info?.versionNumber}.`}{' '}
+            Bạn có muốn mở lịch sử phiên bản để chạy quy trình không?
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Stay in Designer
+            Ở lại trình thiết kế
           </Button>
-          <Button onClick={onViewVersions}>View Version History</Button>
+          <Button onClick={onViewVersions}>Xem lịch sử phiên bản</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

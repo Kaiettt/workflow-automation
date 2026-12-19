@@ -20,7 +20,7 @@ export const Footer: React.FC = () => {
             </div>
             <span className="text-sm font-semibold text-foreground">FlowPilot</span>
             <span className="text-xs text-muted-foreground ml-1">
-              • Visual Workflow Automation
+              • Tự động hóa quy trình trực quan
             </span>
           </div>
 
@@ -35,20 +35,20 @@ export const Footer: React.FC = () => {
               <span>GitHub</span>
             </a>
             <a href="#templates" className="hover:text-foreground transition-colors">
-              Templates
+              Quy trình mẫu
             </a>
             <a href="#canvas" className="hover:text-foreground transition-colors">
-              Canvas
+              Sơ đồ
             </a>
             <a href="#features" className="hover:text-foreground transition-colors">
-              Architecture
+              Kiến trúc
             </a>
           </div>
         </div>
 
         <div className="mt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] font-mono text-muted-foreground gap-2">
-          <span>FlowPilot Engine • React 19 • NestJS • PostgreSQL</span>
-          <span>Open Source Developer Edition</span>
+          <span>Bộ thực thi FlowPilot • React 19 • NestJS • PostgreSQL</span>
+          <span>Phiên bản mã nguồn mở dành cho nhà phát triển</span>
         </div>
       </div>
     </footer>

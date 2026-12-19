@@ -32,15 +32,14 @@ export function TemplateReplaceDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Replace Current Draft?</DialogTitle>
+          <DialogTitle>Thay bản nháp hiện tại?</DialogTitle>
           <DialogDescription>
-            Applying the “{template?.title}” template will overwrite your existing canvas nodes and
-            connections. Any unsaved changes will be lost.
+            Áp dụng mẫu “{template?.title}” sẽ ghi đè các bước và kết nối trên sơ đồ hiện tại. Những thay đổi chưa lưu sẽ bị mất.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={loading}>
-            Cancel
+            Hủy
           </Button>
           <Button
             variant="destructive"
@@ -50,7 +49,7 @@ export function TemplateReplaceDialog({
             }}
           >
             {loading && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
-            {loading ? 'Replacing…' : 'Replace Draft'}
+            {loading ? 'Đang thay…' : 'Thay bản nháp'}
           </Button>
         </DialogFooter>
       </DialogContent>

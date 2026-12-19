@@ -34,9 +34,9 @@ describe('WebhookUrlField', () => {
 
     expect(await screen.findByDisplayValue(hook.url as string)).toBeTruthy();
     expect(mockTriggerApi.webhooks).toHaveBeenCalledWith('workflow-1');
-    expect(screen.getByText(/while the workflow is Active/)).toBeTruthy();
+    expect(screen.getByText(/khi quy trình được bật/)).toBeTruthy();
     expect(
-      (screen.getByRole('button', { name: 'Copy webhook URL' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Sao chép URL webhook' }) as HTMLButtonElement).disabled,
     ).toBe(false);
   });
 
@@ -44,9 +44,9 @@ describe('WebhookUrlField', () => {
     mockTriggerApi.webhooks.mockResolvedValue([hook]);
     renderField('new-node');
 
-    expect(await screen.findByText('The URL appears once the draft is saved.')).toBeTruthy();
+    expect(await screen.findByText('URL sẽ xuất hiện sau khi lưu bản nháp.')).toBeTruthy();
     expect(
-      (screen.getByRole('button', { name: 'Copy webhook URL' }) as HTMLButtonElement).disabled,
+      (screen.getByRole('button', { name: 'Sao chép URL webhook' }) as HTMLButtonElement).disabled,
     ).toBe(true);
   });
 });

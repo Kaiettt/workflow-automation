@@ -115,7 +115,7 @@ export function useExecutionMonitor({
       const message =
         err instanceof Error
           ? err.message
-          : 'An error occurred while executing the workflow.';
+          : 'Có lỗi khi chạy quy trình.';
       setStartExecutionError(message);
     },
   });

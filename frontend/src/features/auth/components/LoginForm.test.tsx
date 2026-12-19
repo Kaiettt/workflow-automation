@@ -32,7 +32,7 @@ describe('LoginForm', () => {
     renderLoginForm();
     expect(screen.getByPlaceholderText('you@example.com')).toBeTruthy();
     expect(screen.getByPlaceholderText('••••••••')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sign In' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Đăng nhập' })).toBeTruthy();
   });
 
   it('submits credentials and signs the user in on success', async () => {
@@ -62,7 +62,7 @@ describe('LoginForm', () => {
       target: { value: 'Password123!' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
     await waitFor(() => {
       expect(mockAuthApi.login).toHaveBeenCalledWith({
@@ -88,10 +88,10 @@ describe('LoginForm', () => {
       target: { value: 'wrongpass' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Invalid email or password')).toBeTruthy();
+      expect(screen.getByText('Email hoặc mật khẩu không đúng')).toBeTruthy();
     });
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
@@ -102,19 +102,19 @@ describe('LoginForm', () => {
 
     renderLoginForm({ onSwitchToRegister, onForgotPassword });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Quên mật khẩu?' }));
     expect(onForgotPassword).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
     expect(onSwitchToRegister).toHaveBeenCalledTimes(1);
   });
   it('keeps Client login in the workspace instead of opening Admin', async () => {
     mockAuthApi.login.mockResolvedValue({ success: true, data: { accessToken: 'client-access', refreshToken: 'client-refresh', user: { id: 'client', name: 'Client', email: 'client@example.test', role: 'CLIENT', isActive: true } } });
     const onSuccess = vi.fn();
     renderLoginForm({ onSuccess });
-    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'client@example.test' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Password123!' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    fireEvent.change(screen.getByLabelText('Địa chỉ email'), { target: { value: 'client@example.test' } });
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'Password123!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng nhập' }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
     expect(screen.queryByText('Admin dashboard')).toBeNull();
   });

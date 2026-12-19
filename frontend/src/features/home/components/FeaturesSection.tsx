@@ -8,36 +8,36 @@ import {
 
 const CAPABILITIES = [
   {
-    title: 'Visual Graph Canvas',
+    title: 'Sơ đồ quy trình trực quan',
     tag: 'React Flow 12',
     description:
-      'Interactive node editor supporting custom input/output schemas, edge connections, real-time node validation, and auto-layout.',
+      'Trình chỉnh sửa tương tác hỗ trợ cấu trúc đầu vào và đầu ra tùy chỉnh, kết nối các bước, kiểm tra theo thời gian thực và tự sắp xếp.',
     icon: Network,
-    details: ['Port-level type validation', 'Custom node configuration panels', 'Sub-graph edge routing'],
+    details: ['Kiểm tra kiểu dữ liệu ở từng cổng', 'Bảng cấu hình riêng cho từng bước', 'Điều hướng kết nối giữa các nhóm bước'],
   },
   {
-    title: 'Built-in Connectors',
-    tag: 'Plugin Framework',
+    title: 'Kết nối tích hợp sẵn',
+    tag: 'Kiến trúc phần mở rộng',
     description:
-      'Native connectors for PostgreSQL, Redis, HTTP Webhook receivers, and Gmail. Secure credential storage with test connection verification.',
+      'Tích hợp PostgreSQL, Redis, trình nhận webhook HTTP và Gmail. Lưu thông tin xác thực an toàn và hỗ trợ kiểm tra kết nối.',
     icon: Layers,
-    details: ['Secure credential isolation', 'HTTP & Webhook ingestion', 'PostgreSQL & Redis actions'],
+    details: ['Tách biệt thông tin xác thực', 'Nhận dữ liệu qua HTTP và webhook', 'Thao tác với PostgreSQL và Redis'],
   },
   {
-    title: 'CQRS Execution Engine',
+    title: 'Bộ thực thi CQRS',
     tag: 'NestJS CQRS',
     description:
-      'Decoupled command and query architecture. Executes steps asynchronously with per-node execution telemetry, error isolation, and retry policies.',
+      'Tách lệnh khỏi truy vấn. Chạy các bước bất đồng bộ, theo dõi từng bước, cô lập lỗi và hỗ trợ chính sách thử lại.',
     icon: Terminal,
-    details: ['Asynchronous event dispatch', 'Per-node execution telemetry', 'Configurable retry & timeouts'],
+    details: ['Phát sự kiện bất đồng bộ', 'Theo dõi từng bước khi chạy', 'Tùy chỉnh số lần thử lại và thời gian chờ'],
   },
   {
-    title: 'Drafts & Immutable Versions',
-    tag: 'Concurrency Safe',
+    title: 'Bản nháp và phiên bản cố định',
+    tag: 'An toàn khi thao tác đồng thời',
     description:
-      'Drafts autosave continuously with advisory lock support. Published versions are immutable snapshots to prevent unexpected production breaks.',
+      'Bản nháp được lưu tự động với cơ chế khóa tư vấn. Mỗi bản phát hành được lưu ở trạng thái cố định để hạn chế sự cố khi vận hành.',
     icon: History,
-    details: ['Advisory draft locks', 'Immutable version history', 'Zero-downtime version promotion'],
+    details: ['Khóa tư vấn cho bản nháp', 'Lịch sử phiên bản cố định', 'Phát hành phiên bản không gián đoạn'],
   },
 ];
 
@@ -49,10 +49,10 @@ export const FeaturesSection: React.FC = () => {
         {/* Section Header */}
         <div className="mb-12 max-w-2xl">
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-            Architecture &amp; Core Engine
+            Kiến trúc và bộ thực thi
           </h2>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            A modular monolith designed for predictable execution, observability, and clean extension seams.
+            Kiến trúc nguyên khối theo mô-đun, giúp dễ theo dõi và mở rộng khi vận hành.
           </p>
         </div>
 

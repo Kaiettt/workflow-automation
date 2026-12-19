@@ -16,18 +16,18 @@ export function AccountAccessCard({ account, isOwnAccount, onReview }: AccountAc
   return (
     <Card className="shadow-none">
       <CardHeader className="flex-row items-start justify-between space-y-0 p-5">
-        <div className="space-y-1.5"><CardTitle className="text-sm">Access controls</CardTitle><CardDescription className="text-xs">Manage account status and permissions</CardDescription></div>
+        <div className="space-y-1.5"><CardTitle className="text-sm">Quyền truy cập</CardTitle><CardDescription className="text-xs">Quản lý trạng thái và quyền của tài khoản</CardDescription></div>
         <Shield className="size-4 text-muted-foreground" />
       </CardHeader>
       <CardContent className="space-y-3 p-5 pt-0">
         <Button className="h-9 w-full justify-start text-xs" variant={account.isActive ? 'destructive' : 'outline'} disabled={isOwnAccount} onClick={() => onReview('active')}>
-          <StatusIcon className="size-3.5" />{account.isActive ? 'Suspend account' : 'Reactivate account'}
+          <StatusIcon className="size-3.5" />{account.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
         </Button>
         <Button className="h-9 w-full justify-start text-xs" variant="outline" disabled={isOwnAccount || (!account.isActive && account.role === 'CLIENT')} onClick={() => onReview('role')}>
-          <RoleIcon className="size-3.5" />Change to {account.role === 'ADMIN' ? 'Client' : 'Admin'}
+          <RoleIcon className="size-3.5" />Chuyển thành {account.role === 'ADMIN' ? 'Người dùng' : 'Quản trị'}
         </Button>
         <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
-          {isOwnAccount ? 'You cannot change your own role or suspend your own account.' : !account.isActive && account.role === 'CLIENT' ? 'Reactivate this account before granting Admin access.' : 'Every change requires a reason and confirmation.'}
+          {isOwnAccount ? 'Bạn không thể đổi vai trò hoặc khóa tài khoản của chính mình.' : !account.isActive && account.role === 'CLIENT' ? 'Hãy mở khóa tài khoản trước khi cấp quyền quản trị.' : 'Mỗi thay đổi đều cần lý do và xác nhận.'}
         </p>
       </CardContent>
     </Card>
