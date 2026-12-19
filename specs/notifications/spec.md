@@ -9,6 +9,7 @@
 - Opening an item marks it read and navigates workflow notifications to the workflow and billing notifications to `/billing`. Users can mark all notifications read.
 - New notifications and read-state updates are delivered in real time over authenticated SSE.
 - Notifications are isolated by user and persisted across reconnects and reloads.
+- The API can load `NotificationsModule` with its authentication dependency in the bundled NestJS build.
 
 ## Acceptance criteria
 
@@ -20,6 +21,7 @@
 - **AC-6:** Authenticated SSE delivers new notifications and read-state changes only to the owning user.
 - **AC-7:** The header displays unread state, supports lazy loading, and routes items to the associated workflow or billing page.
 - **AC-8:** Notifications persist across reloads and reconnects and are not automatically expired.
+- **AC-9:** Nest's bundled module scanner resolves `NotificationsModule` and its imports without `UndefinedModuleException`.
 
 ## BDD scenarios
 
@@ -79,6 +81,13 @@ Given a notification has been created
 When the user reloads or reconnects after disconnection
 Then it remains available from the persisted list and its current read state is preserved
 
+### SCN-NOT-10 — Bundled API module startup
+
+Given the production API bundle
+When Nest scans `NotificationsModule` and its imports
+Then Nest resolves the authentication module and completes scanning without `UndefinedModuleException`
+And cross-module imports do not load notification modules through the notification barrel
+
 ## Traceability
 
 | Acceptance criterion | Scenarios |
@@ -91,3 +100,4 @@ Then it remains available from the persisted list and its current read state is 
 | AC-6 | SCN-NOT-08 |
 | AC-7 | SCN-NOT-05, SCN-NOT-06, SCN-NOT-07 |
 | AC-8 | SCN-NOT-03, SCN-NOT-08, SCN-NOT-09 |
+| AC-9 | SCN-NOT-10 |

@@ -22,7 +22,7 @@ import {
 } from './infrastructure/queue/billing-maintenance.processor';
 import { PAYMENT_EVENT_DISPATCHER } from './application/ports/payment-event-dispatcher';
 import { BullMqPaymentEventDispatcher } from './infrastructure/queue/bullmq-payment-event-dispatcher';
-import { NotificationCoreModule } from '@app/notifications';
+import { NotificationCoreModule } from '@app/notifications/notification-core.module';
 
 const CommandHandlers = [
   CreateCheckoutHandler,

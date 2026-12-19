@@ -253,6 +253,19 @@ Các yêu cầu Admin MVP được phân tích trong [Admin analysis](../specs/a
 | Pro | 299.000đ | 5.000 |
 | Business | 799.000đ | 20.000 |
 
+### 3.12 Notifications
+
+| Mã | Yêu cầu | Mô tả |
+| --- | --- | --- |
+| FR-NT-01 | Tạo thông báo | Tạo thông báo cho chủ sở hữu khi workflow kết thúc thành công hoặc thất bại, payment được xác nhận thành công, hoặc thay đổi plan có hiệu lực. Downgrade chỉ thông báo khi thay đổi được áp dụng. |
+| FR-NT-02 | Danh sách và phân trang | Header hiển thị chuông và danh sách thông báo. Danh sách ban đầu gồm tất cả mục chưa đọc và các mục đã đọc mới nhất để đủ 20 mục nếu có; tổng số có thể vượt 20 khi số chưa đọc vượt giới hạn. Khi tải lịch sử, trả thêm tối đa 20 mục đã đọc cũ hơn. |
+| FR-NT-03 | Trạng thái đã đọc | Mở một thông báo đánh dấu mục đó đã đọc. Người dùng có thể đánh dấu tất cả thông báo đã đọc. Số chưa đọc được cập nhật cùng trạng thái danh sách. |
+| FR-NT-04 | Điều hướng | Mở thông báo workflow đưa người dùng tới workflow liên quan; thông báo payment hoặc plan đưa người dùng tới `/billing`. |
+| FR-NT-05 | Cập nhật trực tiếp | Client đã xác thực nhận thông báo mới qua SSE; khi kết nối lại, client làm mới danh sách và trạng thái chưa đọc. |
+| FR-NT-06 | Lưu trữ và quyền sở hữu | Thông báo được lưu cho đến khi bị xóa theo chính sách dữ liệu; người dùng chỉ được xem và cập nhật thông báo thuộc tài khoản của mình. Việc tạo thông báo từ sự kiện có retry phải tránh ghi nhận trùng. |
+
+Chi tiết phạm vi và luồng người dùng: [Notifications feature specification](../specs/notifications/spec.md).
+
 ---
 
 ## 4. Yêu cầu phi chức năng
@@ -286,6 +299,7 @@ Các bounded context chính:
 - **Execution:** tải version, điều phối node, item/expression engine và executor registry.
 - **Logging/Monitoring:** execution record, node logs và kết quả trả cho client.
 - **Billing/Subscription:** plans, subscriptions, quota, payment orders, VNPAY IPN và lịch sử thanh toán.
+- **Notifications:** thông báo theo tài khoản, trạng thái đã đọc, phân trang lịch sử và luồng cập nhật SSE.
 
 Frontend dùng feature-based architecture. Designer canvas dùng React Flow; API/server state đi qua service/client và query hooks theo quy ước frontend. Backend là một deployment modular monolith ở MVP; khả năng tách module thành service sau này là mục tiêu kiến trúc, không phải yêu cầu deploy microservice hiện tại.
 

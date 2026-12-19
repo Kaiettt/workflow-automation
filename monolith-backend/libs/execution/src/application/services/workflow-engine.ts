@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import { NotificationType, NotificationWriter } from '@app/notifications';
+import { NotificationType } from '@app/notifications/domain/notification.types';
+import { NotificationWriter } from '@app/notifications/application/ports/notification-writer.port';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
 import { WorkflowVersionForExecution } from '../../domain/models/execution.types';
 import {

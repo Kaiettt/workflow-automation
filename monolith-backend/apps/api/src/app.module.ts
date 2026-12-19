@@ -12,7 +12,7 @@ import { ExecutionModule } from '@app/execution';
 import { TriggersModule } from '@app/triggers';
 import { SubscriptionModule } from '@app/subscription';
 import { PaymentModule } from '@app/payment';
-import { NotificationsModule } from '@app/notifications';
+import { NotificationsModule } from '@app/notifications/notifications.module';
 
 @Module({
   imports: [

@@ -4,7 +4,8 @@ import { Queue, Job } from 'bullmq';
 import { PAYMENT_ORDER_REPOSITORY } from '../../domain/repositories';
 import type { PaymentOrderRepository } from '../../domain/repositories';
 import { SubscriptionLifecycleService } from '@app/subscription';
-import { NotificationType, NotificationWriter } from '@app/notifications';
+import { NotificationType } from '@app/notifications/domain/notification.types';
+import { NotificationWriter } from '@app/notifications/application/ports/notification-writer.port';
 
 export const BILLING_MAINTENANCE_QUEUE = 'billing-maintenance';
 

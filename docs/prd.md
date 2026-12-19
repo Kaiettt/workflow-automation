@@ -283,6 +283,14 @@ Các tính năng nâng cao như annual plan, auto renewal, AI credits, overage b
 - Đăng nhập bằng email/password hoặc Google Sign-In (tự động liên kết tài khoản cùng email hoặc tạo tài khoản `CLIENT` mới kèm gói Free mặc định).
 - Duy trì phiên làm việc với cặp JWT access/refresh token, tự động làm mới phiên và khôi phục mật khẩu qua OTP email.
 
+## 4.11 Notifications
+
+Người dùng nhận thông báo trong ứng dụng khi workflow hoàn tất thành công hoặc thất bại, payment thành công, và plan được nâng cấp hoặc downgrade có hiệu lực. Thông báo xuất hiện từ biểu tượng chuông ở Header và được cập nhật gần thời gian thực.
+
+Danh sách luôn hiển thị tất cả thông báo chưa đọc, cùng các thông báo đã đọc mới nhất để đạt tối đa 20 mục khi có thể. Người dùng có thể tải thêm lịch sử đã đọc theo từng trang 20 mục, mở thông báo để đánh dấu đã đọc, hoặc đánh dấu tất cả đã đọc. Workflow notification mở workflow liên quan; payment và plan notification mở Billing.
+
+Chi tiết và tiêu chí nghiệm thu được ghi trong [Notifications feature specification](../specs/notifications/spec.md).
+
 ---
 
 # 5. Công nghệ sử dụng
