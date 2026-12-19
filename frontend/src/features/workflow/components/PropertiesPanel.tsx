@@ -94,6 +94,7 @@ function SelectedNodeProperties({
     () => (selectedNode.data?.config as Record<string, unknown>) || {},
   );
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [oauthConnecting, setOauthConnecting] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
 
   // `undefined` removes the key. Fields that depend on this one (a credential
@@ -133,7 +134,9 @@ function SelectedNodeProperties({
   const nameIsDuplicate = isDuplicateNodeName(nodes, selectedNode.id, nodeName);
 
   const handleConnect = async () => {
+    if (oauthConnecting) return;
     setOauthError(null);
+    setOauthConnecting(true);
     try {
       const url = await credentialService.getGoogleOAuthUrl();
       if (url) {
@@ -147,6 +150,8 @@ function SelectedNodeProperties({
         'Failed to initiate OAuth connection';
       setOauthError(message);
       console.error('Failed to initiate OAuth', e);
+    } finally {
+      setOauthConnecting(false);
     }
   };
 
@@ -233,6 +238,7 @@ function SelectedNodeProperties({
                 needsCredential={needsCredential}
                 onChange={handleConfigChange}
                 onConnectOAuth={() => void handleConnect()}
+                oauthConnecting={oauthConnecting}
                 oauthError={oauthError}
               />
             ))

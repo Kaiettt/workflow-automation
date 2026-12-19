@@ -12,21 +12,33 @@ interface LoginFormProps {
   onSuccess?: () => void;
   onSwitchToRegister?: () => void;
   onForgotPassword?: () => void;
+  onGoogleLoadingChange?: (isLoading: boolean) => void;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
   onSuccess,
   onSwitchToRegister,
   onForgotPassword,
+  onGoogleLoadingChange,
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
   const mutation = useLogin();
+  const isSubmitting = loading || googleLoading;
+
+  const handleGoogleLoadingChange = (isLoading: boolean) => {
+    setGoogleLoading(isLoading);
+    if (isLoading) {
+      setError(null);
+    }
+    onGoogleLoadingChange?.(isLoading);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,6 +75,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             id="login-email"
             type="email"
             required
+            disabled={isSubmitting}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
@@ -78,6 +91,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             <Button
               variant="link"
               type="button"
+              disabled={isSubmitting}
               onClick={onForgotPassword}
               className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
             >
@@ -91,6 +105,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             id="login-password"
             type="password"
             required
+            disabled={isSubmitting}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
@@ -101,14 +116,19 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
       <Button
         type="submit"
-        disabled={loading}
+        disabled={isSubmitting}
         className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-2"
       >
         {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
         <span>{loading ? 'Signing in...' : 'Sign In'}</span>
       </Button>
 
-      <GoogleSignInButton onSuccess={onSuccess} onError={setError} />
+      <GoogleSignInButton
+        onSuccess={onSuccess}
+        onError={setError}
+        onLoadingChange={handleGoogleLoadingChange}
+        disabled={loading}
+      />
 
       {onSwitchToRegister && (
         <div className="text-center text-xs text-muted-foreground pt-2">
@@ -116,6 +136,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           <Button
             variant="link"
             type="button"
+            disabled={isSubmitting}
             onClick={onSwitchToRegister}
             className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
           >

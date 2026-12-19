@@ -29,6 +29,8 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const isBusy = loading || resending;
 
   const login = useAuthStore((state) => state.login);
 
@@ -48,7 +50,12 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
       return;
     }
 
-    setLoading(true);
+    const isResend = step === 'otp';
+    if (isResend) {
+      setResending(true);
+    } else {
+      setLoading(true);
+    }
 
     try {
       await authApi.sendRegisterOtp({ email });
@@ -57,7 +64,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
       const msg = err instanceof Error ? err.message : 'Failed to send verification code';
       setError(msg);
     } finally {
-      setLoading(false);
+      if (isResend) {
+        setResending(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
@@ -113,10 +124,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               <input
                 type="text"
                 required
+                disabled={isBusy}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Alex Mercer"
-                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
           </div>
@@ -129,10 +141,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               <input
                 type="email"
                 required
+                disabled={isBusy}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="alex@acme.inc"
-                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
           </div>
@@ -145,10 +158,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               <input
                 type="password"
                 required
+                disabled={isBusy}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Min 8 chars, 1 uppercase, 1 special..."
-                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
             <PasswordStrengthMeter password={password} />
@@ -174,10 +188,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               <input
                 type="password"
                 required
+                disabled={isBusy}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your password"
-                className={`w-full rounded-lg border py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 ${
+                className={`w-full rounded-lg border py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 disabled:opacity-60 ${
                   passwordsMismatch
                     ? 'border-destructive focus:border-destructive focus:ring-destructive'
                     : 'border-border bg-background focus:border-indigo-500 focus:ring-indigo-500'
@@ -189,7 +204,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
 
           <Button
             type="submit"
-            disabled={loading}
+            disabled={isBusy}
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-3"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
@@ -201,8 +216,9 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               Already have an account?{' '}
               <button
                 type="button"
+                disabled={isBusy}
                 onClick={onSwitchToLogin}
-                className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 disabled:pointer-events-none"
               >
                 Sign in
               </button>
@@ -217,8 +233,9 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
           {/* Back button */}
           <button
             type="button"
+            disabled={isBusy}
             onClick={() => setStep('details')}
-            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
             <ArrowLeft className="size-3.5" />
             <span>Back to account details</span>
@@ -238,10 +255,11 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               <button
                 type="button"
                 onClick={handleSendOtp}
-                disabled={loading}
-                className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                disabled={isBusy}
+                className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 disabled:pointer-events-none"
               >
-                Resend code
+                {resending ? <Loader2 className="size-3 animate-spin" /> : null}
+                <span>{resending ? 'Sending...' : 'Resend code'}</span>
               </button>
             </div>
             <div className="relative">
@@ -249,18 +267,19 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
               <input
                 type="text"
                 required
+                disabled={isBusy}
                 maxLength={6}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                 placeholder="6-digit code"
-                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs tracking-widest font-mono text-foreground placeholder:tracking-normal placeholder:font-sans placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs tracking-widest font-mono text-foreground placeholder:tracking-normal placeholder:font-sans placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
           </div>
 
           <Button
             type="submit"
-            disabled={loading}
+            disabled={isBusy}
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-3"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}

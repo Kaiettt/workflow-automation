@@ -116,6 +116,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
   // Dialog state replacements for window.confirm
   const [publishSuccessInfo, setPublishSuccessInfo] = useState<PublishSuccessInfo | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<WorkflowTemplate | null>(null);
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
   const hydratedWorkflowIdRef = useRef<string | null>(null);
 
   // Synchronize initial draft definition into React Flow state once per workflowId
@@ -254,13 +255,18 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
 
   const applyTemplate = useCallback(
     async (template: WorkflowTemplate) => {
-      const nextNodes = structuredClone(template.nodes);
-      const nextEdges = structuredClone(template.edges);
-      setNodes(nextNodes);
-      setEdges(nextEdges);
-      useDesignerStore.getState().setSelectedNodeId(null);
-      await forceSave(nextNodes, nextEdges);
-      setPendingTemplate(null);
+      setApplyingTemplate(true);
+      try {
+        const nextNodes = structuredClone(template.nodes);
+        const nextEdges = structuredClone(template.edges);
+        setNodes(nextNodes);
+        setEdges(nextEdges);
+        useDesignerStore.getState().setSelectedNodeId(null);
+        await forceSave(nextNodes, nextEdges);
+        setPendingTemplate(null);
+      } finally {
+        setApplyingTemplate(false);
+      }
     },
     [forceSave, setNodes, setEdges],
   );
@@ -342,7 +348,10 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
 
       <TemplateReplaceDialog
         template={pendingTemplate}
-        onClose={() => setPendingTemplate(null)}
+        loading={applyingTemplate}
+        onClose={() => {
+          if (!applyingTemplate) setPendingTemplate(null);
+        }}
         onConfirm={(template) => void applyTemplate(template)}
       />
     </>

@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { History, RotateCcw, Clock, AlertCircle } from 'lucide-react';
+import { History, RotateCcw, Clock, AlertCircle, Loader2 } from 'lucide-react';
 import {
   useWorkflowVersions,
   useDraftStatus,
@@ -38,16 +38,19 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 
   const [selectedVersion, setSelectedVersion] =
     useState<WorkflowVersionSummary | null>(null);
+  const [restoringVersionId, setRestoringVersionId] = useState<string | null>(null);
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
 
   const restoreMutation = useRestoreVersion(workflowId, {
     onSuccess: (data) => {
+      setRestoringVersionId(null);
       setConflictDialogOpen(false);
       onOpenChange(false);
       onRestoreSuccess(data.definition);
       alert(`Restored version v${data.restoredVersionNumber} successfully!`);
     },
     onError: (err: unknown) => {
+      setRestoringVersionId(null);
       const message =
         err instanceof Error
           ? err.message
@@ -69,6 +72,7 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
           `Restore the draft to version v${version.versionNumber}?`,
         )
       ) {
+        setRestoringVersionId(version.id);
         restoreMutation.mutate({
           versionId: version.id,
           request: { strategy: 'OVERWRITE' },
@@ -79,6 +83,7 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 
   const handleConfirmConflict = async (strategy: RestoreStrategy) => {
     if (!selectedVersion) return;
+    setRestoringVersionId(selectedVersion.id);
     restoreMutation.mutate({
       versionId: selectedVersion.id,
       request: { strategy },
@@ -87,7 +92,13 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!next && restoreMutation.isPending) return;
+          onOpenChange(next);
+        }}
+      >
         <DialogContent className="max-w-md sm:max-w-lg">
           <DialogHeader>
             <div className="flex items-center gap-2">
@@ -101,7 +112,11 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 
           <div className="max-h-[380px] overflow-y-auto py-2 pr-1">
             {isLoading && (
-              <div className="py-8 text-center text-sm text-muted-foreground">
+              <div
+                role="status"
+                className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"
+              >
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 Loading versions…
               </div>
             )}
@@ -160,8 +175,14 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
                       disabled={restoreMutation.isPending}
                       className="gap-1.5 text-xs"
                     >
-                      <RotateCcw className="size-3.5" />
-                      Restore
+                      {restoreMutation.isPending && restoringVersionId === ver.id ? (
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <RotateCcw className="size-3.5" />
+                      )}
+                      {restoreMutation.isPending && restoringVersionId === ver.id
+                        ? 'Restoring…'
+                        : 'Restore'}
                     </Button>
                   </div>
                 ))}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useBillingActions, useBillingPlans, useBillingSubscription, usePaymentHistory } from '../api/billing.api';
 import { ExpiredWarningBanner } from '../components/ExpiredWarningBanner';
@@ -31,30 +31,46 @@ export function BillingDashboardPage() {
   const actions = useBillingActions();
   const [redirectError, setRedirectError] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [pendingPlanId, setPendingPlanId] = useState<string | null>(null);
   const actionError = actions.checkout.error ?? actions.downgrade.error ?? actions.switchToFree.error;
   const busy = actions.checkout.isPending || actions.downgrade.isPending || actions.switchToFree.isPending;
   const paymentSuccessState = isPaymentSuccessState(location.state) ? location.state : null;
 
   const startCheckout = (planId: string) => {
     setRedirectError(false);
-    actions.checkout.mutate(planId, { onSuccess: ({ paymentUrl }) => {
-      try {
-        const target = new URL(paymentUrl);
-        if (target.protocol !== 'https:') throw new Error('Invalid payment URL');
-        window.location.assign(target.toString());
-      } catch {
-        setRedirectError(true);
-      }
-    } });
+    setPendingPlanId(planId);
+    actions.checkout.mutate(planId, {
+      onSuccess: ({ paymentUrl }) => {
+        try {
+          const target = new URL(paymentUrl);
+          if (target.protocol !== 'https:') throw new Error('Invalid payment URL');
+          window.location.assign(target.toString());
+        } catch {
+          setPendingPlanId(null);
+          setRedirectError(true);
+        }
+      },
+      onError: () => setPendingPlanId(null),
+    });
   };
-  const scheduleDowngrade = (code: Parameters<typeof actions.downgrade.mutate>[0]) => {
-    actions.downgrade.mutate(code);
+  const scheduleDowngrade = (planId: string, code: Parameters<typeof actions.downgrade.mutate>[0]) => {
+    setPendingPlanId(planId);
+    actions.downgrade.mutate(code, { onSettled: () => setPendingPlanId(null) });
   };
   const switchToFree = () => {
     actions.switchToFree.mutate();
   };
 
-  if (subscription.isPending || plans.isPending || history.isPending) return <main className="container mx-auto max-w-7xl space-y-6 px-4 py-8"><p role="status">Loading billing…</p></main>;
+  if (subscription.isPending || plans.isPending || history.isPending) {
+    return (
+      <main className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          Loading billing…
+        </p>
+      </main>
+    );
+  }
   if (subscription.isError || plans.isError || history.isError) return <main className="container mx-auto max-w-7xl space-y-4 px-4 py-8"><h1 className="text-2xl font-bold">Billing</h1><p role="alert">Could not load billing information. Check your connection and try again.</p><Button variant="outline" onClick={() => { void subscription.refetch(); void plans.refetch(); void history.refetch(); }}>Try again</Button></main>;
 
   const current = subscription.data;
@@ -89,7 +105,7 @@ export function BillingDashboardPage() {
     {(actionError || redirectError) && <p role="alert" className="text-sm text-destructive">{redirectError ? 'Could not open the secure payment page. Please try again.' : 'Billing action failed. Please try again.'}</p>}
     {actions.downgrade.isSuccess && <p role="status" className="text-sm text-muted-foreground">Downgrade scheduled for the next billing cycle.</p>}
     {actions.switchToFree.isSuccess && <p role="status" className="text-sm text-muted-foreground">Switched to the Free plan.</p>}
-    {plans.data && <PricingPlansGrid plans={plans.data} subscription={current} busy={busy} onCheckout={(plan) => void startCheckout(plan.id)} onDowngrade={(plan) => void scheduleDowngrade(plan.code)} />}
+    {plans.data && <PricingPlansGrid plans={plans.data} subscription={current} busy={busy} pendingPlanId={pendingPlanId} onCheckout={(plan) => void startCheckout(plan.id)} onDowngrade={(plan) => void scheduleDowngrade(plan.id, plan.code)} />}
     {history.data && <PaymentHistoryTable orders={history.data} />}
   </main>;
 }

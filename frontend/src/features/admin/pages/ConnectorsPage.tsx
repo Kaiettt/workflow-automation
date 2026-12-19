@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -43,7 +44,7 @@ export function ConnectorsPage() {
           : undefined,
   };
 
-  const { data, isLoading, error } = useAdminConnectors(queryFilter);
+  const { data, isLoading, isFetching, error, refetch } = useAdminConnectors(queryFilter);
 
   const handleOpenPolicy = (connector: ConnectorAdminItem) => {
     setSelectedConnector(connector);
@@ -116,15 +117,28 @@ export function ConnectorsPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex h-48 items-center justify-center rounded-md border text-sm text-muted-foreground">
+        <div
+          role="status"
+          className="flex h-48 items-center justify-center gap-2 rounded-md border text-sm text-muted-foreground"
+        >
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           Đang tải danh sách connector…
         </div>
       ) : error ? (
-        <div className="flex h-48 items-center justify-center rounded-md border text-sm text-destructive">
-          Không thể tải danh sách connector. Vui lòng thử lại.
+        <div
+          role="alert"
+          className="flex h-48 flex-col items-center justify-center gap-3 rounded-md border text-sm text-destructive"
+        >
+          <p>Không thể tải danh sách connector. Vui lòng thử lại.</p>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Thử lại
+          </Button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div
+          aria-busy={isFetching}
+          className={`space-y-2 transition-opacity ${isFetching ? 'opacity-60' : ''}`}
+        >
           <ConnectorTable
             connectors={data?.items || []}
             onOpenPolicy={handleOpenPolicy}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -46,17 +47,17 @@ export function PlanEditDialog({ plan, open, onClose }: { plan: BillingPlanAdmin
     }
   };
 
-  return <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+  return <Dialog open={open} onOpenChange={(value) => { if (!value && !mutation.isPending) onClose(); }}>
     <DialogContent>
       <DialogHeader><DialogTitle>Edit {plan.name}</DialogTitle><DialogDescription>Changes affect new orders and usage periods. Existing subscriptions and orders keep their recorded terms.</DialogDescription></DialogHeader>
       <div className="space-y-4">
-        <div className="space-y-1"><Label htmlFor="plan-price">Price (VND)</Label><Input id="plan-price" type="number" min="0" max={MAX_PLAN_VALUE} step="1" value={price} onChange={(event) => setPrice(event.target.value)} /></div>
-        <div className="space-y-1"><Label htmlFor="plan-quota">Monthly quota</Label><Input id="plan-quota" type="number" min="0" max={MAX_PLAN_VALUE} step="1" value={quota} onChange={(event) => setQuota(event.target.value)} /></div>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)} /> Plan is active</label>
-        <div className="space-y-1"><Label htmlFor="plan-reason">Reason (5–500 characters)</Label><Textarea id="plan-reason" maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></div>
+        <div className="space-y-1"><Label htmlFor="plan-price">Price (VND)</Label><Input id="plan-price" type="number" min="0" max={MAX_PLAN_VALUE} step="1" disabled={mutation.isPending} value={price} onChange={(event) => setPrice(event.target.value)} /></div>
+        <div className="space-y-1"><Label htmlFor="plan-quota">Monthly quota</Label><Input id="plan-quota" type="number" min="0" max={MAX_PLAN_VALUE} step="1" disabled={mutation.isPending} value={quota} onChange={(event) => setQuota(event.target.value)} /></div>
+        <label className="flex items-center gap-2"><input type="checkbox" disabled={mutation.isPending} checked={active} onChange={(event) => setActive(event.target.checked)} /> Plan is active</label>
+        <div className="space-y-1"><Label htmlFor="plan-reason">Reason (5–500 characters)</Label><Textarea id="plan-reason" maxLength={500} disabled={mutation.isPending} value={reason} onChange={(event) => setReason(event.target.value)} /></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </div>
-      <DialogFooter><Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button><Button onClick={() => void save()} disabled={!valid || mutation.isPending}>{mutation.isPending ? 'Saving…' : 'Save plan'}</Button></DialogFooter>
+      <DialogFooter><Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button><Button onClick={() => void save()} disabled={!valid || mutation.isPending}>{mutation.isPending && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}{mutation.isPending ? 'Saving…' : 'Save plan'}</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }
