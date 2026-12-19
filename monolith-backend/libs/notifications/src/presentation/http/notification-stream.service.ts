@@ -1,5 +1,5 @@
 import { Injectable, MessageEvent } from '@nestjs/common';
-import { SessionAccessPort } from '@app/auth';
+import { SessionAccessPort } from '@app/auth/application/session-access.port';
 import { Observable } from 'rxjs';
 import { NotificationEventPublisher } from '../../application/ports/notification-event-publisher.port';
 

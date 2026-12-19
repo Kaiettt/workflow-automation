@@ -1,6 +1,7 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { PlanCode, SubscriptionStatus } from '@prisma/client';
-import { NotificationType, NotificationWriter } from '@app/notifications';
+import { NotificationType } from '@app/notifications/domain/notification.types';
+import { NotificationWriter } from '@app/notifications/application/ports/notification-writer.port';
 import {
   SUBSCRIPTION_PLAN_REPOSITORY,
   SUBSCRIPTION_REPOSITORY,

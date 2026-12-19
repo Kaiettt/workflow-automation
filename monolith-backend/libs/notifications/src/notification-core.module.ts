@@ -20,6 +20,10 @@ import { NotificationWriter } from './application/ports/notification-writer.port
       useClass: PrismaNotificationRepository,
     },
   ],
-  exports: [NotificationService, NotificationWriter],
+  exports: [
+    NotificationService,
+    NotificationWriter,
+    NotificationEventPublisher,
+  ],
 })
 export class NotificationCoreModule {}
