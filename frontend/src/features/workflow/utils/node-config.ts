@@ -1,4 +1,4 @@
-// Pure helpers for node configuration; kept free of React so they are easy to reason about.
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 
 interface SchemaProperty {
   default?: unknown;
@@ -57,7 +57,7 @@ export function getProperties(configSchema: unknown): Record<string, PropertySch
 
 // Label of a config field: the schema `title`, else the key without underscores.
 export function propertyTitle(key: string, property: PropertySchema): string {
-  return typeof property.title === 'string' ? property.title : key.replace(/_/g, ' ');
+  return nodeCatalogText(typeof property.title === 'string' ? property.title : key.replace(/_/g, ' '));
 }
 
 // Fields whose options depend on `changedKey` (x-connectorKeyFrom); they must be
@@ -74,7 +74,7 @@ export function placeholderFor(
   property: PropertySchema,
   config: Record<string, unknown>,
 ): string | undefined {
-  if (typeof property['x-placeholder'] === 'string') return property['x-placeholder'];
+  if (typeof property['x-placeholder'] === 'string') return nodeCatalogText(property['x-placeholder']);
   const rule = property['x-placeholderByField'];
   if (typeof rule !== 'object' || rule === null) return undefined;
   const { field, values } = rule as { field?: unknown; values?: unknown };
@@ -82,7 +82,7 @@ export function placeholderFor(
     return undefined;
   }
   const hint = (values as Record<string, unknown>)[String(config[field] ?? '')];
-  return typeof hint === 'string' ? hint : undefined;
+  return typeof hint === 'string' ? nodeCatalogText(hint) : undefined;
 }
 
 // Text typed into a number box: empty or not a number means "not set".

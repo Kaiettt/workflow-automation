@@ -43,7 +43,7 @@ function HomePageWrapper() {
       navigate(`/workflows/${id}`);
     } catch (error) {
       console.error('Failed to create workflow', error);
-      alert('Error creating workflow. Please ensure backend is running.');
+      alert('Không tạo được quy trình. Hãy kiểm tra kết nối rồi thử lại.');
     } finally {
       setLoading(false);
     }

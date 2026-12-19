@@ -34,12 +34,12 @@ describe('ExecutionNodeLogTable', () => {
   it('renders table headers and node logs', () => {
     render(<ExecutionNodeLogTable nodeLogs={mockLogs} />);
 
-    expect(screen.getByText('Node execution logs')).toBeTruthy();
+    expect(screen.getByText('Nhật ký chạy từng bước')).toBeTruthy();
     expect(screen.getByText('webhook-node')).toBeTruthy();
     expect(screen.getByText('filter-node')).toBeTruthy();
     expect(screen.getByText('trigger.webhook')).toBeTruthy();
-    expect(screen.getByText('SUCCESS')).toBeTruthy();
-    expect(screen.getByText('FAILED')).toBeTruthy();
+    expect(screen.getByText('Thành công')).toBeTruthy();
+    expect(screen.getByText('Thất bại')).toBeTruthy();
   });
 
   it('toggles expansion to show input, output, and error message', () => {
@@ -53,27 +53,27 @@ describe('ExecutionNodeLogTable', () => {
 
     // Now error and payload view should be visible
     expect(screen.getByText('Field "amount" evaluation failed')).toBeTruthy();
-    expect(screen.getByText('Input Data')).toBeTruthy();
-    expect(screen.getByText('Output Data')).toBeTruthy();
+    expect(screen.getByText('Dữ liệu đầu vào')).toBeTruthy();
+    expect(screen.getByText('Dữ liệu đầu ra')).toBeTruthy();
   });
 
   it('displays empty state message when no node logs exist', () => {
     render(<ExecutionNodeLogTable nodeLogs={[]} />);
-    expect(screen.getByText('No node logs were recorded.')).toBeTruthy();
+    expect(screen.getByText('Chưa ghi nhận nhật ký bước nào.')).toBeTruthy();
   });
 
   it.each([
-    ['RUNNING', 'RUNNING'],
-    ['SKIPPED', 'SKIPPED'],
-    ['TIMEOUT', 'TIMEOUT'],
-    ['FUTURE_STATUS', 'UNKNOWN'],
+    ['RUNNING', 'Đang chạy'],
+    ['SKIPPED', 'Đã bỏ qua'],
+    ['TIMEOUT', 'Hết thời gian chờ'],
+    ['FUTURE_STATUS', 'Không rõ'],
   ])('renders status %s as %s', (status, label) => {
     const log = { ...mockLogs[0], status };
     render(<ExecutionNodeLogTable nodeLogs={[log]} />);
 
     const row = within(screen.getByTestId(`node-log-row-${log.nodeId}`));
     expect(row.getByText(label)).toBeTruthy();
-    expect(row.queryByText('FAILED')).toBeNull();
+    expect(row.queryByText('Thất bại')).toBeNull();
   });
 
   it.each([[42, '42 ms'], [0, '0 ms'], [null, '—'], [undefined, '—']])(

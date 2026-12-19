@@ -1,3 +1,5 @@
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
+import { statusText } from '@/shared/ui/status-copy';
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,7 +29,7 @@ export function NodeTypeDetailCard({
       <DialogContent className="max-h-screen overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {query.data?.displayName ?? "Chi tiết loại node"}
+            {query.data ? nodeCatalogText(query.data.displayName) : "Chi tiết loại bước"}
           </DialogTitle>
           <DialogDescription>{nodeKey}</DialogDescription>
         </DialogHeader>
@@ -35,7 +37,7 @@ export function NodeTypeDetailCard({
           pending={query.isLoading}
           error={query.isError}
           loadingText="Đang tải chi tiết…"
-          errorText="Không thể tải thông tin loại node."
+          errorText="Không tải được thông tin loại bước."
           onRetry={() => {
             void query.refetch();
           }}
@@ -43,14 +45,13 @@ export function NodeTypeDetailCard({
         {query.data && !query.isError && (
           <div className="space-y-5">
             <p className="text-sm">
-              {query.data.publishedWorkflowCount} workflow đã phát hành ·{" "}
-              {query.data.draftWorkflowCount} workflow nháp
+              {query.data.publishedWorkflowCount} quy trình đã phát hành ·{" "}
+              {query.data.draftWorkflowCount} quy trình nháp
             </p>
             <section className="space-y-2">
-              <h2 className="font-semibold">Workflow đang sử dụng</h2>
+              <h2 className="font-semibold">Quy trình đang sử dụng</h2>
               <p className="text-xs text-muted-foreground">
-                Tối đa 10 workflow cập nhật gần nhất. Không bao gồm phiên bản
-                lịch sử và workflow đã lưu trữ.
+                Hiển thị tối đa 10 quy trình đang dùng loại bước này, ưu tiên các quy trình cập nhật gần nhất.
               </p>
               {query.data.workflows.length ? (
                 <ul className="space-y-2">
@@ -61,14 +62,14 @@ export function NodeTypeDetailCard({
                     >
                       <p className="font-medium">{workflow.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {workflow.ownerEmail} · {workflow.status}
+                        {workflow.ownerEmail} · {statusText(workflow.status)}
                       </p>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Chưa có workflow sử dụng.
+                  Chưa có quy trình sử dụng.
                 </p>
               )}
             </section>
@@ -79,7 +80,7 @@ export function NodeTypeDetailCard({
             ].map(([label, schema]) => (
               <details key={String(label)} className="rounded-md border p-3">
                 <summary className="cursor-pointer text-sm font-medium">
-                  Schema {String(label)}
+                  Lược đồ {String(label)}
                 </summary>
                 <pre className="mt-3 max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs">
                   {JSON.stringify(schema, null, 2)}

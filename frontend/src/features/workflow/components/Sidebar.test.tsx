@@ -68,14 +68,14 @@ describe('Sidebar', () => {
 
     render(<Sidebar />);
 
-    expect(screen.getByText('Read Google Sheet Rows')).toBeTruthy();
-    expect(screen.getByText('Filter')).toBeTruthy();
+    expect(screen.getByText('Đọc dữ liệu từ Google Sheets')).toBeTruthy();
+    expect(screen.getByText('Bộ lọc')).toBeTruthy();
 
     // The Google node should show the disabled badge / info
-    const disabledBadge = screen.getByText('Disabled');
+    const disabledBadge = screen.getByText('Đã tắt');
     expect(disabledBadge).toBeTruthy();
     expect(disabledBadge.closest('[title]')?.getAttribute('title')).toContain(
-      'New credentials disabled by platform administrator',
+      'Quản trị viên đã tắt quyền thêm thông tin xác thực',
     );
   });
 
@@ -118,6 +118,6 @@ describe('Sidebar', () => {
 
     render(<Sidebar />);
 
-    expect(screen.queryByText('Disabled')).toBeNull();
+    expect(screen.queryByText('Đã tắt')).toBeNull();
   });
 });

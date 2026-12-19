@@ -13,13 +13,13 @@ export interface NodeOutputSample {
 
 export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
   'trigger.manual': {
-    description: 'Manual Trigger creates an empty item to start the data flow.',
+    description: 'Bước kích hoạt thủ công tạo một mục trống để bắt đầu luồng dữ liệu.',
     data: {},
     shortcuts: [],
   },
 
   'trigger.schedule': {
-    description: 'Schedule Trigger emits timing metadata each time the schedule fires.',
+    description: 'Bước kích hoạt theo lịch tạo dữ liệu thời gian sau mỗi lần kích hoạt.',
     data: {
       timestamp: '2026-12-05T09:00:00.000Z',
       scheduledAt: '2026-12-05T09:00:00.000Z',
@@ -27,15 +27,15 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       mode: 'interval',
     },
     shortcuts: [
-      { label: 'Execution timestamp', field: 'timestamp', description: 'Actual ISO timestamp when the run was triggered', example: '2026-12-05T09:00:00.000Z' },
-      { label: 'Scheduled tick time', field: 'scheduledAt', description: 'Nominal scheduled ISO timestamp for the tick', example: '2026-12-05T09:00:00.000Z' },
-      { label: 'Timezone', field: 'timezone', description: 'IANA timezone configured on the schedule node', example: 'UTC' },
-      { label: 'Schedule mode', field: 'mode', description: 'Trigger mode (interval or cron)', example: 'interval' },
+      { label: 'Thời điểm chạy', field: 'timestamp', description: 'Thời điểm kích hoạt thực tế theo định dạng ISO', example: '2026-12-05T09:00:00.000Z' },
+      { label: 'Thời điểm đã lên lịch', field: 'scheduledAt', description: 'Thời điểm theo lịch ở định dạng ISO', example: '2026-12-05T09:00:00.000Z' },
+      { label: 'Múi giờ', field: 'timezone', description: 'Múi giờ IANA đặt trên bước kích hoạt theo lịch', example: 'UTC' },
+      { label: 'Chế độ lập lịch', field: 'mode', description: 'Chế độ kích hoạt (chu kỳ hoặc cron)', example: 'interval' },
     ],
   },
 
   'webhook.trigger': {
-    description: 'Data received from an external system through an HTTP POST webhook.',
+    description: 'Dữ liệu nhận từ hệ thống bên ngoài qua webhook HTTP POST.',
     data: {
       body: {
         order_id: 'ORD-9988',
@@ -50,15 +50,15 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       query: {},
     },
     shortcuts: [
-      { label: 'Order ID', field: 'body.order_id', description: 'Order ID from the webhook', example: 'ORD-9988' },
-      { label: 'Customer email', field: 'body.customer_email', description: 'Customer email address', example: 'john.doe@example.com' },
-      { label: 'Customer name', field: 'body.customer_name', description: 'Customer full name', example: 'John Doe' },
-      { label: 'Total amount', field: 'body.total_amount', description: 'Payment amount', example: '1250000' },
+      { label: 'Mã đơn hàng', field: 'body.order_id', description: 'Mã đơn hàng từ webhook', example: 'ORD-9988' },
+      { label: 'Email khách hàng', field: 'body.customer_email', description: 'Địa chỉ email khách hàng', example: 'john.doe@example.com' },
+      { label: 'Tên khách hàng', field: 'body.customer_name', description: 'Họ tên đầy đủ của khách hàng', example: 'John Doe' },
+      { label: 'Tổng số tiền', field: 'body.total_amount', description: 'Số tiền thanh toán', example: '1250000' },
     ],
   },
 
   'messenger.trigger': {
-    description: 'A customer message or button event received through Facebook Messenger.',
+    description: 'Tin nhắn hoặc sự kiện bấm nút của khách hàng từ Facebook Messenger.',
     data: {
       type: 'message',
       message_id: 'mid.1794031200:a8f9c1b2',
@@ -69,61 +69,61 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       timestamp: '2026-11-07T08:30:00.000Z',
     },
     shortcuts: [
-      { label: 'Customer ID (sender ID)', field: 'sender_id', description: 'Required as the recipient ID when sending a message', example: '8492019481029481' },
-      { label: 'Message text', field: 'text', description: 'Customer message to include in the AI prompt', example: 'How much is your keyboard?' },
-      { label: 'Page ID', field: 'page_id', description: 'ID of the page receiving the message', example: '100294819201948' },
-      { label: 'Button payload', field: 'payload', description: 'Value received when a customer selects a quick reply or button', example: 'PRICE_INQUIRY' },
+      { label: 'Mã khách hàng (mã người gửi)', field: 'sender_id', description: 'Dùng làm mã người nhận khi gửi tin nhắn', example: '8492019481029481' },
+      { label: 'Nội dung tin nhắn', field: 'text', description: 'Tin nhắn của khách hàng để đưa vào yêu cầu cho AI', example: 'How much is your keyboard?' },
+      { label: 'Mã Trang', field: 'page_id', description: 'Mã Trang nhận tin nhắn', example: '100294819201948' },
+      { label: 'Dữ liệu nút', field: 'payload', description: 'Giá trị nhận được khi khách hàng chọn trả lời nhanh hoặc bấm nút', example: 'PRICE_INQUIRY' },
     ],
   },
 
   'logic.if': {
-    description: 'Passes the unchanged item to the True or False output according to the condition.',
+    description: 'Chuyển mục sang đầu ra Đúng hoặc Sai theo điều kiện, giữ nguyên dữ liệu.',
     data: {
       text: 'How much is your keyboard?',
       sender_id: '8492019481029481',
     },
     shortcuts: [
-      { label: 'True/False branch data', field: 'text', description: 'Includes all fields from the previous node', example: '...' },
+      { label: 'Dữ liệu nhánh Đúng/Sai', field: 'text', description: 'Gồm tất cả các trường từ bước trước', example: '...' },
     ],
   },
 
   'logic.switch': {
-    description: 'Passes the input item unchanged through the matching rule output or fallback.',
+    description: 'Chuyển nguyên mục đầu vào qua cổng của quy tắc khớp hoặc nhánh dự phòng.',
     data: {
       text: 'Product price inquiry',
       matched_rule: 'Price inquiry',
     },
     shortcuts: [
-      { label: 'Routed item data', field: 'text', description: 'Inherits data from the previous node', example: '...' },
+      { label: 'Dữ liệu mục được chuyển tiếp', field: 'text', description: 'Kế thừa dữ liệu từ bước trước', example: '...' },
     ],
   },
 
   'logic.filter': {
-    description: 'Passes matching items through and removes items that do not match the condition.',
+    description: 'Giữ lại các mục thỏa điều kiện và loại bỏ các mục còn lại.',
     data: {
       status: 'PENDING',
       order_id: 'ORD-12345',
     },
     shortcuts: [
-      { label: 'Status', field: 'status', description: 'Field from a matching item', example: 'PENDING' },
+      { label: 'Trạng thái', field: 'status', description: 'Trường từ mục thỏa điều kiện', example: 'PENDING' },
     ],
   },
 
   'data.set': {
-    description: 'Data after adding new fields or transforming its structure.',
+    description: 'Dữ liệu sau khi thêm trường mới hoặc chuyển đổi cấu trúc.',
     data: {
       full_name: 'John Doe',
       email: 'john.doe@example.com',
       greeting: 'Hello John Doe!',
     },
     shortcuts: [
-      { label: 'Full name', field: 'full_name', description: 'Newly assigned field', example: 'John Doe' },
-      { label: 'Greeting', field: 'greeting', description: 'Combined text', example: 'Hello John Doe!' },
+      { label: 'Họ và tên', field: 'full_name', description: 'Trường vừa được gán', example: 'John Doe' },
+      { label: 'Lời chào', field: 'greeting', description: 'Văn bản đã ghép', example: 'Hello John Doe!' },
     ],
   },
 
   'data.aggregate': {
-    description: 'Combines all incoming items into a single array.',
+    description: 'Gộp tất cả mục đầu vào thành một mảng.',
     data: {
       items: [
         { id: 1, product: 'AK820 mechanical keyboard', price: 850000 },
@@ -131,14 +131,14 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       ],
     },
     shortcuts: [
-      { label: 'Items array', field: 'items', description: 'Array containing all collected items', example: '[{...}, {...}]' },
-      { label: 'Item count', field: 'items.length', description: 'Total number of collected items', example: '2' },
-      { label: 'First item', field: 'items[0].product', description: 'First product in the array', example: 'AK820 mechanical keyboard' },
+      { label: 'Mảng các mục', field: 'items', description: 'Mảng chứa tất cả các mục đã thu thập', example: '[{...}, {...}]' },
+      { label: 'Số mục', field: 'items.length', description: 'Tổng số mục đã thu thập', example: '2' },
+      { label: 'Mục đầu tiên', field: 'items[0].product', description: 'Sản phẩm đầu tiên trong mảng', example: 'AK820 mechanical keyboard' },
     ],
   },
 
   'memory.chat': {
-    description: 'Conversation history loaded from Redis for the AI model.',
+    description: 'Lịch sử hội thoại được tải từ Redis cho mô hình AI.',
     data: {
       history: [
         { role: 'user', content: 'Do you sell mechanical keyboards?' },
@@ -147,13 +147,13 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       history_text: 'User: Do you sell mechanical keyboards?\nAssistant: Yes, we offer several mechanical keyboard models.',
     },
     shortcuts: [
-      { label: 'Conversation history', field: 'history', description: 'Use this value in the AI node conversation history field', example: '[{role, content}]' },
-      { label: 'History text', field: 'history_text', description: 'Conversation turns combined as text', example: 'User: ... Assistant: ...' },
+      { label: 'Lịch sử hội thoại', field: 'history', description: 'Dùng giá trị này trong trường lịch sử hội thoại của bước AI', example: '[{role, content}]' },
+      { label: 'Lịch sử dạng văn bản', field: 'history_text', description: 'Các lượt hội thoại được ghép thành văn bản', example: 'User: ... Assistant: ...' },
     ],
   },
 
   'ai.llm.generate': {
-    description: 'A response generated by an AI model (OpenAI, Claude, or Gemini).',
+    description: 'Phản hồi do mô hình AI tạo ra (OpenAI, Claude hoặc Gemini).',
     data: {
       text: 'The AK820 mechanical keyboard is on sale for 790,000 VND with a 12-month warranty.',
       model: 'gpt-4o-mini',
@@ -163,14 +163,14 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       },
     },
     shortcuts: [
-      { label: 'AI response', field: 'text', description: 'AI response to send to the customer or save as a note', example: 'The mechanical keyboard…' },
-      { label: 'Model', field: 'model', description: 'AI model used for this response', example: 'gpt-4o-mini' },
-      { label: 'Output tokens', field: 'usage.output_tokens', description: 'Number of output tokens used', example: '42' },
+      { label: 'Phản hồi của AI', field: 'text', description: 'Phản hồi của AI để gửi cho khách hàng hoặc lưu làm ghi chú', example: 'The mechanical keyboard…' },
+      { label: 'Mô hình', field: 'model', description: 'Mô hình AI tạo ra phản hồi này', example: 'gpt-4o-mini' },
+      { label: 'Token đầu ra', field: 'usage.output_tokens', description: 'Số token đầu ra đã dùng', example: '42' },
     ],
   },
 
   'http.request': {
-    description: 'Response data from an external API after an HTTP request.',
+    description: 'Dữ liệu trả về từ API bên ngoài sau một yêu cầu HTTP.',
     data: {
       status: 200,
       data: {
@@ -183,14 +183,14 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       },
     },
     shortcuts: [
-      { label: 'Response data', field: 'data', description: 'Complete JSON response returned by the API', example: '{"success": true, ...}' },
-      { label: 'HTTP status code', field: 'status', description: 'HTTP response code (200, 201, 400, etc.)', example: '200' },
-      { label: 'Tracking code', field: 'data.tracking_code', description: 'Nested field in the API response', example: 'VNPOST-9921' },
+      { label: 'Dữ liệu phản hồi', field: 'data', description: 'Phản hồi JSON đầy đủ do API trả về', example: '{"success": true, ...}' },
+      { label: 'Mã trạng thái HTTP', field: 'status', description: 'Mã phản hồi HTTP (200, 201, 400, v.v.)', example: '200' },
+      { label: 'Mã theo dõi', field: 'data.tracking_code', description: 'Trường lồng nhau trong phản hồi API', example: 'VNPOST-9921' },
     ],
   },
 
   'integration.google_sheet.readRows': {
-    description: 'A row read from Google Sheets. Each row becomes a separate item.',
+    description: 'Dữ liệu đọc từ Google Sheets. Mỗi hàng trở thành một mục riêng.',
     data: {
       row_number: 2,
       'Full name': 'John Doe',
@@ -199,28 +199,28 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       'Status': 'Pending',
     },
     shortcuts: [
-      { label: 'Full name column', field: '["Full name"]', description: 'A column name containing spaces', example: 'John Doe' },
-      { label: 'Email column', field: 'Email', description: 'Recipient email column', example: 'john.doe@example.com' },
-      { label: 'Phone number column', field: '["Phone number"]', description: 'Phone number column', example: '0912345678' },
-      { label: 'Row number', field: 'row_number', description: 'Row position in Google Sheets', example: '2' },
+      { label: 'Cột họ và tên', field: '["Full name"]', description: 'Tên cột có dấu cách', example: 'John Doe' },
+      { label: 'Cột email', field: 'Email', description: 'Cột email người nhận', example: 'john.doe@example.com' },
+      { label: 'Cột số điện thoại', field: '["Phone number"]', description: 'Cột số điện thoại', example: '0912345678' },
+      { label: 'Số hàng', field: 'row_number', description: 'Vị trí hàng trong Google Sheets', example: '2' },
     ],
   },
 
   'integration.gmail.send': {
-    description: 'The result of sending an email successfully through Gmail.',
+    description: 'Kết quả gửi email thành công qua Gmail.',
     data: {
       message_id: '18c2f1a980b192cd',
       to: 'john.doe@example.com',
       sent: true,
     },
     shortcuts: [
-      { label: 'Message ID', field: 'message_id', description: 'Email message ID returned by Google', example: '18c2f1a9...' },
-      { label: 'Send status', field: 'sent', description: 'True when the message was sent successfully', example: 'true' },
+      { label: 'Mã tin nhắn', field: 'message_id', description: 'Mã email mà Google trả về', example: '18c2f1a9...' },
+      { label: 'Trạng thái gửi', field: 'sent', description: 'Giá trị đúng khi tin nhắn được gửi thành công', example: 'true' },
     ],
   },
 
   'messenger.sendMessage': {
-    description: 'The Meta Graph API response after sending a Messenger message.',
+    description: 'Phản hồi của Meta Graph API sau khi gửi tin nhắn Messenger.',
     data: {
       page_id: '100294819201948',
       recipient_id: '8492019481029481',
@@ -228,13 +228,13 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       status: 'sent',
     },
     shortcuts: [
-      { label: 'Message ID', field: 'message_id', description: 'ID of the sent message', example: 'm_1792837192' },
-      { label: 'Send status', field: 'status', description: 'Message status', example: 'sent' },
+      { label: 'Mã tin nhắn', field: 'message_id', description: 'Mã tin nhắn đã gửi', example: 'm_1792837192' },
+      { label: 'Trạng thái gửi', field: 'status', description: 'Trạng thái tin nhắn', example: 'sent' },
     ],
   },
 
   'messenger.senderAction': {
-    description: 'The result of sending a typing indicator or read receipt.',
+    description: 'Kết quả gửi trạng thái đang nhập hoặc xác nhận đã đọc.',
     data: {
       page_id: '100294819201948',
       recipient_id: '8492019481029481',
@@ -242,8 +242,8 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
       status: 'sent',
     },
     shortcuts: [
-      { label: 'Sent action', field: 'action', description: 'typing_on / typing_off / mark_seen', example: 'typing_on' },
-      { label: 'Status', field: 'status', description: 'Send status', example: 'sent' },
+      { label: 'Thao tác đã gửi', field: 'action', description: 'typing_on / typing_off / mark_seen', example: 'typing_on' },
+      { label: 'Trạng thái', field: 'status', description: 'Trạng thái gửi', example: 'sent' },
     ],
   },
 };

@@ -41,7 +41,7 @@ describe('ExecutionCanvasNode', () => {
     render(<ExecutionCanvasNode {...createProps()} />);
 
     expect(screen.getByText('Webhook Trigger')).toBeTruthy();
-    expect(screen.getByText('Trigger')).toBeTruthy();
+    expect(screen.getByText('Kích hoạt')).toBeTruthy();
     expect(screen.getByText('POST /v1/orders')).toBeTruthy();
     expect(screen.getByTestId('handle-source-right')).toBeTruthy();
     expect(screen.queryByTestId('handle-target-left')).toBeNull();
@@ -65,7 +65,7 @@ describe('ExecutionCanvasNode', () => {
 
   it('renders running spinner when status is running', () => {
     render(<ExecutionCanvasNode {...createProps({ status: 'running' })} />);
-    expect(screen.getByLabelText('Running')).toBeTruthy();
+    expect(screen.getByLabelText('Đang chạy')).toBeTruthy();
   });
 
   it('renders success icon and output summary when status is success', () => {
@@ -77,7 +77,7 @@ describe('ExecutionCanvasNode', () => {
         })}
       />,
     );
-    expect(screen.getByLabelText('Success')).toBeTruthy();
+    expect(screen.getByLabelText('Thành công')).toBeTruthy();
     expect(screen.getByText('Processed 15 items')).toBeTruthy();
   });
 
@@ -90,20 +90,20 @@ describe('ExecutionCanvasNode', () => {
         })}
       />,
     );
-    expect(screen.getByLabelText('Failed')).toBeTruthy();
+    expect(screen.getByLabelText('Thất bại')).toBeTruthy();
     expect(screen.getByText('Connection timeout')).toBeTruthy();
   });
 
   it('renders skipped label when status is skipped', () => {
     render(<ExecutionCanvasNode {...createProps({ status: 'skipped' })} />);
-    expect(screen.getByText('Skipped')).toBeTruthy();
+    expect(screen.getByText('Đã bỏ qua')).toBeTruthy();
   });
 
-  it.each([['timeout', 'Timeout'], ['unknown', 'Unknown']] as const)(
+  it.each([['timeout', 'Hết thời gian chờ'], ['unknown', 'Không rõ']] as const)(
     'shows a distinct label for %s', (status, label) => {
       render(<ExecutionCanvasNode {...createProps({ status })} />);
       expect(screen.getByText(label)).toBeTruthy();
-      expect(screen.queryByLabelText('Failed')).toBeNull();
+      expect(screen.queryByLabelText('Thất bại')).toBeNull();
     },
   );
 });

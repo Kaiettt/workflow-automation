@@ -75,7 +75,7 @@ export const workflowService = {
         }
         throw new Error(String(response.message), { cause: error });
       }
-      throw new Error('Failed to publish workflow', { cause: error });
+      throw new Error('Không phát hành được quy trình', { cause: error });
     }
   },
 

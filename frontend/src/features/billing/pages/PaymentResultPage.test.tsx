@@ -70,10 +70,10 @@ describe('PaymentResultPage', () => {
 
     renderResult('/billing/payment-result?txnRef=txn-1&vnp_ResponseCode=24', client);
 
-    expect(screen.getByText('Payment successful')).toBeTruthy();
+    expect(screen.getByText('Thanh toán thành công')).toBeTruthy();
     expect(screen.getByText('txn-1')).toBeTruthy();
     expect(screen.getByText(/299[.,]000\s*₫/)).toBeTruthy();
-    expect(screen.getByText(/Redirecting to billing in 3s/i)).toBeTruthy();
+    expect(screen.getByText(/Tự động về trang thanh toán sau 3 giây/i)).toBeTruthy();
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: billingKeys.subscription });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: billingKeys.history });
 
@@ -101,7 +101,7 @@ describe('PaymentResultPage', () => {
     });
 
     renderResult('/billing/payment-result?txnRef=txn-2');
-    fireEvent.click(screen.getByRole('button', { name: /go to billing/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Đến trang thanh toán/i }));
 
     expect(screen.getByText('Dashboard')).toBeTruthy();
   });
@@ -123,10 +123,10 @@ describe('PaymentResultPage', () => {
 
     renderResult('/billing/payment-result?txnRef=txn-fail');
 
-    expect(screen.getByText('Payment failed')).toBeTruthy();
-    expect(screen.getByText(/no charge was completed/i)).toBeTruthy();
+    expect(screen.getByText('Thanh toán thất bại')).toBeTruthy();
+    expect(screen.getByText(/bạn chưa bị tính phí/i)).toBeTruthy();
     expect(screen.getByText('txn-fail')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /try again/i }).getAttribute('href')).toBe('/billing');
+    expect(screen.getByRole('button', { name: /Thử lại/i }).getAttribute('href')).toBe('/billing');
   });
 
   it('shows distinct cancellation UX when payment is cancelled', () => {
@@ -146,9 +146,9 @@ describe('PaymentResultPage', () => {
 
     renderResult('/billing/payment-result?txnRef=txn-cancel');
 
-    expect(screen.getByText('Payment cancelled')).toBeTruthy();
-    expect(screen.getByText(/cancelled before completion/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /try again/i }).getAttribute('href')).toBe('/billing');
+    expect(screen.getByText('Đã hủy thanh toán')).toBeTruthy();
+    expect(screen.getByText(/đã bị hủy trước khi hoàn tất/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Thử lại/i }).getAttribute('href')).toBe('/billing');
   });
 
   it('allows manual re-check when payment is pending or verification fails', () => {
@@ -163,7 +163,7 @@ describe('PaymentResultPage', () => {
     renderResult('/billing/payment-result?txnRef=txn-err');
 
     expect(screen.getByRole('alert')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /check status again/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Kiểm tra lại trạng thái/i }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
@@ -175,7 +175,7 @@ describe('PaymentResultPage', () => {
       refetch: vi.fn(),
     });
     renderResult('/billing/payment-result?vnp_ResponseCode=00');
-    expect(screen.getByText('Could not verify payment')).toBeTruthy();
-    expect(screen.getByText('The payment return did not include an order reference.')).toBeTruthy();
+    expect(screen.getByText('Không xác minh được thanh toán')).toBeTruthy();
+    expect(screen.getByText('Kết quả trả về từ trang thanh toán thiếu mã đơn hàng.')).toBeTruthy();
   });
 });

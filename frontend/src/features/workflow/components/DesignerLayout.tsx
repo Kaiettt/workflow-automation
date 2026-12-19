@@ -80,10 +80,10 @@ export function DesignerLayout({
             className="text-muted-foreground hover:text-foreground gap-1.5"
           >
             <ArrowLeft className="size-4" />
-            Back
+            Quay lại
           </Button>
           <div className="h-4 w-px bg-border" />
-          <h1 className="font-semibold text-foreground text-base">Workflow Designer</h1>
+          <h1 className="font-semibold text-foreground text-base">Trình thiết kế quy trình</h1>
         </div>
         <div className="flex items-center gap-3">
           {Boolean(validationIssuesCount) && (
@@ -94,7 +94,7 @@ export function DesignerLayout({
               className="gap-1.5 text-xs font-semibold text-rose-600 border-rose-300 bg-rose-50 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/40 animate-in fade-in"
             >
               <AlertCircle className="size-3.5 text-rose-500" />
-              <span>Error</span>
+              <span>Lỗi</span>
               <span className="rounded-full bg-rose-200/80 px-1.5 py-0.2 text-[10px] text-rose-700">
                 {validationIssuesCount}
               </span>
@@ -104,9 +104,9 @@ export function DesignerLayout({
           <ActiveToggle workflowId={workflowId} />
           <div className="h-4 w-px bg-border" />
           {isSaving ? (
-            <span className="text-xs text-muted-foreground italic">Saving...</span>
+            <span className="text-xs text-muted-foreground italic">Đang lưu…</span>
           ) : (
-            <span className="text-xs text-emerald-600 font-medium">Draft saved</span>
+            <span className="text-xs text-emerald-600 font-medium">Đã lưu bản nháp</span>
           )}
           {onOpenHistory && (
             <Button
@@ -116,11 +116,11 @@ export function DesignerLayout({
               className="gap-1.5 text-xs"
             >
               <History className="size-3.5" />
-              Version History
+              Lịch sử phiên bản
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={() => setTemplatesOpen(true)} className="text-xs">
-            Templates
+            Quy trình mẫu
           </Button>
           {onViewVersions && (
             <Button
@@ -130,7 +130,7 @@ export function DesignerLayout({
               className="gap-1.5 text-xs text-primary border-primary/20 hover:bg-primary/5"
             >
               <GitBranch className="size-3.5" />
-              Versions (Run UI)
+              Xem và chạy phiên bản
             </Button>
           )}
           <Button
@@ -141,7 +141,7 @@ export function DesignerLayout({
             className="gap-1.5 text-xs font-medium"
           >
             {isPublishing && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-            {isPublishing ? 'Publishing...' : 'Publish'}
+            {isPublishing ? 'Đang phát hành…' : 'Phát hành'}
           </Button>
         </div>
       </header>

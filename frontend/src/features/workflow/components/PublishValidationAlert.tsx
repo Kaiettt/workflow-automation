@@ -21,7 +21,7 @@ export function PublishValidationAlert({
             variant="destructive"
             className="absolute left-1/2 top-16 z-50 w-[min(42rem,calc(100vw-2rem))] -translate-x-1/2 shadow-lg"
         >
-            <AlertTitle>Workflow could not be published</AlertTitle>
+            <AlertTitle>Không phát hành được quy trình</AlertTitle>
             <AlertDescription className="mt-1">
                 <p>{message}</p>
                 {issues.length > 0 && (
@@ -34,18 +34,18 @@ export function PublishValidationAlert({
                                 <p>{issue.message}</p>
                                 {(issue.nodeId || issue.field) && (
                                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                                        {issue.nodeId && <span>Node: {issue.nodeId}</span>}
-                                        {issue.field && <span>Field: {issue.field}</span>}
+                                        {issue.nodeId && <span>Bước: {issue.nodeId}</span>}
+                                        {issue.field && <span>Trường: {issue.field}</span>}
                                         {issue.nodeId && (
                                             <Button
                                                 type="button"
                                                 variant="link"
                                                 size="sm"
                                                 className="h-auto p-0 text-destructive underline"
-                                                aria-label={`Focus node ${issue.nodeId}`}
+                                                aria-label={`Đi đến bước ${issue.nodeId}`}
                                                 onClick={() => onFocusNode(issue.nodeId!)}
                                             >
-                                                Show node
+                                                Xem bước
                                             </Button>
                                         )}
                                     </div>
@@ -60,7 +60,7 @@ export function PublishValidationAlert({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label="Dismiss publish validation errors"
+                    aria-label="Đóng danh sách lỗi trước khi phát hành"
                     onClick={onDismiss}
                 >
                     <X className="size-4" />

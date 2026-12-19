@@ -8,7 +8,7 @@ interface AdminPageHeaderProps {
   actions?: ReactNode;
 }
 
-export function AdminPageHeader({ title, description, eyebrow = 'Platform administration', actions }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title, description, eyebrow = 'Quản trị nền tảng', actions }: AdminPageHeaderProps) {
   return (
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div className="min-w-0">

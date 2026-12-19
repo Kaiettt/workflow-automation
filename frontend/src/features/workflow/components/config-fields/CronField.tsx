@@ -31,12 +31,12 @@ interface CronFieldProps {
 }
 
 const PRESET_OPTIONS: Array<{ value: CronPresetKind; label: string }> = [
-  { value: 'every_minute', label: 'Every minute' },
-  { value: 'hourly', label: 'Hourly' },
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekly', label: 'Weekly' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'custom', label: 'Custom cron' },
+  { value: 'every_minute', label: 'Mỗi phút' },
+  { value: 'hourly', label: 'Hằng giờ' },
+  { value: 'daily', label: 'Hằng ngày' },
+  { value: 'weekly', label: 'Hằng tuần' },
+  { value: 'monthly', label: 'Hằng tháng' },
+  { value: 'custom', label: 'Lịch cron tùy chỉnh' },
 ];
 
 function formatTimeValue(hour: number, minute: number): string {
@@ -135,7 +135,7 @@ export function CronField({
     <FieldShell id={id} label={label} hint={hint}>
       <div className="space-y-3 rounded-lg border border-border bg-muted/20 p-3">
         <div className="space-y-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Frequency</span>
+          <span className="text-xs font-medium text-muted-foreground">Tần suất</span>
           <Select
             value={activePreset}
             onValueChange={(next) => next && handlePresetChange(next as CronPresetKind)}
@@ -160,7 +160,7 @@ export function CronField({
               htmlFor={`${id}-minute`}
               className="text-xs font-medium text-muted-foreground"
             >
-              At minute (0–59)
+              Vào phút (0–59)
             </label>
             <Input
               id={`${id}-minute`}
@@ -188,7 +188,7 @@ export function CronField({
                 htmlFor={`${id}-time`}
                 className="text-xs font-medium text-muted-foreground"
               >
-                Time ({effectiveTimezone})
+                Thời gian ({effectiveTimezone})
               </label>
               <Input
                 id={`${id}-time`}
@@ -202,7 +202,7 @@ export function CronField({
 
         {activePreset === 'weekly' && parsed.preset === 'weekly' && (
           <div className="space-y-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Days of week</span>
+            <span className="text-xs font-medium text-muted-foreground">Các ngày trong tuần</span>
             <div className="flex flex-wrap gap-1">
               {WEEKDAY_OPTIONS.map((day) => {
                 const selected = parsed.weekdays.includes(day.value);
@@ -229,7 +229,7 @@ export function CronField({
               htmlFor={`${id}-dom`}
               className="text-xs font-medium text-muted-foreground"
             >
-              Day of month (1–31)
+              Ngày trong tháng (1–31)
             </label>
             <Input
               id={`${id}-dom`}
@@ -259,7 +259,7 @@ export function CronField({
               htmlFor={id}
               className="text-xs font-medium text-muted-foreground"
             >
-              5-field Cron Expression
+              Biểu thức cron 5 trường
             </label>
             <Input
               id={id}
@@ -283,7 +283,7 @@ export function CronField({
               <Clock className="mt-0.5 size-3 shrink-0" />
               <div className="space-y-0.5">
                 <div>
-                  Next run ({effectiveTimezone}):{' '}
+                  Lần chạy tiếp theo ({effectiveTimezone}):{' '}
                   <span className="font-medium text-foreground">{nextRun.localFormatted}</span>
                 </div>
                 {effectiveTimezone !== 'UTC' && (
@@ -293,7 +293,7 @@ export function CronField({
             </div>
           ) : (
             <p className="text-destructive">
-              Enter a valid 5-field cron expression and IANA timezone.
+              Nhập biểu thức cron 5 trường và múi giờ IANA hợp lệ.
             </p>
           )}
         </div>

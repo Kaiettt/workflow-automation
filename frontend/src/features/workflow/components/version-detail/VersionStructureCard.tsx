@@ -35,11 +35,11 @@ export const VersionStructureCard: React.FC<VersionStructureCardProps> = ({
             <CardTitle className="text-base flex items-center gap-2">
               <Layers className="size-4 text-primary" />
               <span>
-                Workflow structure ({nodes.length} nodes, {edgesCount} edges)
+                Cấu trúc quy trình ({nodes.length} bước, {edgesCount} kết nối)
               </span>
             </CardTitle>
             <CardDescription>
-              A summary of the steps saved in this version.
+              Tóm tắt các bước được lưu trong phiên bản này.
             </CardDescription>
           </div>
         </div>
@@ -47,7 +47,7 @@ export const VersionStructureCard: React.FC<VersionStructureCardProps> = ({
       <CardContent>
         {nodes.length === 0 ? (
           <div className="py-6 text-center text-muted-foreground text-sm">
-            This version does not contain any nodes.
+            Phiên bản này chưa có bước nào.
           </div>
         ) : (
           <div className="space-y-3">

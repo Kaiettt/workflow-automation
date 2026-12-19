@@ -2,6 +2,7 @@ import { ArrowRight, Loader2, Workflow } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import {
   Dialog,
   DialogContent,
@@ -38,11 +39,11 @@ export function TemplateGalleryDialog({
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <Workflow className="size-4" />
             </span>
-            <Badge variant="secondary">{WORKFLOW_TEMPLATES.length} starter workflows</Badge>
+            <Badge variant="secondary">{WORKFLOW_TEMPLATES.length} quy trình mẫu</Badge>
           </div>
-          <DialogTitle className="text-xl">Start with a template</DialogTitle>
+          <DialogTitle className="text-xl">Bắt đầu từ mẫu</DialogTitle>
           <DialogDescription className="max-w-2xl text-sm">
-            Choose a workflow, then connect your accounts and adjust its settings before publishing.
+            Chọn quy trình, kết nối tài khoản và điều chỉnh cấu hình trước khi phát hành.
           </DialogDescription>
         </DialogHeader>
 
@@ -86,11 +87,11 @@ function TemplateCard({ template, index, busy, onSelect }: TemplateCardProps) {
               ))}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 pt-5" aria-label="Workflow steps">
+          <div className="flex flex-wrap items-center gap-1.5 pt-5" aria-label="Các bước trong quy trình">
             {template.nodes.map((node, nodeIndex) => (
               <div key={node.id} className="flex min-w-0 items-center gap-1.5">
                 <span className="max-w-40 truncate rounded-md border bg-background/90 px-2 py-1 text-[10px] font-medium text-foreground shadow-xs">
-                  {String(node.data.name)}
+                  {nodeCatalogText(String(node.data.name))}
                 </span>
                 {nodeIndex < template.nodes.length - 1 && (
                   <ArrowRight className="size-3 shrink-0 text-muted-foreground/70" aria-hidden="true" />
@@ -108,11 +109,17 @@ function TemplateCard({ template, index, busy, onSelect }: TemplateCardProps) {
         </div>
         <div className="flex items-center justify-between gap-3 border-t bg-muted/20 px-4 py-3">
           <span className="text-xs text-muted-foreground">
-            {template.nodes.length} nodes · {template.edges.length} connections
+            {template.nodes.length} bước · {template.edges.length} kết nối
           </span>
-          <Button disabled={busy} onClick={() => onSelect(template)} size="sm" className="gap-2">
+          <Button
+            disabled={busy}
+            aria-label={`${busy ? 'Đang thêm' : 'Dùng mẫu'} ${template.title}`}
+            onClick={() => onSelect(template)}
+            size="sm"
+            className="gap-2"
+          >
             {busy && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-            {busy ? 'Adding…' : 'Use template'}
+            {busy ? 'Đang thêm…' : 'Dùng mẫu'}
             {!busy && <ArrowRight className="size-3.5" />}
           </Button>
         </div>

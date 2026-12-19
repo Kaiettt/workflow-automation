@@ -11,6 +11,7 @@ import {
 interface Template {
   id: string;
   name: string;
+  label: string;
   category: string;
   description: string;
   connectors: string[];
@@ -21,32 +22,36 @@ const TEMPLATES: Template[] = [
   {
     id: 'stripe-to-postgres',
     name: 'Stripe Webhook to PostgreSQL',
-    category: 'Billing',
-    description: 'Listen for invoice.paid events, validate HMAC signature, and insert transaction records into Postgres.',
+    label: 'Chuyển webhook Stripe vào PostgreSQL',
+    category: 'Thanh toán',
+    description: 'Lắng nghe sự kiện invoice.paid, xác minh chữ ký HMAC và ghi giao dịch vào PostgreSQL.',
     connectors: ['Webhook', 'PostgreSQL'],
     icon: Database,
   },
   {
     id: 'cron-db-cleanup',
     name: 'Scheduled Database Cleanup',
-    category: 'Maintenance',
-    description: 'Daily cron job executing maintenance queries and archiving stale workflow execution logs.',
+    label: 'Dọn dẹp cơ sở dữ liệu định kỳ',
+    category: 'Bảo trì',
+    description: 'Dùng lịch cron hằng ngày để chạy truy vấn bảo trì và lưu trữ nhật ký chạy cũ.',
     connectors: ['Cron', 'PostgreSQL', 'Gmail'],
     icon: Clock,
   },
   {
     id: 'api-5xx-alert',
     name: 'HTTP 5xx Alert to Ops',
-    category: 'Monitoring',
-    description: 'Poll external endpoints every 5 minutes. If status >= 500, extract response body and notify team.',
+    label: 'Báo lỗi HTTP 5xx cho đội vận hành',
+    category: 'Giám sát',
+    description: 'Kiểm tra điểm cuối mỗi 5 phút. Nếu mã trạng thái từ 500 trở lên, lấy nội dung phản hồi và báo cho đội vận hành.',
     connectors: ['HTTP', 'Gmail'],
     icon: Activity,
   },
   {
     id: 'redis-cache-sync',
     name: 'Postgres to Redis Cache Sync',
-    category: 'Data Sync',
-    description: 'Detect updated product records in PostgreSQL and invalidate matching keys in Redis cache.',
+    label: 'Đồng bộ bộ nhớ đệm từ PostgreSQL sang Redis',
+    category: 'Đồng bộ dữ liệu',
+    description: 'Phát hiện sản phẩm được cập nhật trong PostgreSQL và vô hiệu hóa các khóa tương ứng trong Redis.',
     connectors: ['PostgreSQL', 'Redis'],
     icon: Layers,
   },
@@ -69,10 +74,10 @@ export const TemplateGrid: React.FC<TemplateGridProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between mb-8 gap-2">
           <div>
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-              Starter Templates
+              Mẫu để bắt đầu
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Pre-configured workflows you can clone and customize immediately.
+              Sao chép quy trình có sẵn rồi tùy chỉnh theo nhu cầu.
             </p>
           </div>
         </div>
@@ -91,15 +96,15 @@ export const TemplateGrid: React.FC<TemplateGridProps> = ({
                 <Plus className="size-4" />
               </div>
               <h3 className="mt-4 font-semibold text-sm text-foreground">
-                Blank Workflow
+                Quy trình trống
               </h3>
               <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                Start with an empty canvas and configure your own nodes.
+                Bắt đầu với sơ đồ trống rồi thêm và cấu hình các bước.
               </p>
             </div>
 
             <div className="mt-6 flex items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-              <span>{loading ? 'Creating...' : 'Create blank'}</span>
+              <span>{loading ? 'Đang tạo…' : 'Tạo quy trình trống'}</span>
               <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
             </div>
           </button>
@@ -125,7 +130,7 @@ export const TemplateGrid: React.FC<TemplateGridProps> = ({
                   </div>
 
                   <h3 className="font-semibold text-sm text-foreground group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-colors">
-                    {tpl.name}
+                    {tpl.label}
                   </h3>
                   <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed line-clamp-3">
                     {tpl.description}

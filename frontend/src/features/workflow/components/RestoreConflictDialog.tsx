@@ -47,20 +47,20 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <DialogTitle className="text-lg font-semibold">
-              Restore version v{targetVersionNumber}
+              Khôi phục phiên bản v{targetVersionNumber}
             </DialogTitle>
-            <Badge variant="outline">Warning</Badge>
+            <Badge variant="outline">Cảnh báo</Badge>
           </div>
           <DialogDescription>
-            Your current draft has unpublished changes.
+            Bản nháp hiện có thay đổi chưa phát hành.
           </DialogDescription>
         </DialogHeader>
 
         <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
           <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
-          <AlertTitle className="font-medium">Unpublished draft changes</AlertTitle>
+          <AlertTitle className="font-medium">Thay đổi bản nháp chưa phát hành</AlertTitle>
           <AlertDescription className="text-xs">
-            Restoring version <strong>v{targetVersionNumber}</strong> will overwrite your current draft. Choose how to handle your unpublished changes:
+            Khôi phục phiên bản <strong>v{targetVersionNumber}</strong> sẽ ghi đè bản nháp hiện tại. Hãy chọn cách xử lý thay đổi chưa phát hành:
           </AlertDescription>
         </Alert>
 
@@ -80,13 +80,13 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">Publish the draft first</span>
+                  <span className="text-sm font-medium">Phát hành bản nháp trước</span>
                   <Badge variant="secondary" className="text-[10px]">
-                    Recommended
+                    Khuyến nghị
                   </Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Save your current draft as a new version, then restore version v{targetVersionNumber} into the draft. You can return to the saved version later.
+                  Lưu bản nháp hiện tại thành phiên bản mới, rồi khôi phục phiên bản v{targetVersionNumber} vào bản nháp. Bạn có thể quay lại phiên bản vừa lưu sau.
                 </p>
               </div>
             </div>
@@ -106,9 +106,9 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
                 <Copy className="size-4" />
               </div>
               <div className="flex-1">
-                <span className="text-sm font-medium">Create a backup workflow</span>
+                <span className="text-sm font-medium">Tạo quy trình sao lưu</span>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Create a separate workflow to preserve your current draft, then restore v{targetVersionNumber} into this workflow.
+                  Tạo một quy trình riêng để giữ bản nháp hiện tại, rồi khôi phục v{targetVersionNumber} vào quy trình này.
                 </p>
               </div>
             </div>
@@ -128,9 +128,9 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
                 <Trash2 className="size-4" />
               </div>
               <div className="flex-1">
-                <span className="text-sm font-medium text-destructive">Discard changes and restore</span>
+                <span className="text-sm font-medium text-destructive">Bỏ thay đổi và khôi phục</span>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Discard all unpublished changes and restore v{targetVersionNumber}. <em>This cannot be undone after overwriting.</em>
+                  Bỏ mọi thay đổi chưa phát hành và khôi phục v{targetVersionNumber}. <em>Sau khi ghi đè, bạn không thể hoàn tác.</em>
                 </p>
               </div>
             </div>
@@ -144,7 +144,7 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            Cancel
+            Hủy
           </Button>
           <Button
             type="button"
@@ -153,7 +153,7 @@ export const RestoreConflictDialog: React.FC<RestoreConflictDialogProps> = ({
             disabled={loading}
           >
             {loading && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
-            {loading ? 'Restoring…' : 'Confirm restore'}
+            {loading ? 'Đang khôi phục…' : 'Xác nhận khôi phục'}
           </Button>
         </DialogFooter>
       </DialogContent>

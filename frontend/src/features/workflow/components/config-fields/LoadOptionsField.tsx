@@ -1,3 +1,4 @@
+import { errorText } from '@/shared/ui/error-copy';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,18 +49,18 @@ export function LoadOptionsField({
     : [...options, { value, label: value }];
 
   const placeholder = waitingForCredential
-    ? 'Choose a credential first'
+    ? 'Hãy chọn thông tin xác thực trước'
     : isFetching
-      ? 'Loading…'
+      ? 'Đang tải…'
       : options.length === 0
-        ? 'Nothing to choose'
-        : `Select ${label.toLowerCase()}`;
+        ? 'Không có lựa chọn'
+        : `Chọn ${label.toLowerCase()}`;
 
   return (
     <FieldShell
       id={id}
       label={label}
-      hint={error ? <span className="text-destructive">{error.message}</span> : hint}
+      hint={error ? <span className="text-destructive">{errorText(error.message)}</span> : hint}
     >
       <div className="flex gap-2">
         <Select
@@ -83,7 +84,7 @@ export function LoadOptionsField({
           type="button"
           variant="outline"
           size="icon"
-          aria-label={`Reload ${label.toLowerCase()}`}
+          aria-label={`Tải lại ${label.toLowerCase()}`}
           disabled={waitingForCredential || isFetching}
           onClick={() => void refetch()}
         >

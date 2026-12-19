@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { statusText } from '@/shared/ui/status-copy';
 import {
   GitBranch,
   ArrowRight,
@@ -54,11 +55,11 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="w-[300px]">Workflow name</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="hidden md:table-cell">Created</TableHead>
-            <TableHead className="hidden sm:table-cell">Last updated</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead className="w-[300px]">Tên quy trình</TableHead>
+            <TableHead>Trạng thái</TableHead>
+            <TableHead className="hidden md:table-cell">Ngày tạo</TableHead>
+            <TableHead className="hidden sm:table-cell">Cập nhật lần cuối</TableHead>
+            <TableHead className="text-right">Thao tác</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -73,7 +74,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                     {editingId === wf.id ? (
                       <div className="flex items-center gap-1">
                         <Input
-                          aria-label="Workflow name"
+                          aria-label="Tên quy trình"
                           autoFocus
                           value={editingName}
                           onChange={(event) => onChangeEditingName(event.target.value)}
@@ -89,7 +90,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                           disabled={!editingName.trim() || savingName}
                           onClick={onSaveRename}
                         >
-                          {savingName ? 'Saving…' : 'Save'}
+                          {savingName ? 'Đang lưu…' : 'Lưu'}
                         </Button>
                         <Button
                           size="sm"
@@ -98,7 +99,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                           disabled={savingName}
                           onClick={onCancelRename}
                         >
-                          Cancel
+                          Hủy
                         </Button>
                       </div>
                     ) : (
@@ -107,7 +108,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                         className="text-left font-semibold text-foreground text-sm hover:underline"
                         onClick={() => onNavigateWorkflow(wf.id)}
                       >
-                        {wf.name || 'Untitled workflow'}
+                        {wf.name || 'Quy trình chưa đặt tên'}
                       </button>
                     )}
                     <div className="text-[11px] font-mono text-muted-foreground truncate max-w-[200px]">
@@ -120,11 +121,11 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
               <TableCell>
                 <div className="flex items-center gap-1.5">
                   <Badge variant="outline" className="font-mono text-[11px] uppercase">
-                    {wf.status || 'DRAFT'}
+                    {statusText(wf.status || 'DRAFT')}
                   </Badge>
                   {wf.active && (
                     <Badge variant="secondary" className="text-[11px] text-emerald-700">
-                      Active
+                      Đang hoạt động
                     </Badge>
                   )}
                 </div>
@@ -135,7 +136,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                   <Clock className="size-3" />
                   <span>
                     {wf.createdAt
-                      ? new Date(wf.createdAt).toLocaleDateString('en-US')
+                      ? new Date(wf.createdAt).toLocaleDateString('vi-VN')
                       : '—'}
                   </span>
                 </div>
@@ -144,7 +145,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
               <TableCell className="hidden sm:table-cell text-xs text-muted-foreground">
                 <span>
                   {wf.updatedAt
-                    ? new Date(wf.updatedAt).toLocaleString('en-US')
+                    ? new Date(wf.updatedAt).toLocaleString('vi-VN')
                     : '—'}
                 </span>
               </TableCell>
@@ -158,7 +159,7 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                     onClick={() => onNavigateVersions(wf.id)}
                   >
                     <GitBranch className="size-3 text-primary" />
-                    <span>Versions</span>
+                    <span>Phiên bản</span>
                   </Button>
 
                   <Button
@@ -166,14 +167,14 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                     className="h-8 gap-1 text-xs"
                     onClick={() => onNavigateWorkflow(wf.id)}
                   >
-                    <span>Open designer</span>
+                    <span>Mở trình thiết kế</span>
                     <ArrowRight className="size-3" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Rename ${wf.name}`}
-                    title="Rename workflow"
+                    aria-label={`Đổi tên ${wf.name}`}
+                    title="Đổi tên quy trình"
                     disabled={savingName || deleting}
                     onClick={() => onStartRename(wf)}
                   >
@@ -182,8 +183,8 @@ export const WorkflowTable: React.FC<WorkflowTableProps> = ({
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Delete ${wf.name}`}
-                    title="Delete workflow"
+                    aria-label={`Xóa ${wf.name}`}
+                    title="Xóa quy trình"
                     className="text-destructive hover:text-destructive"
                     disabled={deleting}
                     onClick={() => onPromptDelete(wf)}

@@ -34,18 +34,18 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
       <div className="space-y-2">
         <div className="flex items-center gap-3">
           <Badge variant="default" className="text-sm font-mono px-3 py-1 font-bold">
-            Version v{versionNumber}
+            Phiên bản v{versionNumber}
           </Badge>
           <span className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="size-3.5" />
-            Published: {new Date(publishedAt).toLocaleString('en-US')}
+            Đã phát hành: {new Date(publishedAt).toLocaleString('vi-VN')}
           </span>
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Version details and execution controls
+          Chi tiết phiên bản và điều khiển chạy
         </h1>
         <p className="text-sm text-muted-foreground">
-          Workflow ID: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{workflowId}</code> • Version ID: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{versionId}</code>
+          Mã quy trình: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{workflowId}</code> • Mã phiên bản: <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{versionId}</code>
         </p>
       </div>
 
@@ -61,15 +61,15 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
           className="text-[10px] uppercase tracking-wide"
         >
           {streamState === 'connected'
-            ? 'Connected'
+            ? 'Đã kết nối'
             : streamState === 'reconnecting'
-              ? 'Reconnecting'
-              : 'Disconnected'}
+              ? 'Đang kết nối lại'
+              : 'Đã mất kết nối'}
         </Badge>
         {hasScheduleTrigger && (
           <Badge variant="secondary" className="gap-1.5 text-xs font-medium">
             <Clock className="size-3.5" />
-            <span>Runs on schedule when active</span>
+            <span>Chạy theo lịch khi được bật</span>
           </Badge>
         )}
         {eventTriggerNode ? (
@@ -94,10 +94,10 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
             )}
             <span>
               {isPending
-                ? 'Submitting…'
+                ? 'Đang gửi yêu cầu…'
                 : hasSelectedExecution
-                  ? 'Run again'
-                  : 'Run version'}
+                  ? 'Chạy lại'
+                  : 'Chạy phiên bản'}
             </span>
           </Button>
         )}

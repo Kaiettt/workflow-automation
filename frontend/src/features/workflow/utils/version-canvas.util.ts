@@ -16,7 +16,7 @@ export function mapDefinitionNodeToRunner(
   const key = rawNode.data?.key || rawNode.type || '';
   const label = rawNode.data?.name || rawNode.data?.key || rawNode.id;
 
-  let category = 'Action';
+  let category = 'Hành động';
   let iconType: ExecutionCanvasNodeData['iconType'] = 'action';
   let detail = key;
 
@@ -26,21 +26,21 @@ export function mapDefinitionNodeToRunner(
     key.includes('webhook') ||
     key.includes('manual')
   ) {
-    category = 'Trigger';
+    category = 'Kích hoạt';
     iconType = 'webhook';
     detail = key;
   } else if (key.startsWith('logic.') || key.includes('filter')) {
-    category = 'Logic';
+    category = 'Điều kiện';
     iconType = 'filter';
     detail = rawNode.data?.config?.field
       ? `${String(rawNode.data.config.field)} ${String(rawNode.data?.config?.operator || '==')} ${String(rawNode.data?.config?.value || '')}`
       : 'amount >= 50';
   } else if (key.includes('postgres') || key.includes('db') || key.includes('sql') || key.includes('sheet')) {
-    category = 'Action';
+    category = 'Hành động';
     iconType = 'database';
     detail = key.includes('sheet') ? 'readRows()' : 'INSERT orders';
   } else if (key.includes('mail') || key.includes('gmail')) {
-    category = 'Action';
+    category = 'Hành động';
     iconType = 'mail';
     detail = 'sendMail()';
   }

@@ -38,11 +38,11 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(keyId);
-      setCopyMessage(keyId === 'all-json' ? 'JSON copied.' : 'Expression copied to clipboard.');
+      setCopyMessage(keyId === 'all-json' ? 'Đã sao chép JSON.' : 'Đã sao chép biểu thức.');
       window.setTimeout(() => setCopiedKey(null), 2000);
       window.setTimeout(() => setCopyMessage(''), 3000);
     } catch {
-      setCopyMessage('Could not copy. Check your browser clipboard permissions.');
+      setCopyMessage('Không sao chép được. Hãy kiểm tra quyền truy cập bộ nhớ tạm của trình duyệt.');
     }
   };
 
@@ -53,23 +53,23 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
       {/* Top Status & Info */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5 font-medium text-foreground">
-          <span>Output preview</span>
+          <span>Xem trước đầu ra</span>
         </div>
         <Badge
           variant={isLive ? 'default' : 'secondary'}
           className="text-[10px] font-mono px-1.5 py-0"
         >
-          {isLive ? 'Live data' : 'Sample data'}
+          {isLive ? 'Dữ liệu thực tế' : 'Dữ liệu mẫu'}
         </Badge>
       </div>
 
       <p className="text-[11px] text-muted-foreground leading-relaxed">
-        {sampleInfo?.description || 'Data produced by this node when it runs.'}
+        {sampleInfo?.description || 'Dữ liệu do bước này tạo ra khi chạy.'}
       </p>
 
       {/* Mode Selector for Expressions */}
       <div className="flex items-center justify-between rounded-md border border-border bg-muted/40 p-1.5">
-        <span className="text-[11px] text-muted-foreground font-medium">Expression format</span>
+        <span className="text-[11px] text-muted-foreground font-medium">Cú pháp biểu thức</span>
         <div className="flex gap-1">
           <button
             type="button"
@@ -80,7 +80,7 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Current item
+            Mục hiện tại
           </button>
           <button
             type="button"
@@ -91,7 +91,7 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            Named node
+            Bước theo tên
           </button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
       {sampleInfo?.shortcuts && sampleInfo.shortcuts.length > 0 && (
         <div className="space-y-1.5">
           <div className="flex items-center gap-1 font-semibold text-[11px] text-primary">
-            <span>Copy an expression for a downstream node</span>
+            <span>Sao chép biểu thức để dùng ở bước sau</span>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -113,8 +113,8 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
                   key={i}
                   onClick={() => void handleCopy(expr, `sc-${i}`)}
                   className="group flex w-full cursor-pointer items-center justify-between rounded-md border border-border/70 bg-card p-2 text-left transition-all hover:border-primary hover:bg-primary/5 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title={`Click to copy: ${expr}`}
-                  aria-label={`Copy ${expr}`}
+                  title={`Bấm để sao chép: ${expr}`}
+                  aria-label={`Sao chép ${expr}`}
                 >
                   <div className="flex flex-col gap-0.5 min-w-0 pr-2">
                     <div className="flex items-center gap-1.5">
@@ -130,7 +130,7 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
                     </code>
                   </div>
                   <span className="size-6 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true">
-                    {isCopied ? 'Copied' : 'Copy'}
+                    {isCopied ? 'Đã sao chép' : 'Sao chép'}
                   </span>
                 </button>
               );
@@ -142,7 +142,7 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
       {/* Formatted JSON Box */}
       <div className="space-y-1">
         <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-          <span>Output JSON</span>
+          <span>JSON đầu ra</span>
           <Button
             type="button"
             variant="ghost"
@@ -150,7 +150,7 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
             onClick={() => handleCopy(jsonString, 'all-json')}
             className="h-6 gap-1 text-[10px]"
           >
-            {copiedKey === 'all-json' ? 'Copied' : 'Copy JSON'}
+            {copiedKey === 'all-json' ? 'Đã sao chép' : 'Sao chép JSON'}
           </Button>
         </div>
 

@@ -25,16 +25,16 @@ describe('AdminBillingPage', () => {
 
   it('shows plans by default and lets admins switch to subscription search', () => {
     render(<AdminBillingPage />);
-    expect(screen.getByRole('heading', { name: 'Billing management' }).textContent).toBe('Billing management');
-    expect(screen.getByRole('tab', { name: 'Plans' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Subscriptions' }));
-    expect(screen.getByRole('searchbox', { name: 'Search subscriptions by email' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Quản lý thanh toán' }).textContent).toBe('Quản lý thanh toán');
+    expect(screen.getByRole('tab', { name: 'Gói dịch vụ' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Đăng ký dịch vụ' }));
+    expect(screen.getByRole('searchbox', { name: 'Tìm đăng ký theo email' })).toBeTruthy();
   });
 
   it('shows the completed revenue date range controls', () => {
     render(<AdminBillingPage />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Revenue' }));
-    expect(screen.getByLabelText('From').getAttribute('type')).toBe('date');
-    expect(screen.getByLabelText('To').getAttribute('type')).toBe('date');
+    fireEvent.click(screen.getByRole('tab', { name: 'Doanh thu' }));
+    expect(screen.getByLabelText('Từ').getAttribute('type')).toBe('date');
+    expect(screen.getByLabelText('Đến').getAttribute('type')).toBe('date');
   });
 });
