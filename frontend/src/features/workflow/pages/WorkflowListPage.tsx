@@ -24,6 +24,7 @@ import { TemplateGalleryDialog } from '../components/TemplateGalleryDialog';
 import { DeleteWorkflowDialog } from '../components/dialogs/DeleteWorkflowDialog';
 import { WorkflowTable } from '../components/workflow-list/WorkflowTable';
 import type { WorkflowTemplate } from '../templates/catalog';
+import { NotificationBell } from '@/features/notifications';
 
 export const WorkflowListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -116,6 +117,7 @@ export const WorkflowListPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+              <NotificationBell />
               <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" aria-label="Back to home" nativeButton={false} render={<Link to="/" />}>
                 <Home className="size-3.5" />
                 <span className="hidden sm:inline">Home</span>

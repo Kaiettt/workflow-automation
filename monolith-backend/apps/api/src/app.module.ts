@@ -12,6 +12,7 @@ import { ExecutionModule } from '@app/execution';
 import { TriggersModule } from '@app/triggers';
 import { SubscriptionModule } from '@app/subscription';
 import { PaymentModule } from '@app/payment';
+import { NotificationsModule } from '@app/notifications';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PaymentModule } from '@app/payment';
     TriggersModule,
     SubscriptionModule,
     PaymentModule,
+    NotificationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
