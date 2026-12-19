@@ -1,6 +1,5 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { PlanCode, SubscriptionStatus } from '@prisma/client';
-import { NotificationType, NotificationWriter } from '@app/notifications';
 import {
   SUBSCRIPTION_PLAN_REPOSITORY,
   SUBSCRIPTION_REPOSITORY,
@@ -21,9 +20,6 @@ export class SubscriptionLifecycleService {
     private readonly subscriptionRepository: SubscriptionRepository,
     @Inject(SUBSCRIPTION_PLAN_REPOSITORY)
     private readonly planRepository: SubscriptionPlanRepository,
-    @Optional()
-    @Inject(NotificationWriter)
-    private readonly notifications?: NotificationWriter,
   ) {}
 
   async handlePaymentCompleted(event: {
@@ -38,7 +34,7 @@ export class SubscriptionLifecycleService {
       );
     }
     const periodStart = new Date();
-    const fulfillment = await this.subscriptionRepository.applyPaidPlan({
+    await this.subscriptionRepository.applyPaidPlan({
       userId: event.userId,
       planId: plan.id,
       orderCode: event.orderCode,
@@ -46,18 +42,6 @@ export class SubscriptionLifecycleService {
       periodEnd: new Date(periodStart.getTime() + BILLING_PERIOD_MS),
       totalQuota: plan.monthlyQuota,
     });
-    if (fulfillment.previousPlanId && fulfillment.previousPlanId !== plan.id) {
-      const previousPlan = await this.planRepository.findById(
-        fulfillment.previousPlanId,
-      );
-      await this.notifications?.create({
-        userId: event.userId,
-        idempotencyKey: `plan-change:payment:${event.orderCode}`,
-        type: NotificationType.PLAN_CHANGED,
-        title: 'Subscription plan changed',
-        body: `Your plan changed from ${previousPlan?.name ?? 'your previous plan'} to ${plan.name}.`,
-      });
-    }
   }
 
   async scheduleDowngrade(
@@ -123,28 +107,9 @@ export class SubscriptionLifecycleService {
       periodEnd: new Date(periodStart.getTime() + BILLING_PERIOD_MS),
       totalQuota: freePlan.monthlyQuota,
     });
-    if (subscription.plan && subscription.plan.code !== freePlan.code) {
-      await this.notifications?.create({
-        userId,
-        idempotencyKey: `plan-change:${subscription.id}:free:${periodStart.toISOString()}`,
-        type: NotificationType.PLAN_CHANGED,
-        title: 'Subscription plan changed',
-        body: `Your plan changed from ${subscription.plan.name} to ${freePlan.name}.`,
-      });
-    }
   }
 
-  async runScheduledLifecycle(now = new Date()): Promise<void> {
-    const transitions =
-      await this.subscriptionRepository.applyDueLifecycleTransitions(now);
-    for (const transition of transitions) {
-      await this.notifications?.create({
-        userId: transition.userId,
-        idempotencyKey: transition.idempotencyKey,
-        type: NotificationType.PLAN_CHANGED,
-        title: 'Subscription plan changed',
-        body: `Your plan changed from ${transition.previousPlanCode} to ${transition.newPlanCode}.`,
-      });
-    }
+  runScheduledLifecycle(now = new Date()): Promise<void> {
+    return this.subscriptionRepository.applyDueLifecycleTransitions(now);
   }
 }

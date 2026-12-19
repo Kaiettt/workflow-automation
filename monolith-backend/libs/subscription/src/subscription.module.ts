@@ -13,10 +13,9 @@ import { PrismaSubscriptionRepository } from './infrastructure/persistence/prism
 import { PrismaSubscriptionPlanRepository } from './infrastructure/persistence/prisma-subscription-plan.repository';
 import { SubscriptionLifecycleService } from './application/services/subscription-lifecycle.service';
 import { GetCurrentSubscriptionHandler } from './application/queries/get-current-subscription.query';
-import { NotificationCoreModule } from '@app/notifications';
 
 @Module({
-  imports: [PrismaModule, CqrsModule, NotificationCoreModule],
+  imports: [PrismaModule, CqrsModule],
   providers: [
     {
       provide: SUBSCRIPTION_REPOSITORY,

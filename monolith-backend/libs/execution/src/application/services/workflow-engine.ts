@@ -1,5 +1,4 @@
-import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
-import { NotificationType, NotificationWriter } from '@app/notifications';
+import { Injectable, Optional } from '@nestjs/common';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
 import { WorkflowVersionForExecution } from '../../domain/models/execution.types';
 import {
@@ -42,16 +41,12 @@ export interface StartRunInput {
 // path and the queue processor (webhook).
 @Injectable()
 export class WorkflowEngine {
-  private readonly logger = new Logger(WorkflowEngine.name);
   constructor(
     private readonly repository: ExecutionRepository,
     private readonly catalog: NodeCatalogPort,
     private readonly runner: NodeRunner,
     private readonly observer: NodeExecutionObserver,
     @Optional() private readonly eventPublisher?: ExecutionEventPublisher,
-    @Optional()
-    @Inject(NotificationWriter)
-    private readonly notifications?: NotificationWriter,
   ) {}
 
   static create(
@@ -61,7 +56,6 @@ export class WorkflowEngine {
       getConfigSchemas: () => Promise.resolve(new Map()),
     },
     eventPublisher?: ExecutionEventPublisher,
-    notifications?: NotificationWriter,
   ): WorkflowEngine {
     const observer = new NodeExecutionObserver(repository, eventPublisher);
     const runner = NodeRunner.create(repository, executors, eventPublisher);
@@ -71,7 +65,6 @@ export class WorkflowEngine {
       runner,
       observer,
       eventPublisher,
-      notifications,
     );
   }
 
@@ -133,30 +126,6 @@ export class WorkflowEngine {
         ts: finishedAt.toISOString(),
       };
       await publishExecutionEventSafely(this.eventPublisher, event);
-      try {
-        await this.notifications?.create({
-          userId: version.workflowOwnerId,
-          idempotencyKey: `execution:${executionId}:terminal`,
-          type:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? NotificationType.WORKFLOW_SUCCEEDED
-              : NotificationType.WORKFLOW_FAILED,
-          title:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? 'Workflow completed successfully'
-              : 'Workflow execution failed',
-          body:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? 'Your workflow run completed successfully.'
-              : 'A workflow run failed. Open the workflow to review its execution.',
-          targetId: version.workflowId,
-        });
-      } catch (error) {
-        this.logger.error(
-          `Could not create notification for execution ${executionId}`,
-          error instanceof Error ? error.stack : undefined,
-        );
-      }
     }
     return finalStatus;
   }
