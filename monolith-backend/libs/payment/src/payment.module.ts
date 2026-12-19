@@ -22,6 +22,7 @@ import {
 } from './infrastructure/queue/billing-maintenance.processor';
 import { PAYMENT_EVENT_DISPATCHER } from './application/ports/payment-event-dispatcher';
 import { BullMqPaymentEventDispatcher } from './infrastructure/queue/bullmq-payment-event-dispatcher';
+import { NotificationCoreModule } from '@app/notifications';
 
 const CommandHandlers = [
   CreateCheckoutHandler,
@@ -40,6 +41,7 @@ const QueryHandlers = [
     CqrsModule,
     PrismaModule,
     SubscriptionModule,
+    NotificationCoreModule,
     AuthModule,
     BullModule.registerQueue({ name: BILLING_MAINTENANCE_QUEUE }),
   ],

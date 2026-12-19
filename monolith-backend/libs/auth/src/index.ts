@@ -8,3 +8,4 @@ export * from './infrastructure/guards/roles.guard';
 export * from './infrastructure/decorators/current-user.decorator';
 export * from './infrastructure/decorators/roles.decorator';
 export * from './infrastructure/decorators/public.decorator';
+export * from './application/session-access.port';

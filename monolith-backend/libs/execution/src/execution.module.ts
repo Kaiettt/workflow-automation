@@ -63,12 +63,14 @@ import { NodeExecutionObserver } from './application/services/node-execution-obs
 import { OnceExecutionStrategy } from './application/services/strategies/once-execution.strategy';
 import { PerItemExecutionStrategy } from './application/services/strategies/per-item-execution.strategy';
 import { NodeRunner } from './application/services/node-runner';
+import { NotificationCoreModule } from '@app/notifications';
 
 @Module({
   imports: [
     CqrsModule,
     PrismaModule,
     SubscriptionModule,
+    NotificationCoreModule,
     AuthModule,
     AppsModule,
     NodeLibraryModule,
