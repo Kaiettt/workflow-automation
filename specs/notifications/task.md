@@ -8,6 +8,7 @@
 - [x] Add frontend feature API/hooks/SSE and header UI; test notification read and workflow navigation.
 - [x] Verify frontend/backend lint, type checks, and builds; record exact commands/results here.
 - [x] Replace notification barrel imports with direct module or contract paths, export the event-publisher port from `NotificationCoreModule`, and verify bundled startup (SCN-NOT-10).
+- [x] Restore notification feature code lost during the master sync: header bell mounts, Prisma notification model and migration contract, subscription plan-transition reporting, and Jest/TypeScript path mappings.
 
 ## TDD evidence
 
@@ -32,3 +33,15 @@ The initial failing Red results were not captured before production implementati
 - Backend lint: `npm run lint:ci` — passed.
 - Backend production build: `npm run build` — exit code 0; webpack compiled successfully. Nest printed two `spawn EPERM` messages from blocked subprocesses.
 - Runtime: `node dist/apps/api/main.js` loaded `AuthModule` and `NotificationsModule`, mapped the notification routes, and reported neither `UndefinedModuleException` nor a notification-provider DI error. Startup then failed during `PrismaModule` initialization with Prisma `P1011` (`Error opening a TLS connection: No credentials are available in the security package`), so a full API listen/HTTP check could not be verified with the current database environment.
+
+## Merge conflict recovery evidence
+
+- Frontend focused tests: `npx vitest run src/features/home/components/Navbar.test.tsx src/features/notifications/components/NotificationBell.test.tsx --environment jsdom --pool=threads --maxWorkers=2` — 2 files, 6 tests passed.
+- Frontend lint: `npm run lint` — passed.
+- Frontend build: `npm run build` — passed; Vite reported the existing large-chunk warning.
+- Backend focused regression tests: `npx jest test/unit/notifications test/unit/execution/application/workflow-notification.spec.ts test/unit/subscription/subscription-lifecycle.service.spec.ts test/unit/subscription/prisma-subscription-lifecycle.spec.ts test/unit/payment/billing-maintenance.processor.spec.ts --runInBand` — 7 suites, 24 tests passed.
+- Backend type check: `npx tsc --noEmit --pretty false` — passed.
+- Backend lint: `npm run lint:ci` — passed.
+- Backend build: `npm run build` — exit code 0; webpack compiled successfully, with two `spawn EPERM` messages from blocked Nest subprocesses.
+- Backend dev startup: `npm run start:dev` — Prisma seed completed and Nest logged `Nest application successfully started`; notification controller routes were mapped.
+- Full frontend `npm test` and backend `npm test -- --runInBand` were attempted but stopped after remaining active without results. The focused tests above passed; full-suite completion is not claimed.

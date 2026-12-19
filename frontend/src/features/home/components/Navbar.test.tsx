@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuthStore } from '@/features/auth';
 import { Navbar } from './Navbar';
 
+vi.mock('@/features/notifications', () => ({
+  NotificationBell: () => null,
+}));
+
 describe('Navbar', () => {
   beforeEach(() => {
     useAuthStore.getState().logout();
