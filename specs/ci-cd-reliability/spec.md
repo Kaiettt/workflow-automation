@@ -11,7 +11,7 @@ Improve CI runtime parity and backend operational readiness, then add security a
 - **AC-03 Graceful shutdown:** NestJS handles SIGTERM/SIGINT through shutdown hooks so providers and BullMQ workers can close cleanly.
 - **AC-04 Image security:** CI scans the filesystem and built backend image with Trivy, reports HIGH/CRITICAL findings, and remains non-blocking initially.
 - **AC-05 Stable CI status:** An aggregate `ci-ok` check reflects all required CI jobs and can be selected as the stable branch protection check.
-- **AC-06 Dependency and code security:** Dependabot covers frontend/backend npm, GitHub Actions, and Docker; CodeQL analyzes TypeScript.
+- **AC-06 Dependency and code security:** CodeQL analyzes TypeScript and CI scans dependencies and images.
 - **AC-07 Backend deployment:** After successful CI for a `master` push, CD requests a Render deployment, waits for success, and smoke-tests `/api/health`.
 - **AC-08 Frontend deployment:** Vercel deploys the same CI-passed SHA only after backend deployment and smoke testing succeed.
 - **AC-09 Operational guidance:** Repository documentation identifies required GitHub, Render, and Vercel setup and deployment rollback steps.
