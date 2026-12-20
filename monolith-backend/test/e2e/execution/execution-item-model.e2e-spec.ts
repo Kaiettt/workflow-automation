@@ -1,3 +1,4 @@
+import { SubscriptionProvisioningService } from '@app/subscription';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Server } from 'node:http';
@@ -93,6 +94,9 @@ describe('Execution item model (e2e)', () => {
         name: 'E2E Item Model',
       },
     });
+    await app
+      .get(SubscriptionProvisioningService)
+      .allocateDefaultFreeSubscription(ownerId);
   });
 
   afterAll(async () => {

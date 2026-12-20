@@ -1,3 +1,4 @@
+import { SubscriptionProvisioningService } from '@app/subscription';
 // Real HTTP, Postgres, Redis and BullMQ worker: a webhook workflow calls a web
 // API with a bearer credential, and the same call to an internal address is
 // refused unless private addresses are allowed.
@@ -143,6 +144,9 @@ describe('HTTP Request node (e2e)', () => {
         name: 'HTTP E2E User',
       },
     });
+    await app
+      .get(SubscriptionProvisioningService)
+      .allocateDefaultFreeSubscription(ownerId);
   });
 
   afterAll(async () => {
