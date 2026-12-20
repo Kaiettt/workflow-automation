@@ -27,9 +27,9 @@ describe('PublishValidationAlert', () => {
         expect(screen.getByRole('alert').textContent).toContain(
             'Required field "body" is missing for Send Gmail.',
         );
-        expect(screen.getByText('Field: body')).toBeTruthy();
+        expect(screen.getByText('Trường: body')).toBeTruthy();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Focus node action-1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Đi đến bước action-1' }));
         expect(onFocusNode).toHaveBeenCalledWith('action-1');
     });
 });

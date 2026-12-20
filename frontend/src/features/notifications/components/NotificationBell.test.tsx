@@ -78,10 +78,11 @@ describe("NotificationBell", () => {
     );
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Notifications, 1 unread" }),
+      screen.getByRole("button", { name: "Thông báo, 1 mục chưa đọc" }),
     );
+    expect(screen.getByText("Mở quy trình để xem chi tiết lượt chạy.")).toBeTruthy();
     fireEvent.click(
-      await screen.findByRole("button", { name: /Workflow execution failed/ }),
+      await screen.findByRole("button", { name: /Chạy quy trình thất bại/ }),
     );
 
     await waitFor(() =>

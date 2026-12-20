@@ -42,12 +42,12 @@ export function CredentialPicker({
   const selected = credentials.some((c) => c.id === value) ? value : null;
 
   const placeholder = isLoading
-    ? 'Loading...'
+    ? 'Đang tải…'
     : isError
-      ? 'Could not load saved connections'
+      ? 'Không tải được các kết nối đã lưu'
       : credentials.length === 0
-        ? 'Nothing saved yet'
-        : 'Select a connection';
+        ? 'Chưa có kết nối đã lưu'
+        : 'Chọn kết nối';
 
   return (
     <FieldShell
@@ -55,9 +55,9 @@ export function CredentialPicker({
       label={label}
       hint={
         !connectorKey
-          ? 'Choose a provider first'
+          ? 'Hãy chọn nhà cung cấp trước'
           : isError
-            ? 'Saved connections could not be loaded. Check your network and reopen the node.'
+            ? 'Không tải được các kết nối đã lưu. Hãy kiểm tra mạng rồi mở lại bước này.'
             : undefined
       }
     >
@@ -94,7 +94,7 @@ export function CredentialPicker({
             disabled={connector?.allowNewCredentials === false}
             onClick={() => setDialogOpen(true)}
           >
-            + Add connection
+            + Thêm kết nối
           </Button>
           {connector?.oauth2 && selected && (
             <>
@@ -106,7 +106,7 @@ export function CredentialPicker({
                 disabled={reconnect.pending}
                 onClick={() => void reconnect.connect(selected)}
               >
-                {reconnect.pending ? 'Waiting for sign-in...' : 'Reconnect'}
+                {reconnect.pending ? 'Đang chờ đăng nhập…' : 'Kết nối lại'}
               </Button>
               {reconnect.error && <p className="text-xs text-destructive">{reconnect.error}</p>}
             </>
@@ -161,9 +161,9 @@ export function OAuthField({
         onClick={onConnect}
       >
         {connecting && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
-        {connecting ? 'Connecting…' : `Connect ${connector?.name ?? connectorName}`}
+        {connecting ? 'Đang kết nối…' : `Kết nối ${connector?.name ?? connectorName}`}
       </Button>
-      {connected && <p className="text-xs text-green-600">✓ Connected</p>}
+      {connected && <p className="text-xs text-green-600">✓ Đã kết nối</p>}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </FieldShell>
   );

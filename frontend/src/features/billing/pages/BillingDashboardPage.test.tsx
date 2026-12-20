@@ -59,15 +59,15 @@ describe('BillingDashboardPage', () => {
   it('shows a dismissible confirmation banner when redirected after a successful payment', () => {
     renderDashboard({ pathname: '/billing', state: { paymentSuccess: true, orderCode: 'txn-1' } });
 
-    expect(screen.getByText(/payment confirmed/i)).toBeTruthy();
+    expect(screen.getByText(/Đã xác nhận thanh toán/i)).toBeTruthy();
     expect(screen.getByText(/txn-1/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
-    expect(screen.queryByText(/payment confirmed/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Bỏ qua/i }));
+    expect(screen.queryByText(/Đã xác nhận thanh toán/i)).toBeNull();
   });
 
   it('does not show the payment confirmation banner on normal navigation', () => {
     renderDashboard('/billing');
-    expect(screen.queryByText(/payment confirmed/i)).toBeNull();
+    expect(screen.queryByText(/Đã xác nhận thanh toán/i)).toBeNull();
   });
 });

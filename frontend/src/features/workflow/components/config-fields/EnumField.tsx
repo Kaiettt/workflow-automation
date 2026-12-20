@@ -5,6 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import { FieldShell } from './FieldShell';
 
 interface EnumFieldProps {
@@ -18,7 +19,7 @@ interface EnumFieldProps {
 }
 
 export function EnumField({ id, label, options, labels, value, onChange }: EnumFieldProps) {
-  const labelOf = (option: string) => labels?.[option] ?? option;
+  const labelOf = (option: string) => nodeCatalogText(labels?.[option] ?? option);
   return (
     <FieldShell id={id} label={label}>
       <Select
@@ -27,7 +28,7 @@ export function EnumField({ id, label, options, labels, value, onChange }: EnumF
         items={options.map((option) => ({ value: option, label: labelOf(option) }))}
       >
         <SelectTrigger id={id} className="w-full">
-          <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
+          <SelectValue placeholder={`Chọn ${label.toLowerCase()}`} />
         </SelectTrigger>
         <SelectContent>
           {options.map((option) => (

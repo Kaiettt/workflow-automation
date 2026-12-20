@@ -77,13 +77,13 @@ describe('AddCredentialDialog', () => {
     });
     const onSaved = renderDialog('twilio');
 
-    expect(await screen.findByText('Connect Twilio')).toBeTruthy();
+    expect(await screen.findByText('Kết nối Twilio')).toBeTruthy();
     const token = screen.getByLabelText('Auth Token') as HTMLInputElement;
     expect(token.type).toBe('password');
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: ' Shop ' } });
+    fireEvent.change(screen.getByLabelText('Tên'), { target: { value: ' Shop ' } });
     fireEvent.change(screen.getByLabelText('Account SID'), { target: { value: 'AC1' } });
     fireEvent.change(token, { target: { value: 'secret ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('cred-1'));
     expect(mockCredentialApi.create).toHaveBeenCalledWith('twilio', {
@@ -98,9 +98,9 @@ describe('AddCredentialDialog', () => {
     ]);
     renderDialog('openai');
 
-    expect(await screen.findByText('Connect OpenAI')).toBeTruthy();
-    expect((screen.getByLabelText('API key') as HTMLInputElement).type).toBe('password');
-    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(
+    expect(await screen.findByText('Kết nối OpenAI')).toBeTruthy();
+    expect((screen.getByLabelText('Khóa API') as HTMLInputElement).type).toBe('password');
+    expect((screen.getByRole('button', { name: 'Lưu' }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
@@ -123,10 +123,10 @@ describe('AddCredentialDialog', () => {
     const onSaved = renderDialog('facebookMessengerOAuth2');
 
     expect(await screen.findByDisplayValue(facebook.oauth2.redirectUrl)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Shop app' } });
-    fireEvent.change(screen.getByLabelText('App ID'), { target: { value: '123' } });
-    fireEvent.change(screen.getByLabelText('App Secret'), { target: { value: 's3cret' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save & connect' }));
+    fireEvent.change(screen.getByLabelText('Tên'), { target: { value: 'Shop app' } });
+    fireEvent.change(screen.getByLabelText('Mã ứng dụng'), { target: { value: '123' } });
+    fireEvent.change(screen.getByLabelText('Khóa bí mật ứng dụng'), { target: { value: 's3cret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu và kết nối' }));
 
     await waitFor(() => expect(mockTriggerApi.oauth2Start).toHaveBeenCalledWith('cred-fb'));
     expect(mockCredentialApi.create).toHaveBeenCalledWith('facebookMessengerOAuth2', {

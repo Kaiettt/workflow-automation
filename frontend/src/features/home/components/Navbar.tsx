@@ -32,23 +32,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onCreateWorkflow, onOpenAuthModa
 
           <nav className="hidden md:flex items-center gap-5 text-xs font-medium text-muted-foreground">
             <Link to="/workflows" className="text-foreground font-semibold hover:text-primary transition-colors flex items-center gap-1">
-              <span>Workflows</span>
+              <span>Quy trình</span>
             </Link>
             <a href="#templates" className="hover:text-foreground transition-colors">
-              Templates
+              Quy trình mẫu
             </a>
             <a href="#canvas" className="hover:text-foreground transition-colors">
-              Canvas
+              Sơ đồ
             </a>
             <a href="#features" className="hover:text-foreground transition-colors">
-              Architecture
+              Kiến trúc
             </a>
           </nav>
         </div>
 
         {/* Right Actions */}
         <div className="flex items-center gap-3">
-          {isAuthenticated && role === 'ADMIN' && <Button variant="outline" size="sm" aria-label="Admin" nativeButton={false} render={<Link to="/admin" />}><Shield className="size-3.5" /><span className="hidden sm:inline">Admin</span></Button>}
+          {isAuthenticated && role === 'ADMIN' && <Button variant="outline" size="sm" aria-label="Quản trị" nativeButton={false} render={<Link to="/admin" />}><Shield className="size-3.5" /><span className="hidden sm:inline">Quản trị</span></Button>}
           <a
             href="https://github.com/Kaiettt/workflow-automation"
             target="_blank"
@@ -72,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onCreateWorkflow, onOpenAuthModa
               className="rounded-lg border-border text-xs font-medium px-3 py-1.5 h-8 gap-1.5"
             >
               <LogIn className="size-3.5" />
-              <span>Sign In</span>
+              <span>Đăng nhập</span>
             </Button>
           )}
 
@@ -80,12 +80,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onCreateWorkflow, onOpenAuthModa
             onClick={onCreateWorkflow}
             disabled={loading}
             size="sm"
-            aria-label={loading ? 'Creating...' : 'New Workflow'}
+            aria-label={loading ? 'Đang tạo…' : 'Quy trình mới'}
             className="rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 font-medium text-xs px-3 py-1.5 h-8"
           >
             <Plus className="size-3.5 mr-1" />
-            <span className="hidden sm:inline">{loading ? 'Creating...' : 'New Workflow'}</span>
-            <span className="sm:hidden">{loading ? 'Creating…' : 'New'}</span>
+            <span className="hidden sm:inline">{loading ? 'Đang tạo…' : 'Quy trình mới'}</span>
+            <span className="sm:hidden">{loading ? 'Đang tạo…' : 'Tạo mới'}</span>
           </Button>
         </div>
     </AppHeader>

@@ -77,13 +77,13 @@ export function NodeTypesPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Quản lý loại node"
-        description="Theo dõi mức sử dụng, hiển thị trong bảng chọn và quyền thực thi của từng loại node."
+        title="Quản lý loại bước"
+        description="Theo dõi mức sử dụng, chế độ hiển thị trong bảng chọn và quyền thực thi của từng loại bước."
         eyebrow="Danh mục & Chính sách"
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-2">
-          <Label htmlFor="node-search">Tìm loại node</Label>
+          <Label htmlFor="node-search">Tìm loại bước</Label>
           <Input
             id="node-search"
             maxLength={100}
@@ -137,7 +137,7 @@ export function NodeTypesPage() {
           </select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="connector-search">Tìm connector</Label>
+          <Label htmlFor="connector-search">Tìm trình kết nối</Label>
           <Input
             id="connector-search"
             maxLength={100}
@@ -147,19 +147,19 @@ export function NodeTypesPage() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="node-connector">Connector</Label>
+          <Label htmlFor="node-connector">Trình kết nối</Label>
           <select
             id="node-connector"
             className={selectClass + " w-full"}
             value={filter.connectorId ?? ""}
             onChange={(event) => update("connectorId", event.target.value)}
           >
-            <option value="">Tất cả connector</option>
+            <option value="">Tất cả trình kết nối</option>
             {filter.connectorId &&
               !connectors.data?.items.some(
                 (connector) => connector.id === filter.connectorId,
               ) && (
-                <option value={filter.connectorId}>Connector đã chọn</option>
+                <option value={filter.connectorId}>Trình kết nối đã chọn</option>
               )}
             {connectors.data?.items.map((connector) => (
               <option key={connector.id} value={connector.id}>
@@ -169,7 +169,7 @@ export function NodeTypesPage() {
           </select>
           {connectors.isError && (
             <p role="alert" className="text-xs text-destructive">
-              Không thể tải connector. Hãy thử tìm lại.
+              Không tải được trình kết nối. Hãy thử tìm lại.
             </p>
           )}
         </div>
@@ -199,14 +199,13 @@ export function NodeTypesPage() {
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Số workflow nháp chỉ tính workflow ở trạng thái DRAFT. Số đã phát hành
-        chỉ tính phiên bản hiện hành.
+        Số bản nháp chỉ tính quy trình ở trạng thái bản nháp. Số quy trình đã phát hành chỉ tính phiên bản hiện hành.
       </p>
       <QueryFeedback
         pending={query.isLoading}
         error={query.isError}
-        loadingText="Đang tải loại node…"
-        errorText="Không thể tải danh mục loại node."
+        loadingText="Đang tải các loại bước…"
+        errorText="Không tải được danh mục loại bước."
         onRetry={() => {
           void query.refetch();
         }}

@@ -24,10 +24,10 @@ export function ExecutionTable({
         <TableHeader>
           <TableRow>
             {[
-              "Execution ID",
-              "Workflow",
+              "Mã lượt chạy",
+              "Quy trình",
               "Chủ sở hữu",
-              "Trigger",
+              "Kích hoạt",
               "Trạng thái",
               "Vào hàng đợi",
               "Thời gian chạy",
@@ -44,7 +44,7 @@ export function ExecutionTable({
                 colSpan={8}
                 className="py-12 text-center text-muted-foreground"
               >
-                Không tìm thấy execution phù hợp.
+                Không tìm thấy lượt chạy phù hợp.
               </TableCell>
             </TableRow>
           )}

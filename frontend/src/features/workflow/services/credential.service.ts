@@ -1,5 +1,6 @@
 import { credentialApi } from '../api/credential.api';
 import { orderedProperties, propertyTitle } from '../utils/node-config';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import type {
   ConnectorSummary,
   CredentialFormField,
@@ -7,7 +8,7 @@ import type {
 } from '../types/credential.types';
 
 // Connectors whose schema declares no field take a single API key.
-const API_KEY_FIELD: CredentialFormField = { key: 'api_key', title: 'API key', secret: true };
+const API_KEY_FIELD: CredentialFormField = { key: 'api_key', title: 'Khóa API', secret: true };
 
 export const credentialService = {
   list: (connectorKey: string): Promise<CredentialSummary[]> =>
@@ -36,7 +37,7 @@ export const credentialService = {
       key,
       title: propertyTitle(key, property),
       secret: property['x-secret'] === true,
-      ...(typeof property.description === 'string' ? { description: property.description } : {}),
+      ...(typeof property.description === 'string' ? { description: nodeCatalogText(property.description) } : {}),
     }));
     return fields.length > 0 ? fields : [API_KEY_FIELD];
   },

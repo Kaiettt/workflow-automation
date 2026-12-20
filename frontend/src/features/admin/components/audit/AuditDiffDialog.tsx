@@ -83,7 +83,7 @@ export function AuditDiffDialog({
                 <dd className="mt-1 break-all font-mono text-xs text-muted-foreground">
                   {event.actorId ??
                     (event.actorType === "SYSTEM"
-                      ? "SYSTEM"
+                      ? "HỆ THỐNG"
                       : "Không ghi nhận")}
                 </dd>
               </div>

@@ -19,11 +19,11 @@ export function TestEventPanel({ workflowId, nodeId, draftSaving }: TestEventPan
   return (
     <section className="space-y-2 rounded-lg border border-dashed border-border p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium">Test event</p>
+        <p className="text-xs font-medium">Sự kiện thử nghiệm</p>
         {listen?.status === 'waiting' ? (
           <Button type="button" size="sm" variant="outline" onClick={() => void stop()}>
             <Square className="size-3.5" />
-            Stop
+            Dừng
           </Button>
         ) : (
           <Button
@@ -33,24 +33,23 @@ export function TestEventPanel({ workflowId, nodeId, draftSaving }: TestEventPan
             disabled={starting || draftSaving}
           >
             {starting ? <Loader2 className="size-3.5 animate-spin" /> : <Radio className="size-3.5" />}
-            Listen for test event
+            Lắng nghe sự kiện thử nghiệm
           </Button>
         )}
       </div>
 
       {listen?.status === 'waiting' && (
         <p className="text-xs text-muted-foreground">
-          Waiting for an event… ({formatSeconds(secondsLeft)}). Send one now (e.g. message the
-          Page). It will not run the workflow.
+          Đang chờ sự kiện… ({formatSeconds(secondsLeft)}). Hãy gửi thử một sự kiện, chẳng hạn tin nhắn tới Trang. Quy trình sẽ không chạy khi nhận sự kiện thử.
         </p>
       )}
       {listen?.status === 'expired' && (
-        <p className="text-xs text-muted-foreground">No event received in time. Try again.</p>
+        <p className="text-xs text-muted-foreground">Đã hết thời gian chờ sự kiện. Hãy thử lại.</p>
       )}
       {error && <p className="text-xs text-destructive">{error}</p>}
       {listen?.status === 'received' && listen.event && (
         <div className="space-y-1">
-          <p className="text-xs text-emerald-700">Event received. Use its fields in later nodes.</p>
+          <p className="text-xs text-emerald-700">Đã nhận sự kiện. Bạn có thể dùng các trường của sự kiện ở những bước sau.</p>
           <pre className="max-h-64 overflow-auto rounded bg-muted p-2 font-mono text-[11px] leading-snug">
             {JSON.stringify(listen.event, null, 2)}
           </pre>

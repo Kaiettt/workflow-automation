@@ -43,7 +43,7 @@ describe('OAuthField', () => {
     ).toBeTruthy();
 
     // Connect button is disabled
-    const button = screen.getByRole('button', { name: /Connect Google/i }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: /Kết nối Google/i }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
 
     // Clicking does not call onConnect
@@ -78,7 +78,7 @@ describe('OAuthField', () => {
       screen.queryByText('New connections are temporarily disabled by the platform administrator.'),
     ).toBeNull();
 
-    const button = screen.getByRole('button', { name: /Connect Google/i }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: /Kết nối Google/i }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
 
     fireEvent.click(button);

@@ -19,7 +19,7 @@ export function MetricCard({ title, value, detail, icon: Icon, compactOnMobile =
         <Icon className={cn('size-4 text-muted-foreground', compactOnMobile && 'hidden sm:block')} />
       </CardHeader>
       <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
-        <p className="break-all text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{typeof value === 'number' ? value.toLocaleString('en-US') : value}</p>
+        <p className="break-all text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{typeof value === 'number' ? value.toLocaleString('vi-VN') : value}</p>
         <p className={cn('mt-2 text-[11px] leading-relaxed text-muted-foreground sm:text-xs', compactOnMobile && 'hidden sm:block')}>{detail}</p>
       </CardContent>
     </Card>

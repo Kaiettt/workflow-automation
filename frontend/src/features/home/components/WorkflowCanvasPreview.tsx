@@ -1,3 +1,4 @@
+import { flowAccessibility } from '@/shared/ui/flow-accessibility';
 import React from 'react';
 import {
   ReactFlow,
@@ -59,7 +60,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
     if (!onOpenInDesigner) return;
     const designerNodes: Node[] = [
       { id: 'trigger-1', type: 'triggerNode', position: { x: 100, y: 150 }, data: { name: 'Webhook (POST /v1/orders)' } },
-      { id: 'action-2', type: 'actionNode', position: { x: 350, y: 150 }, data: { name: 'Filter (amount >= 50)' } },
+      { id: 'action-2', type: 'actionNode', position: { x: 350, y: 150 }, data: { name: 'Lọc (amount >= 50)' } },
       { id: 'action-3', type: 'actionNode', position: { x: 600, y: 150 }, data: { name: 'PostgreSQL (INSERT orders)' } },
       { id: 'action-4', type: 'actionNode', position: { x: 850, y: 150 }, data: { name: 'Gmail (sendConfirmation)' } },
     ];
@@ -79,7 +80,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
           <span className="font-semibold text-foreground">order_fulfillment.flow</span>
           <span className="text-border">/</span>
           <span className="rounded bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-            Interactive Demo
+            Bản minh họa tương tác
           </span>
         </div>
 
@@ -95,7 +96,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
             ) : (
               <Play className="size-3.5 fill-current" />
             )}
-            <span>{isSimulating ? 'Running...' : 'Test Run'}</span>
+            <span>{isSimulating ? 'Đang chạy…' : 'Chạy thử'}</span>
           </Button>
 
           {logs.length > 0 && (
@@ -106,7 +107,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
               className="h-8 rounded-lg text-xs font-medium px-2.5 gap-1.5"
             >
               <Terminal className="size-3.5 text-indigo-500" />
-              <span>Result</span>
+              <span>Kết quả</span>
               {showConsole ? <ChevronDown className="size-3" /> : <ChevronUp className="size-3" />}
             </Button>
           )}
@@ -117,10 +118,10 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
             variant="outline"
             size="sm"
             className="h-8 rounded-lg text-xs font-medium px-2.5 gap-1"
-            title="Reset layout & state"
+            title="Đặt lại bố cục và trạng thái"
           >
             <RotateCcw className="size-3.5" />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">Đặt lại</span>
           </Button>
 
           <div className="h-4 w-px bg-border mx-1 hidden sm:block" />
@@ -137,7 +138,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
             ) : (
               <ExternalLink className="size-3.5" />
             )}
-            <span>{loading ? 'Opening...' : 'Open in Designer'}</span>
+            <span>{loading ? 'Đang mở…' : 'Mở trong trình thiết kế'}</span>
             <ArrowRight className="size-3 hidden sm:inline" />
           </Button>
         </div>
@@ -146,6 +147,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
       {/* React Flow Canvas */}
       <div className="relative h-[380px] w-full bg-background">
         <ReactFlow
+          ariaLabelConfig={flowAccessibility}
           nodes={nodes}
           edges={edges}
           onNodesChange={onNodesChange}
@@ -166,7 +168,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
         {!showConsole && (
           <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-3 py-1.5 shadow-md backdrop-blur text-xs font-mono text-muted-foreground z-10">
             <span className="size-2 rounded-full bg-indigo-500" />
-            <span>Click &quot;Test Run&quot; above to see real pipeline results</span>
+            <span>Bấm “Chạy thử” ở trên để xem kết quả quy trình</span>
           </div>
         )}
       </div>
@@ -185,7 +187,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
                 }`}
               >
                 <Mail className="size-3.5 text-emerald-500" />
-                <span>Generated Output (Email &amp; DB)</span>
+                <span>Kết quả tạo ra (email và cơ sở dữ liệu)</span>
               </button>
 
               <button
@@ -197,7 +199,7 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
                 }`}
               >
                 <Terminal className="size-3.5 text-indigo-500" />
-                <span>Execution Logs ({logs.length})</span>
+                <span>Nhật ký chạy ({logs.length})</span>
               </button>
 
               <button
@@ -209,14 +211,14 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
                 }`}
               >
                 <FileCode2 className="size-3.5 text-amber-500" />
-                <span>Raw JSON Payload</span>
+                <span>Dữ liệu JSON gốc</span>
               </button>
             </div>
 
             <button
               onClick={() => setShowConsole(false)}
               className="p-1 text-muted-foreground hover:text-foreground rounded"
-              title="Close Output Panel"
+              title="Đóng bảng kết quả"
             >
               <X className="size-3.5" />
             </button>
@@ -229,22 +231,22 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                       <Mail className="size-3.5 text-emerald-500" />
-                      <span>Gmail Notification Sent</span>
+                      <span>Đã gửi thông báo qua Gmail</span>
                     </div>
                     <span className="text-[10px] rounded bg-emerald-500/10 text-emerald-600 px-1.5 py-0.5 border border-emerald-500/20">
-                      Delivered
+                      Đã gửi
                     </span>
                   </div>
 
                   <div className="text-[11px] text-muted-foreground space-y-1">
-                    <div><strong className="text-foreground">To:</strong> alex@acme.inc</div>
-                    <div><strong className="text-foreground">Subject:</strong> Your Order #ORD-9421 is Confirmed!</div>
+                    <div><strong className="text-foreground">Người nhận:</strong> alex@acme.inc</div>
+                    <div><strong className="text-foreground">Tiêu đề:</strong> Đơn hàng #ORD-9421 đã được xác nhận!</div>
                   </div>
 
                   <div className="mt-2 rounded bg-muted/50 p-2.5 text-[11px] text-foreground/90 font-sans border border-border/40">
-                    <p className="font-semibold text-emerald-600 dark:text-emerald-400">Order #ORD-9421 Confirmed</p>
+                    <p className="font-semibold text-emerald-600 dark:text-emerald-400">Đã xác nhận đơn hàng #ORD-9421</p>
                     <p className="mt-1 text-muted-foreground text-xs">
-                      Hi Alex, we received your payment of <strong className="text-foreground">$149.00</strong>. Your order is being packed.
+                      Chào Alex, chúng tôi đã nhận được khoản thanh toán <strong className="text-foreground">$149.00</strong>. Đơn hàng của bạn đang được đóng gói.
                     </p>
                   </div>
                 </div>
@@ -253,10 +255,10 @@ const WorkflowCanvasInner: React.FC<WorkflowCanvasPreviewProps> = ({
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                       <Database className="size-3.5 text-blue-500" />
-                      <span>PostgreSQL Record Stored</span>
+                      <span>Đã lưu bản ghi trong PostgreSQL</span>
                     </div>
                     <span className="text-[10px] rounded bg-blue-500/10 text-blue-600 px-1.5 py-0.5 border border-blue-500/20">
-                      1 row inserted (8ms)
+                      Đã thêm 1 dòng (8 ms)
                     </span>
                   </div>
 

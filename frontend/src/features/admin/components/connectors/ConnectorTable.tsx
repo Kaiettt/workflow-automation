@@ -9,7 +9,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Settings2, ShieldAlert, ShieldCheck } from 'lucide-react';
-import type { ConnectorAdminItem } from '../../types/admin.types';
+import type { ConnectorAdminItem, ConnectorAuthType } from '../../types/admin.types';
+
+const authLabels: Record<ConnectorAuthType, string> = {
+  NONE: 'Không có',
+  API_KEY: 'Khóa API',
+  OAUTH2: 'OAuth 2.0',
+  BASIC: 'Xác thực cơ bản',
+};
 
 interface ConnectorTableProps {
   connectors: ConnectorAdminItem[];
@@ -25,12 +32,12 @@ export function ConnectorTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Connector</TableHead>
-            <TableHead>Xác thực (AuthType)</TableHead>
-            <TableHead>Trạng thái Catalog</TableHead>
+            <TableHead>Trình kết nối</TableHead>
+            <TableHead>Phương thức xác thực</TableHead>
+            <TableHead>Trạng thái danh mục</TableHead>
             <TableHead>Chính sách Cấp mới</TableHead>
-            <TableHead className="text-right">Credentials</TableHead>
-            <TableHead className="text-right">Workflows Đã Xuất Bản</TableHead>
+            <TableHead className="text-right">Thông tin xác thực</TableHead>
+            <TableHead className="text-right">Quy trình đã phát hành</TableHead>
             <TableHead className="text-center">Hành động</TableHead>
           </TableRow>
         </TableHeader>
@@ -41,7 +48,7 @@ export function ConnectorTable({
                 colSpan={7}
                 className="h-24 text-center text-muted-foreground"
               >
-                Không tìm thấy connector nào thỏa điều kiện lọc.
+                Không tìm thấy trình kết nối phù hợp.
               </TableCell>
             </TableRow>
           ) : (
@@ -59,7 +66,7 @@ export function ConnectorTable({
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="text-xs font-mono">
-                    {connector.authType}
+                    {authLabels[connector.authType]}
                   </Badge>
                 </TableCell>
                 <TableCell>
@@ -68,11 +75,11 @@ export function ConnectorTable({
                       variant="secondary"
                       className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
                     >
-                      Active
+                      Đang hoạt động
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-muted-foreground">
-                      Inactive
+                      Ngừng hoạt động
                     </Badge>
                   )}
                 </TableCell>

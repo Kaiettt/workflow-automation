@@ -156,7 +156,7 @@ describe("Audit viewer at HTTP/UI boundary", () => {
     const client = mount("/admin/audit-events?eventId=" + event.id);
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("role");
-    expect(within(dialog).getAllByText("SYSTEM").length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText("HỆ THỐNG").length).toBeGreaterThan(0);
     expect(within(dialog).getAllByText("Không ghi nhận")).toHaveLength(2);
     expect(within(dialog).queryByText("revision")).toBeNull();
     client.clear();
@@ -196,7 +196,7 @@ describe("Audit viewer at HTTP/UI boundary", () => {
     get.mockResolvedValue(
       response({ items: [], total: 0, page: 1, pageSize: 20 }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
     await screen.findByText("Không tìm thấy sự kiện quản trị phù hợp.");
     client.clear();
   });
@@ -225,7 +225,7 @@ describe("Audit viewer at HTTP/UI boundary", () => {
     const client = mount("/admin/audit-events?eventId=" + event.id);
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Không có dữ liệu đối chiếu được hỗ trợ.");
-    expect(within(dialog).queryByText("SYSTEM")).toBeNull();
+    expect(within(dialog).queryByText("HỆ THỐNG")).toBeNull();
     expect(within(dialog).getByText("Không xác định")).toBeTruthy();
     expect(screen.queryByText("PRIVATE_SENTINEL")).toBeNull();
     client.clear();
@@ -252,7 +252,7 @@ describe("Audit viewer at HTTP/UI boundary", () => {
     const client = mount();
     await screen.findByText(event.reason);
     const targetId = "44444444-4444-4444-8444-444444444444";
-    fireEvent.change(screen.getByLabelText("Target ID"), {
+    fireEvent.change(screen.getByLabelText("Mã đối tượng"), {
       target: { value: targetId },
     });
     const form = screen
@@ -282,11 +282,11 @@ describe("Audit viewer at HTTP/UI boundary", () => {
         }),
       ),
     );
-    fireEvent.click(screen.getByRole("button", { name: "30 days" }));
+    fireEvent.click(screen.getByRole("button", { name: "30 ngày" }));
     await waitFor(() =>
       expect(
         screen
-          .getByRole("button", { name: "30 days" })
+          .getByRole("button", { name: "30 ngày" })
           .getAttribute("aria-pressed"),
       ).toBe("true"),
     );

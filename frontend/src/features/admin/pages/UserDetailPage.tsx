@@ -42,13 +42,13 @@ export function UserDetailPage() {
       await mutation.mutateAsync({ account: reviewed, change: action === 'active' ? { isActive: !reviewed.isActive } : { role: reviewed.role === 'ADMIN' ? 'CLIENT' : 'ADMIN' }, reason: reason.trim() });
       setAction(null);
       setReason('');
-      setFeedback({ kind: 'success', text: 'Account updated successfully.' });
+      setFeedback({ kind: 'success', text: 'Đã cập nhật tài khoản.' });
     } catch (error: unknown) {
       if (error instanceof AxiosError && error.response?.status === 409) {
         setAction(null);
-        setFeedback({ kind: 'error', text: 'This change was not applied, or the account changed. Account information has been refreshed. Review it before trying again.' });
+        setFeedback({ kind: 'error', text: 'Thay đổi chưa được áp dụng hoặc tài khoản đã thay đổi. Hệ thống đã tải lại thông tin tài khoản. Hãy kiểm tra trước khi thử lại.' });
       } else {
-        setFeedback({ kind: 'error', text: 'Could not update the account. Please try again.' });
+        setFeedback({ kind: 'error', text: 'Không cập nhật được tài khoản. Vui lòng thử lại.' });
       }
     }
   }
@@ -56,10 +56,10 @@ export function UserDetailPage() {
   return (
     <>
       <div className="space-y-4">
-        <Button variant="ghost" size="sm" className="-ml-2 w-fit gap-1.5 text-xs text-muted-foreground" nativeButton={false} render={<Link to="/admin/users" />}><ArrowLeft className="size-3.5" />Back to users</Button>
-        <AdminPageHeader title={user?.name ?? 'Account details'} description="Account details, permissions, and workflow activity." eyebrow="User management" />
+        <Button variant="ghost" size="sm" className="-ml-2 w-fit gap-1.5 text-xs text-muted-foreground" nativeButton={false} render={<Link to="/admin/users" />}><ArrowLeft className="size-3.5" />Về danh sách người dùng</Button>
+        <AdminPageHeader title={user?.name ?? 'Chi tiết tài khoản'} description="Xem thông tin tài khoản, quyền truy cập và hoạt động quy trình." eyebrow="Quản lý người dùng" />
       </div>
-      <QueryFeedback pending={account.isPending} error={account.isError} loadingText="Loading account…" errorText="Could not load the account." onRetry={() => void account.refetch()} />
+      <QueryFeedback pending={account.isPending} error={account.isError} loadingText="Đang tải tài khoản…" errorText="Không tải được tài khoản." onRetry={() => void account.refetch()} />
       {feedback && <Alert variant={feedback.kind === 'error' ? 'destructive' : 'default'} role={feedback.kind === 'success' ? 'status' : 'alert'} className={feedback.kind === 'success' ? 'border-emerald-500/20 bg-emerald-500/5' : undefined}>
         {feedback.kind === 'success' ? <CircleCheck className="size-4 text-emerald-600" /> : <CircleAlert className="size-4" />}
         <AlertDescription>{feedback.text}</AlertDescription>
@@ -67,9 +67,9 @@ export function UserDetailPage() {
       {user && (
         <>
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
-            <MetricCard title="Workflows" value={user.counts?.workflows ?? 0} detail="Workflows owned by this account" icon={Workflow} compactOnMobile />
-            <MetricCard title="Credentials" value={user.counts?.credentials ?? 0} detail="Saved service connections" icon={KeyRound} compactOnMobile />
-            <MetricCard title="Executions" value={user.counts?.executions ?? 0} detail="Executions across owned workflows" icon={Activity} compactOnMobile />
+            <MetricCard title="Quy trình" value={user.counts?.workflows ?? 0} detail="Workflows owned by this account" icon={Workflow} compactOnMobile />
+            <MetricCard title="Thông tin xác thực" value={user.counts?.credentials ?? 0} detail="Saved service connections" icon={KeyRound} compactOnMobile />
+            <MetricCard title="Lượt chạy" value={user.counts?.executions ?? 0} detail="Executions across owned workflows" icon={Activity} compactOnMobile />
           </div>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
             <AccountProfile account={user} />

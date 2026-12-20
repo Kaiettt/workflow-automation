@@ -23,9 +23,9 @@ describe('Navbar', () => {
     );
 
     expect(screen.getByText('FlowPilot')).toBeTruthy();
-    expect(screen.getByText('Workflows')).toBeTruthy();
-    expect(screen.getByText('Templates')).toBeTruthy();
-    expect(screen.getByText('Architecture')).toBeTruthy();
+    expect(screen.getByText('Quy trình')).toBeTruthy();
+    expect(screen.getByText('Quy trình mẫu')).toBeTruthy();
+    expect(screen.getByText('Kiến trúc')).toBeTruthy();
   });
 
   it('renders Sign In button when unauthenticated and triggers onOpenAuthModal', () => {
@@ -36,7 +36,7 @@ describe('Navbar', () => {
       </MemoryRouter>,
     );
 
-    const signInButton = screen.getByRole('button', { name: 'Sign In' });
+    const signInButton = screen.getByRole('button', { name: 'Đăng nhập' });
     expect(signInButton).toBeTruthy();
 
     fireEvent.click(signInButton);
@@ -57,7 +57,7 @@ describe('Navbar', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Sign In' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Đăng nhập' })).toBeNull();
     expect(screen.getByText('Developer Bob')).toBeTruthy();
   });
 
@@ -69,7 +69,7 @@ describe('Navbar', () => {
       </MemoryRouter>,
     );
 
-    const newWorkflowButton = screen.getByRole('button', { name: 'New Workflow' });
+    const newWorkflowButton = screen.getByRole('button', { name: 'Quy trình mới' });
     fireEvent.click(newWorkflowButton);
     expect(onCreateWorkflow).toHaveBeenCalledTimes(1);
 
@@ -78,13 +78,12 @@ describe('Navbar', () => {
         <Navbar onCreateWorkflow={onCreateWorkflow} onOpenAuthModal={vi.fn()} loading={true} />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Creating...')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Creating...' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Đang tạo…' }).hasAttribute('disabled')).toBe(true);
   });
   it('shows a direct Admin navigation link for Admin accounts', () => {
     useAuthStore.getState().login('token', 'refresh', { id: 'admin', name: 'Admin', email: 'admin@flowpilot.local', role: 'ADMIN', isActive: true });
     render(<MemoryRouter><Navbar onCreateWorkflow={vi.fn()} onOpenAuthModal={vi.fn()} /></MemoryRouter>);
-    expect(screen.getByRole('button', { name: 'Admin' }).getAttribute('href')).toBe('/admin');
+    expect(screen.getByRole('button', { name: 'Quản trị' }).getAttribute('href')).toBe('/admin');
   });
 });
 

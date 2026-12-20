@@ -10,7 +10,7 @@ export function AuditActor({
   >;
 }) {
   if (event.actorType === "SYSTEM")
-    return <Badge variant="outline">SYSTEM</Badge>;
+    return <Badge variant="outline">HỆ THỐNG</Badge>;
   return (
     <div>
       <p>{event.actorName ?? event.actorId ?? "Không xác định"}</p>

@@ -61,7 +61,7 @@ export function NodeGuideDialog({
                 )}
 
                 <div className="space-y-1 min-w-0">
-                  <p className="text-[11px] font-medium text-gray-700">Bạn điền vào node:</p>
+                  <p className="text-[11px] font-medium text-gray-700">Điền vào cấu hình bước:</p>
                   <div className="rounded bg-white border border-gray-200 divide-y divide-gray-100 min-w-0">
                     {example.fillIn.map((item) => (
                       <div key={item.field} className="flex flex-col sm:flex-row sm:items-start gap-0.5 sm:gap-2 px-2.5 py-1.5 text-xs min-w-0">

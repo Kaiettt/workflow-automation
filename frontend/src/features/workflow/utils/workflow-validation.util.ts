@@ -1,4 +1,5 @@
 import type { Node } from '@xyflow/react';
+import { errorText } from '@/shared/ui/error-copy';
 import type { WorkflowValidationIssue } from '../models/workflow-validation.model';
 
 export interface GroupedNodeErrors {
@@ -8,33 +9,33 @@ export interface GroupedNodeErrors {
 }
 
 export const KNOWN_FIELD_LABELS: Record<string, string> = {
-  spreadsheet_id: 'Spreadsheet ID',
-  sheet_name: 'Sheet Name',
-  credential_id: 'Credential',
-  to: 'Recipient (To)',
-  subject: 'Subject',
-  body: 'Body',
-  field: 'Field',
-  operator: 'Operator',
-  value: 'Value',
-  model: 'Model',
-  prompt: 'Prompt',
-  provider: 'Provider',
-  system_prompt: 'System Prompt',
-  max_tokens: 'Max Tokens',
-  temperature: 'Temperature',
-  channel: 'Channel',
-  max_items: 'Max Items',
-  output_format: 'Output Format',
+  spreadsheet_id: 'Mã bảng tính',
+  sheet_name: 'Tên trang tính',
+  credential_id: 'Thông tin xác thực',
+  to: 'Người nhận',
+  subject: 'Tiêu đề',
+  body: 'Nội dung',
+  field: 'Trường',
+  operator: 'Toán tử',
+  value: 'Giá trị',
+  model: 'Mô hình',
+  prompt: 'Câu lệnh',
+  provider: 'Nhà cung cấp',
+  system_prompt: 'Chỉ dẫn hệ thống',
+  max_tokens: 'Số token tối đa',
+  temperature: 'Độ ngẫu nhiên',
+  channel: 'Kênh',
+  max_items: 'Số mục tối đa',
+  output_format: 'Định dạng đầu ra',
   url: 'URL',
-  webhook_url: 'Webhook URL',
-  method: 'HTTP Method',
-  headers: 'Headers',
-  code: 'Code',
-  conditions: 'Conditions',
-  cron_expression: 'Cron Expression',
-  interval: 'Interval',
-  timezone: 'Timezone',
+  webhook_url: 'URL webhook',
+  method: 'Phương thức HTTP',
+  headers: 'Tiêu đề HTTP',
+  code: 'Mã',
+  conditions: 'Điều kiện',
+  cron_expression: 'Biểu thức cron',
+  interval: 'Chu kỳ',
+  timezone: 'Múi giờ',
 };
 
 export function formatFieldLabel(field?: string): string {
@@ -50,21 +51,21 @@ export function formatFieldLabel(field?: string): string {
 
 export function formatHumanFriendlyIssue(issue: WorkflowValidationIssue): string {
   if (issue.code === 'REQUIRED_FIELD_MISSING' && issue.field) {
-    return `${formatFieldLabel(issue.field)} is required`;
+    return `Bắt buộc nhập ${formatFieldLabel(issue.field)}`;
   }
   if (issue.code === 'ACTION_UNREACHABLE') {
-    return 'This node is not connected to any trigger';
+    return 'Bước này chưa kết nối với bước kích hoạt nào';
   }
   if (issue.code === 'UNKNOWN_NODE_TYPE') {
-    return 'This node type is not supported or missing in catalog';
+    return 'Loại bước này chưa được hỗ trợ hoặc không có trong danh mục';
   }
   if (issue.code === 'NO_TRIGGER') {
-    return 'Workflow must contain at least one trigger node';
+    return 'Quy trình cần ít nhất một bước kích hoạt';
   }
   if (issue.code === 'NO_ACTION') {
-    return 'Workflow must contain at least one action or processing node';
+    return 'Quy trình cần ít nhất một bước hành động hoặc xử lý';
   }
-  return issue.message;
+  return errorText(issue.message);
 }
 
 export function groupValidationIssues(
@@ -90,12 +91,12 @@ export function groupValidationIssues(
 
   if (workflowLevelIssues.length > 0) {
     groups.push({
-      nodeName: 'Workflow Configuration',
+      nodeName: 'Cấu hình quy trình',
       issues: workflowLevelIssues,
     });
   } else if (issues.length === 0 && fallbackMessage) {
     groups.push({
-      nodeName: 'Workflow Configuration',
+      nodeName: 'Cấu hình quy trình',
       issues: [
         {
           code: 'GENERAL_ERROR',
@@ -108,7 +109,7 @@ export function groupValidationIssues(
 
   for (const [nodeId, nodeIssues] of groupedByNode.entries()) {
     const node = nodeMap.get(nodeId);
-    const nodeName = String(node?.data?.name ?? 'Action Node');
+    const nodeName = String(node?.data?.name ?? 'Bước hành động');
     groups.push({
       nodeId,
       nodeName,

@@ -19,9 +19,9 @@ describe('PlanEditDialog', () => {
   it('submits plan changes with the reason and expected revision', async () => {
     mutateAsync.mockResolvedValue(plan);
     render(<PlanEditDialog plan={plan} open onClose={() => undefined} />);
-    fireEvent.change(screen.getByLabelText('Price (VND)'), { target: { value: '349000' } });
-    fireEvent.change(screen.getByLabelText('Reason (5–500 characters)'), { target: { value: 'Annual pricing update' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    fireEvent.change(screen.getByLabelText('Giá (VND)'), { target: { value: '349000' } });
+    fireEvent.change(screen.getByLabelText('Lý do (5–500 ký tự)'), { target: { value: 'Annual pricing update' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu gói dịch vụ' }));
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({
       id: plan.id,
       payload: {

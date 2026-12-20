@@ -13,14 +13,14 @@ import { ExecutionStatusBadge } from "./ExecutionStatusBadge";
 export function NodeLogsTimeline({ logs }: { logs: AdminExecutionNodeLog[] }) {
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Tiến trình các node</h2>
+      <h2 className="text-lg font-semibold">Tiến trình từng bước</h2>
       <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
               {[
-                "Node ID",
-                "Node Key",
+                "Mã bước",
+                "Khóa bước",
                 "Trạng thái",
                 "Bắt đầu",
                 "Kết thúc",
@@ -39,7 +39,7 @@ export function NodeLogsTimeline({ logs }: { logs: AdminExecutionNodeLog[] }) {
                   colSpan={8}
                   className="py-10 text-center text-muted-foreground"
                 >
-                  Chưa có node log được ghi nhận.
+                  Chưa ghi nhận nhật ký bước nào.
                 </TableCell>
               </TableRow>
             )}
