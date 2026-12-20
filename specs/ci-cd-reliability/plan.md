@@ -16,8 +16,7 @@ Address the CI/runtime mismatch and operational gaps identified in the CI review
 1. Build the backend Docker image once and scan both the repository filesystem and built image with Trivy.
 2. Review existing findings and dependency status before changing Trivy from report-only to a failing gate; record the severity policy and baseline handling.
 3. Add an aggregate `ci-ok` job that summarizes required CI jobs, including failures and cancellations, so branch protection can use a stable check name.
-4. Add Dependabot configuration for the frontend and backend npm projects, GitHub Actions, and Docker dependencies.
-5. Add CodeQL analysis for the TypeScript codebase.
+4. Add a TypeScript CodeQL workflow for code security analysis.
 
 ## Phase 3: Coverage artifacts
 
