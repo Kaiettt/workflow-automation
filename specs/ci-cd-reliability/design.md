@@ -11,7 +11,7 @@ Add a small API health provider/controller within the API application boundary. 
 - Change Node setup steps to 22.
 - Build the backend image with a stable local tag, then run Trivy filesystem and image scans with HIGH/CRITICAL severity and exit code 0 for the initial baseline.
 - Add `ci-ok` with `needs` covering lint/typecheck, backend/frontend tests, Docker validation, and security. Use `if: always()` and explicitly fail if any required job result is not success.
-- Add Dependabot ecosystems and a TypeScript CodeQL workflow with least-privilege permissions.
+- Add a TypeScript CodeQL workflow with least-privilege permissions.
 - Retain LCOV coverage artifacts for tests; a separate static-analysis service is not part of CI.
 
 ### CD

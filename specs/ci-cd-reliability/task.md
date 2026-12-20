@@ -11,7 +11,7 @@
 - [ ] Align CI Node.js versions to 22.
 - [ ] Extend Trivy to scan the built image while retaining report-only behavior.
 - [ ] Add aggregate `ci-ok` status with correct failure propagation.
-- [ ] Add Dependabot and CodeQL configuration.
+- [ ] Add CodeQL configuration.
 - [ ] Add/verify LCOV artifacts for backend and frontend coverage.
 - [ ] Add Render then Vercel CD for successful `master` pushes, pinned to the CI-passed SHA.
 - [ ] Document external setup for GitHub, Render, and Vercel.
