@@ -20,6 +20,45 @@ function edge(source: string, target: string, id: string, sourceHandle = 'right-
 
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
+    id: 'order-lines-to-sheets', title: 'Ghi dòng đơn hàng vào Google Sheets',
+    description: 'Nhận một đơn qua webhook, bỏ dòng lặp trong đơn và ghi từng dòng vào bảng tính thử.',
+    tags: ['Webhook', 'Tách mảng', 'Loại trùng', 'Google Sheets'],
+    nodes: [
+      node('webhook', 'webhook.trigger', 'Nhận đơn', 0, 120),
+      node('split', 'data.splitOut', 'Tách sản phẩm', 320, 120, { fieldPath: 'body.products', outputField: 'line', keepParent: true }),
+      node('unique', 'data.removeDuplicates', 'Bỏ dòng lặp', 640, 120, { keyPaths: 'body.orderId, line.lineId' }),
+      node('write', 'integration.google_sheet.readRows', 'Ghi dòng đơn', 960, 120, {
+        operation: 'append', spreadsheet_id: '', sheet_name: 'DonHang',
+        columns: [{ name: 'Mã đơn', value: '{{$json.body.orderId}}' }, { name: 'Mã dòng', value: '{{$json.line.lineId}}' }, { name: 'SKU', value: '{{$json.line.sku}}' }],
+      }),
+    ],
+    edges: [edge('webhook', 'split', 'e1'), edge('split', 'unique', 'e2'), edge('unique', 'write', 'e3')],
+  },
+  {
+    id: 'join-orders-customers', title: 'Ghép đơn hàng với hồ sơ khách',
+    description: 'Nhận hai danh sách qua webhook, ghép theo mã khách và gom thành báo cáo. Không cần kết nối Google.',
+    tags: ['Webhook', 'Tách mảng', 'Hợp nhất'],
+    nodes: [
+      node('webhook', 'webhook.trigger', 'Nhận dữ liệu', 0, 140),
+      node('orders', 'data.splitOut', 'Tách đơn hàng', 320, 40, { fieldPath: 'body.orders', outputField: 'order', keepParent: false }),
+      node('customers', 'data.splitOut', 'Tách khách hàng', 320, 240, { fieldPath: 'body.customers', outputField: 'profile', keepParent: false }),
+      node('merge', 'data.mergeByKey', 'Ghép theo mã khách', 680, 140, { leftKey: 'order.customerId', rightKey: 'profile.id', mode: 'left', outputField: 'customer' }),
+      node('report', 'data.aggregate', 'Gom báo cáo', 1040, 140, { field: 'orders' }),
+    ],
+    edges: [edge('webhook', 'orders', 'e1'), edge('webhook', 'customers', 'e2'), edge('orders', 'merge', 'e3', 'right-source', 'left'), edge('customers', 'merge', 'e4', 'right-source', 'right'), edge('merge', 'report', 'e5')],
+  },
+  {
+    id: 'wait-before-follow-up', title: 'Hẹn giờ gửi thư nhắc',
+    description: 'Nhận yêu cầu qua webhook, chờ 10 giây để thử và gửi thư nhắc tới địa chỉ nhận đã cấu hình.',
+    tags: ['Webhook', 'Chờ', 'Gmail'],
+    nodes: [
+      node('webhook', 'webhook.trigger', 'Nhận yêu cầu nhắc', 0, 120),
+      node('wait', 'control.wait', 'Đợi 10 giây', 320, 120, { mode: 'duration', durationSeconds: 10 }),
+      node('gmail', 'integration.gmail.send', 'Gửi thư nhắc', 640, 120, { to: '', subject: 'Nhắc xử lý yêu cầu', body: 'Đến giờ xử lý yêu cầu {{$json.body.requestId}}.' }),
+    ],
+    edges: [edge('webhook', 'wait', 'e1'), edge('wait', 'gmail', 'e2')],
+  },
+  {
     id: 'messenger-ai-chatbot', title: 'Messenger AI Chatbot',
     description: 'Reply to Facebook messages with an AI assistant and keep conversation context in Redis.',
     tags: ['Messenger', 'AI', 'Redis'],

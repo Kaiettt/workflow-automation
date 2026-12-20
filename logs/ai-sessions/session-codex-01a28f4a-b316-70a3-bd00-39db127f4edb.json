@@ -442,8 +442,8 @@
     {
       "id": "assistant:30:2a0f124c53985e63:0",
       "kind": "assistant",
-      "content": "{\"outcome\":\"allow\"}",
       "timestamp": "2026-12-19T17:54:18.290Z",
+      "content": "{\"outcome\":\"allow\"}",
       "phase": "final_answer",
       "order": 343
     }

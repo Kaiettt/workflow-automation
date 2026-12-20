@@ -66,8 +66,8 @@
     {
       "id": "assistant:6:31f4aeddb5fc1143:0",
       "kind": "assistant",
-      "content": "{\"risk_level\":\"low\",\"user_authorization\":\"medium\",\"outcome\":\"allow\",\"rationale\":\"The patch only adds sourced findings and an OAuth-scope note to the local research Markdown report, with no code, permission, credential, or external-system changes.\"}",
       "timestamp": "2026-12-19T17:54:29.080Z",
+      "content": "{\"risk_level\":\"low\",\"user_authorization\":\"medium\",\"outcome\":\"allow\",\"rationale\":\"The patch only adds sourced findings and an OAuth-scope note to the local research Markdown report, with no code, permission, credential, or external-system changes.\"}",
       "phase": "final_answer",
       "order": 40
     }

@@ -251,8 +251,8 @@
     {
       "id": "assistant:1:3a9a895139ad9348:0",
       "kind": "assistant",
-      "content": "- **Merge** — `monolith-backend/libs/execution/src/domain/entities/workflow-execution.entity.ts` hỗ trợ DAG nhiều cạnh vào. `application/services/workflow-engine.ts` duyệt theo thứ tự topo, `collectNodeInputs` gộp phẳng `items` và `inputSources`. Cần phân biệt cổng trái/phải, giữ nguồn từng mục và phân biệt nhánh bị bỏ qua với nhánh trả mảng rỗng. Không cần thêm bộ chờ hai nhánh.\n- **Wait** — `prisma/schema.prisma` chưa có `WAITING`. `workflow-engine.ts` lưu `runs`, `produced` trong bộ nhớ và luôn kết thúc execution trong `finally`. `infrastructure/queue/execution.processor.ts` chỉ nhận `QUEUED`, tránh phát lại tác vụ. Cần checkpoint lưu phiên bản, vị trí chạy tiếp, dữ liệu và nguồn, thời điểm đánh thức, xử lý claim nguyên tử, hủy, job trùng và khởi động lại. Chỉ phát sự kiện kết thúc khi đã chạy xong.",
       "timestamp": "2026-12-19T18:19:18.015Z",
+      "content": "- **Merge** — `monolith-backend/libs/execution/src/domain/entities/workflow-execution.entity.ts` hỗ trợ DAG nhiều cạnh vào. `application/services/workflow-engine.ts` duyệt theo thứ tự topo, `collectNodeInputs` gộp phẳng `items` và `inputSources`. Cần phân biệt cổng trái/phải, giữ nguồn từng mục và phân biệt nhánh bị bỏ qua với nhánh trả mảng rỗng. Không cần thêm bộ chờ hai nhánh.\n- **Wait** — `prisma/schema.prisma` chưa có `WAITING`. `workflow-engine.ts` lưu `runs`, `produced` trong bộ nhớ và luôn kết thúc execution trong `finally`. `infrastructure/queue/execution.processor.ts` chỉ nhận `QUEUED`, tránh phát lại tác vụ. Cần checkpoint lưu phiên bản, vị trí chạy tiếp, dữ liệu và nguồn, thời điểm đánh thức, xử lý claim nguyên tử, hủy, job trùng và khởi động lại. Chỉ phát sự kiện kết thúc khi đã chạy xong.",
       "phase": "final_answer",
       "order": 48
     }
