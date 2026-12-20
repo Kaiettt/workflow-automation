@@ -1,3 +1,5 @@
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
+
 // Outputs of a node, read from the `x-outputs` of its config schema (same
 // rules as the backend, libs/shared/src/utils/node-outputs.ts):
 //   { static: [{ key, label }] }                          fixed outputs (IF)
@@ -17,14 +19,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export function resolveOutputs(schema: unknown, config: unknown): OutputDef[] {
   const spec = isRecord(schema) ? schema['x-outputs'] : undefined;
-  const main = [{ key: MAIN_OUTPUT, label: 'Output' }];
+  const main = [{ key: MAIN_OUTPUT, label: 'Đầu ra' }];
   if (!isRecord(spec)) return main;
 
   if (Array.isArray(spec.static)) {
-    return spec.static.filter(
-      (entry): entry is OutputDef =>
+    return spec.static
+      .filter((entry): entry is OutputDef =>
         isRecord(entry) && typeof entry.key === 'string' && typeof entry.label === 'string',
-    );
+      )
+      .map(({ key, label }) => ({ key, label: nodeCatalogText(label) }));
   }
   if (typeof spec.fromConfig === 'string') {
     const list = isRecord(config) ? config[spec.fromConfig] : undefined;
@@ -35,10 +38,10 @@ export function resolveOutputs(schema: unknown, config: unknown): OutputDef[] {
       const id = isRecord(entry) ? entry.id : undefined;
       return {
         key: typeof id === 'string' && id ? `rule_${id}` : `rule_${index}`,
-        label: typeof label === 'string' && label.trim() ? label : `Rule ${index + 1}`,
+        label: typeof label === 'string' && label.trim() ? label : `Quy tắc ${index + 1}`,
       };
     });
-    if (spec.fallback === true) outputs.push({ key: 'fallback', label: 'Fallback' });
+    if (spec.fallback === true) outputs.push({ key: 'fallback', label: 'Nhánh dự phòng' });
     return outputs;
   }
   return main;

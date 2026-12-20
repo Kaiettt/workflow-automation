@@ -17,7 +17,7 @@ export const INITIAL_PREVIEW_NODES: Node<ExecutionCanvasNodeData>[] = [
     position: { x: 20, y: 120 },
     data: {
       label: 'Webhook',
-      category: 'Trigger',
+      category: 'Kích hoạt',
       iconType: 'webhook',
       detail: 'POST /v1/orders',
       status: 'idle',
@@ -30,8 +30,8 @@ export const INITIAL_PREVIEW_NODES: Node<ExecutionCanvasNodeData>[] = [
     type: 'previewNode',
     position: { x: 250, y: 120 },
     data: {
-      label: 'Filter',
-      category: 'Logic',
+      label: 'Bộ lọc',
+      category: 'Điều kiện',
       iconType: 'filter',
       detail: 'amount >= 50',
       status: 'idle',
@@ -45,7 +45,7 @@ export const INITIAL_PREVIEW_NODES: Node<ExecutionCanvasNodeData>[] = [
     position: { x: 480, y: 120 },
     data: {
       label: 'PostgreSQL',
-      category: 'Action',
+      category: 'Hành động',
       iconType: 'database',
       detail: 'INSERT orders',
       status: 'idle',
@@ -59,7 +59,7 @@ export const INITIAL_PREVIEW_NODES: Node<ExecutionCanvasNodeData>[] = [
     position: { x: 710, y: 120 },
     data: {
       label: 'Gmail',
-      category: 'Action',
+      category: 'Hành động',
       iconType: 'mail',
       detail: 'sendMail()',
       status: 'idle',
@@ -90,7 +90,7 @@ export function usePreviewSimulation() {
   }, []);
 
   const addLog = (node: string, message: string, level: 'info' | 'success' = 'info') => {
-    const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+    const time = new Date().toLocaleTimeString('vi-VN', { hour12: false });
     setLogs((prev) => [...prev, { timestamp: time, level, node, message }]);
   };
 
@@ -113,22 +113,22 @@ export function usePreviewSimulation() {
       eds.map((e) => ({ ...e, animated: false, style: { stroke: '#94a3b8', strokeWidth: 2 } })),
     );
 
-    addLog('System', 'Starting execution #run_8f91a2...', 'info');
+    addLog('Hệ thống', 'Đang bắt đầu lượt chạy #run_8f91a2…', 'info');
 
     // Step 1: Webhook
     const t1 = setTimeout(() => {
       setNodes((nds) =>
         nds.map((n) =>
           n.id === 'node-1'
-            ? { ...n, data: { ...n.data, status: 'running', outputSummary: 'Receiving HTTP POST' } }
+            ? { ...n, data: { ...n.data, status: 'running', outputSummary: 'Đang nhận yêu cầu HTTP POST' } }
             : n,
         ),
       );
       setEdges((eds) =>
         eds.map((e) => (e.id === 'e1-2' ? { ...e, animated: true, style: { stroke: '#6366f1', strokeWidth: 2 } } : e)),
       );
-      addLog('Webhook', 'Inbound POST /v1/orders matched from IP 198.51.100.4', 'info');
-      addLog('Webhook', 'Payload: { orderId: "ORD-9421", amount: 149.00, customer: "alex@acme.inc" }', 'success');
+      addLog('Webhook', 'Đã nhận yêu cầu POST /v1/orders từ IP 198.51.100.4', 'info');
+      addLog('Webhook', 'Dữ liệu: { orderId: "ORD-9421", amount: 149.00, customer: "alex@acme.inc" }', 'success');
     }, 200);
 
     // Step 2: Filter
@@ -143,49 +143,49 @@ export function usePreviewSimulation() {
       setEdges((eds) =>
         eds.map((e) => (e.id === 'e2-3' ? { ...e, animated: true, style: { stroke: '#6366f1', strokeWidth: 2 } } : e)),
       );
-      addLog('Filter', 'Evaluating condition: payload.amount ($149.00) >= $50.00', 'info');
-      addLog('Filter', 'Condition PASSED (Routing to PostgreSQL action)', 'success');
+      addLog('Bộ lọc', 'Đang kiểm tra điều kiện: payload.amount ($149.00) >= $50.00', 'info');
+      addLog('Bộ lọc', 'Điều kiện đúng (chuyển sang bước PostgreSQL)', 'success');
     }, 900);
 
     // Step 3: PostgreSQL
     const t3 = setTimeout(() => {
       setNodes((nds) =>
         nds.map((n) => {
-          if (n.id === 'node-2') return { ...n, data: { ...n.data, status: 'success', outputSummary: 'Condition: TRUE' } };
-          if (n.id === 'node-3') return { ...n, data: { ...n.data, status: 'running', outputSummary: 'Executing SQL...' } };
+          if (n.id === 'node-2') return { ...n, data: { ...n.data, status: 'success', outputSummary: 'Điều kiện: Đúng' } };
+          if (n.id === 'node-3') return { ...n, data: { ...n.data, status: 'running', outputSummary: 'Đang chạy câu lệnh SQL…' } };
           return n;
         }),
       );
       setEdges((eds) =>
         eds.map((e) => (e.id === 'e3-4' ? { ...e, animated: true, style: { stroke: '#6366f1', strokeWidth: 2 } } : e)),
       );
-      addLog('PostgreSQL', 'Query: INSERT INTO "orders" (id, amount, status) VALUES ($1, $2, $3)', 'info');
-      addLog('PostgreSQL', '1 row inserted into "orders" table in 8ms', 'success');
+      addLog('PostgreSQL', 'Truy vấn: INSERT INTO "orders" (id, amount, status) VALUES ($1, $2, $3)', 'info');
+      addLog('PostgreSQL', 'Đã thêm 1 dòng vào bảng "orders" trong 8 ms', 'success');
     }, 1700);
 
     // Step 4: Gmail
     const t4 = setTimeout(() => {
       setNodes((nds) =>
         nds.map((n) => {
-          if (n.id === 'node-3') return { ...n, data: { ...n.data, status: 'success', outputSummary: 'Inserted (8ms)' } };
-          if (n.id === 'node-4') return { ...n, data: { ...n.data, status: 'running', outputSummary: 'Sending email...' } };
+          if (n.id === 'node-3') return { ...n, data: { ...n.data, status: 'success', outputSummary: 'Đã thêm (8 ms)' } };
+          if (n.id === 'node-4') return { ...n, data: { ...n.data, status: 'running', outputSummary: 'Đang gửi email…' } };
           return n;
         }),
       );
-      addLog('Gmail', 'Connecting to SMTP server (smtp.gmail.com:587)...', 'info');
-      addLog('Gmail', 'Delivered receipt email to alex@acme.inc with Message-ID <9a8f2@mail.flowpilot.local>', 'success');
+      addLog('Gmail', 'Đang kết nối tới máy chủ SMTP (smtp.gmail.com:587)…', 'info');
+      addLog('Gmail', 'Đã gửi email biên nhận đến alex@acme.inc với Message-ID <9a8f2@mail.flowpilot.local>', 'success');
     }, 2500);
 
     // Finish & switch to receipt view
     const t5 = setTimeout(() => {
       setNodes((nds) =>
         nds.map((n) =>
-          n.id === 'node-4' ? { ...n, data: { ...n.data, status: 'success', outputSummary: 'Sent to Alex' } } : n,
+          n.id === 'node-4' ? { ...n, data: { ...n.data, status: 'success', outputSummary: 'Đã gửi cho Alex' } } : n,
         ),
       );
       setIsSimulating(false);
       setActiveTab('receipt');
-      addLog('System', 'Pipeline execution #run_8f91a2 finished in 28ms (4/4 nodes successful)', 'success');
+      addLog('Hệ thống', 'Lượt chạy #run_8f91a2 hoàn tất trong 28 ms (4/4 bước thành công)', 'success');
     }, 3200);
 
     timerRef.current = [t1, t2, t3, t4, t5];

@@ -26,7 +26,7 @@ export function TextField({
 }: TextFieldProps) {
   const hint =
     fieldHint ??
-    (expression ? 'Use {{$json.column}} or {{$node["Node name"].json.column}}' : undefined);
+    (expression ? 'Dùng {{$json.column}} hoặc {{$node["Node name"].json.column}}' : undefined);
 
   return (
     <FieldShell id={id} label={label} expression={expression} hint={hint}>
@@ -42,7 +42,7 @@ export function TextField({
         <Input
           id={id}
           value={value}
-          placeholder={placeholder ?? (expression ? '{{$json.field}}' : `Enter ${label.toLowerCase()}`)}
+          placeholder={placeholder ?? (expression ? '{{$json.field}}' : `Nhập ${label.toLowerCase()}`)}
           onChange={(e) => onChange(e.target.value)}
         />
       )}

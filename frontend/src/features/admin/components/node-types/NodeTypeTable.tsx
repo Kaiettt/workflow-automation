@@ -1,3 +1,4 @@
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { NodeIcon } from "@/components/shared/NodeIcon";
@@ -27,9 +28,9 @@ export function NodeTypeTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Loại node</TableHead>
+            <TableHead>Loại bước</TableHead>
             <TableHead>Danh mục</TableHead>
-            <TableHead>Connector</TableHead>
+            <TableHead>Trình kết nối</TableHead>
             <TableHead>Bảng chọn</TableHead>
             <TableHead>Thực thi</TableHead>
             <TableHead>Đã phát hành</TableHead>
@@ -44,7 +45,7 @@ export function NodeTypeTable({
                 colSpan={8}
                 className="py-12 text-center text-muted-foreground"
               >
-                Không tìm thấy loại node phù hợp.
+                Không tìm thấy loại bước phù hợp.
               </TableCell>
             </TableRow>
           )}
@@ -54,17 +55,17 @@ export function NodeTypeTable({
                 <div className="flex items-center gap-3">
                   <NodeIcon
                     icon={node.icon}
-                    name={node.displayName}
+                    name={nodeCatalogText(node.displayName)}
                     color={node.color ?? undefined}
                   />
                   <div>
-                    <p className="font-medium">{node.displayName}</p>
+                    <p className="font-medium">{nodeCatalogText(node.displayName)}</p>
                     <p className="text-xs text-muted-foreground">{node.key}</p>
                   </div>
                 </div>
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{node.category}</Badge>
+                <Badge variant="outline">{nodeCatalogText(node.category.toLowerCase())}</Badge>
               </TableCell>
               <TableCell>{node.connectorName ?? "—"}</TableCell>
               <TableCell>
@@ -95,7 +96,7 @@ export function NodeTypeTable({
                     variant="outline"
                     size="sm"
                     onClick={() => onDetail(node.key)}
-                    aria-label={`Chi tiết ${node.displayName}`}
+                    aria-label={`Chi tiết ${nodeCatalogText(node.displayName)}`}
                   >
                     Chi tiết
                   </Button>
@@ -104,7 +105,7 @@ export function NodeTypeTable({
                     size="sm"
                     disabled={pending}
                     onClick={() => onStatus(node)}
-                    aria-label={`Điều chỉnh ${node.displayName}`}
+                    aria-label={`Điều chỉnh ${nodeCatalogText(node.displayName)}`}
                   >
                     Điều chỉnh
                   </Button>

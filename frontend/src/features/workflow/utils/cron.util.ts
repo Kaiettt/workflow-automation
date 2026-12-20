@@ -21,16 +21,16 @@ export interface CronNextRun {
 }
 
 export const WEEKDAY_OPTIONS: Array<{ value: number; label: string }> = [
-  { value: 1, label: 'Mon' },
-  { value: 2, label: 'Tue' },
-  { value: 3, label: 'Wed' },
-  { value: 4, label: 'Thu' },
-  { value: 5, label: 'Fri' },
-  { value: 6, label: 'Sat' },
-  { value: 0, label: 'Sun' },
+  { value: 1, label: 'Thứ Hai' },
+  { value: 2, label: 'Thứ Ba' },
+  { value: 3, label: 'Thứ Tư' },
+  { value: 4, label: 'Thứ Năm' },
+  { value: 5, label: 'Thứ Sáu' },
+  { value: 6, label: 'Thứ Bảy' },
+  { value: 0, label: 'Chủ nhật' },
 ];
 
-const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const WEEKDAY_NAMES = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'] as const;
 
 function parseIntStrict(token: string, min: number, max: number): number | null {
   if (!/^\d+$/.test(token)) return null;
@@ -113,24 +113,24 @@ export function buildCronFromPreset(state: CronPresetState): string {
 
 export function describeCron(expr: string): string {
   const parsed = parseCronFields(expr);
-  if (!parsed) return 'Invalid cron expression';
+  if (!parsed) return 'Biểu thức cron không hợp lệ';
 
   const state = parseCronToPreset(expr);
   switch (state.preset) {
     case 'every_minute':
-      return 'Every minute';
+      return 'Mỗi phút';
     case 'hourly':
-      return `Every hour at :${pad2(state.minute)}`;
+      return `Mỗi giờ vào phút ${pad2(state.minute)}`;
     case 'daily':
-      return `Every day at ${pad2(state.hour)}:${pad2(state.minute)}`;
+      return `Hằng ngày lúc ${pad2(state.hour)}:${pad2(state.minute)}`;
     case 'weekly': {
       const labels = state.weekdays.map((d) => WEEKDAY_NAMES[d]).join(', ');
-      return `Every ${labels} at ${pad2(state.hour)}:${pad2(state.minute)}`;
+      return `Mỗi ${labels} lúc ${pad2(state.hour)}:${pad2(state.minute)}`;
     }
     case 'monthly':
-      return `Monthly on day ${state.dayOfMonth} at ${pad2(state.hour)}:${pad2(state.minute)}`;
+      return `Hằng tháng vào ngày ${state.dayOfMonth} lúc ${pad2(state.hour)}:${pad2(state.minute)}`;
     case 'custom':
-      return `Custom cron (${expr.trim()})`;
+      return `Lịch cron tùy chỉnh (${expr.trim()})`;
   }
 }
 
@@ -322,11 +322,11 @@ export function getNextCronRun(
     };
     return {
       iso: candidate.toISOString(),
-      localFormatted: new Intl.DateTimeFormat('en-US', {
+      localFormatted: new Intl.DateTimeFormat('vi-VN', {
         ...displayOpts,
         timeZone: timezone,
       }).format(candidate),
-      utcFormatted: new Intl.DateTimeFormat('en-US', {
+      utcFormatted: new Intl.DateTimeFormat('vi-VN', {
         ...displayOpts,
         timeZone: 'UTC',
       }).format(candidate),

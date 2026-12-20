@@ -30,19 +30,19 @@ export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
   };
 
   const hint = url
-    ? 'Receives POST requests while the workflow is Active, or while listening for a test event.'
+    ? 'Nhận yêu cầu POST khi quy trình được bật hoặc đang lắng nghe sự kiện thử nghiệm.'
     : isLoading
-      ? 'Loading…'
-      : 'The URL appears once the draft is saved.';
+      ? 'Đang tải…'
+      : 'URL sẽ xuất hiện sau khi lưu bản nháp.';
 
   return (
-    <FieldShell id="webhook-url" label="Webhook URL">
+    <FieldShell id="webhook-url" label="URL webhook">
       <div className="flex gap-2">
         <Input
           id="webhook-url"
           readOnly
           value={url ?? ''}
-          placeholder="Saving…"
+          placeholder="Đang lưu…"
           className="font-mono text-xs"
           onFocus={(e) => e.target.select()}
         />
@@ -52,7 +52,7 @@ export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
           size="icon"
           onClick={copy}
           disabled={!url}
-          aria-label="Copy webhook URL"
+          aria-label="Sao chép URL webhook"
         >
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         </Button>

@@ -12,31 +12,31 @@ describe('PasswordStrengthMeter', () => {
 
   it('displays "Weak" when only 1 criterion is met', () => {
     render(<PasswordStrengthMeter password="abcdefgh" />);
-    expect(screen.getByText('Weak')).toBeTruthy();
-    expect(screen.getByText('Password strength:')).toBeTruthy();
+    expect(screen.getByText('Yếu')).toBeTruthy();
+    expect(screen.getByText('Độ mạnh của mật khẩu:')).toBeTruthy();
   });
 
   it('displays "Fair" when 2 criteria are met', () => {
     render(<PasswordStrengthMeter password="abcdefgh1" />);
-    expect(screen.getByText('Fair')).toBeTruthy();
+    expect(screen.getByText('Trung bình')).toBeTruthy();
   });
 
   it('displays "Good" when 3 criteria are met', () => {
     render(<PasswordStrengthMeter password="Abcdefgh1" />);
-    expect(screen.getByText('Good')).toBeTruthy();
+    expect(screen.getByText('Khá')).toBeTruthy();
   });
 
   it('displays "Strong" when all 4 criteria are met', () => {
     render(<PasswordStrengthMeter password="Abcdefgh1!" />);
-    expect(screen.getByText('Strong')).toBeTruthy();
+    expect(screen.getByText('Mạnh')).toBeTruthy();
   });
 
   it('renders all 4 requirement items in the checklist', () => {
     render(<PasswordStrengthMeter password="test" />);
-    expect(screen.getByText('Min 8 chars')).toBeTruthy();
-    expect(screen.getByText('Upper & lower')).toBeTruthy();
-    expect(screen.getByText('At least 1 number')).toBeTruthy();
-    expect(screen.getByText('Special char (!@#$)')).toBeTruthy();
+    expect(screen.getByText('Ít nhất 8 ký tự')).toBeTruthy();
+    expect(screen.getByText('Chữ hoa và chữ thường')).toBeTruthy();
+    expect(screen.getByText('Ít nhất 1 chữ số')).toBeTruthy();
+    expect(screen.getByText('Ký tự đặc biệt (!@#$)')).toBeTruthy();
   });
 });
 

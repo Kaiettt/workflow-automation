@@ -16,7 +16,7 @@ export function useExecution(
   return useQuery<ExecutionResult>({
     queryKey: executionDetailQueryKey(executionId),
     queryFn: async ({ client }) => {
-      if (!executionId) throw new Error('Execution ID is required');
+      if (!executionId) throw new Error('Cần mã lượt chạy');
       const snapshot = await executionService.getExecution(executionId);
       return mergeExecutionSnapshot(
         client.getQueryData<ExecutionResult>(executionDetailQueryKey(executionId)),

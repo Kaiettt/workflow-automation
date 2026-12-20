@@ -1,4 +1,5 @@
 import { placeholderFor, propertyTitle } from '../../utils/node-config';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import type { PropertySchema } from '../../utils/node-config';
 import { CredentialPicker, OAuthField } from './CredentialField';
 import { LoadOptionsField } from './LoadOptionsField';
@@ -42,7 +43,7 @@ export function ConfigField({
   const label = propertyTitle(fieldKey, schema);
   const value = config[fieldKey];
   const change = (next: unknown) => onChange(fieldKey, next);
-  const hint = typeof schema.description === 'string' ? schema.description : undefined;
+  const hint = typeof schema.description === 'string' ? nodeCatalogText(schema.description) : undefined;
 
   // Hidden while a sibling field has one of the listed values (an "is empty"
   // condition has nothing to compare to).

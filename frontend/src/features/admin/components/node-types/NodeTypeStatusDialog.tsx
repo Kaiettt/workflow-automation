@@ -1,3 +1,4 @@
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import { useState } from "react";
 import { isAxiosError } from "axios";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,7 @@ export function NodeTypeStatusDialog({
       setStale(conflict);
       setError(
         conflict
-          ? "Chính sách đã được Admin khác thay đổi. Tải lại chính sách trước khi thử lại."
+          ? "Một quản trị viên khác đã đổi chính sách. Hãy tải lại chính sách trước khi thử lại."
           : "Không thể lưu thay đổi. Vui lòng thử lại.",
       );
     }
@@ -91,11 +92,11 @@ export function NodeTypeStatusDialog({
     >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Điều chỉnh trạng thái loại node</DialogTitle>
+          <DialogTitle>Điều chỉnh trạng thái loại bước</DialogTitle>
           <DialogDescription>
-            {nodeType.displayName} · {nodeType.key}. Có{" "}
-            {snapshot.publishedWorkflowCount} workflow đã phát hành và{" "}
-            {snapshot.draftWorkflowCount} workflow nháp sử dụng.
+            {nodeCatalogText(nodeType.displayName)} · {nodeType.key}. Có{" "}
+            {snapshot.publishedWorkflowCount} quy trình đã phát hành và{" "}
+            {snapshot.draftWorkflowCount} quy trình nháp sử dụng.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -126,7 +127,7 @@ export function NodeTypeStatusDialog({
             <div>
               <Label htmlFor="node-visible">Hiển thị trên bảng chọn</Label>
               <p className="mt-1 text-xs text-muted-foreground">
-                Ẩn node vẫn giữ cấu hình của workflow hiện có.
+                Các quy trình hiện có giữ cấu hình khi loại bước bị ẩn.
               </p>
             </div>
             <Switch
@@ -140,7 +141,7 @@ export function NodeTypeStatusDialog({
             <div>
               <Label htmlFor="node-allowed">Cho phép thực thi</Label>
               <p className="mt-1 text-xs text-muted-foreground">
-                Kiểm soát quyền chạy node trong mọi workflow.
+                Kiểm soát quyền chạy bước này trong mọi quy trình.
               </p>
             </div>
             <Switch
@@ -155,8 +156,7 @@ export function NodeTypeStatusDialog({
               role="status"
               className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
             >
-              Các workflow sẽ dừng lỗi khi bắt đầu chạy node này. Tác vụ đã bắt
-              đầu sẽ không bị hủy.
+              Quy trình sẽ báo lỗi khi bắt đầu chạy bước này. Tác vụ đã bắt đầu vẫn tiếp tục.
             </p>
           )}
           <div className="space-y-2">

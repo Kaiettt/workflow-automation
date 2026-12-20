@@ -115,9 +115,9 @@ it('clears the prior node and edge state while loading a selected execution', as
     `event: node.started\ndata: ${JSON.stringify(liveEvent)}\n\n`,
   )));
   expect(await canvas.findByText('b running')).toBeTruthy();
-  expect(within(screen.getByTestId('node-log-row-b')).getByText('RUNNING')).toBeTruthy();
+  expect(within(screen.getByTestId('node-log-row-b')).getByText('Đang chạy')).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Execution second, FAILED' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Lượt chạy second, Thất bại' }));
   expect(canvas.getByText('a idle')).toBeTruthy();
   expect(canvas.getByText('b idle')).toBeTruthy();
   expect(canvas.getByTestId('a-to-b').dataset.animated).toBe('false');
@@ -147,11 +147,11 @@ it.each(['SSE', 'the detail API'])(
     });
     const { client, streams } = renderVersionDetail();
 
-    const statusCard = (await screen.findByText('Overall status')).parentElement;
+    const statusCard = (await screen.findByText('Trạng thái chung')).parentElement;
     if (!statusCard) throw new Error('The overall status card is missing');
     const overallStatus = within(statusCard);
-    expect(overallStatus.getByText('RUNNING')).toBeTruthy();
-    await screen.findByRole('button', { name: 'Execution first, RUNNING' });
+    expect(overallStatus.getByText('Đang chạy')).toBeTruthy();
+    await screen.findByRole('button', { name: 'Lượt chạy first, Đang chạy' });
 
     if (source === 'SSE') {
       const stream = streams.get('/api/executions/first/events');
@@ -169,9 +169,9 @@ it.each(['SSE', 'the detail API'])(
       });
     }
 
-    expect(await overallStatus.findByText('FAILED')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Execution first, FAILED' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Execution second, RUNNING' })).toBeTruthy();
+    expect(await overallStatus.findByText('Thất bại')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lượt chạy first, Thất bại' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Lượt chạy second, Đang chạy' })).toBeTruthy();
   },
 );
 
@@ -184,8 +184,8 @@ it('keeps the failed history status after switching executions and receiving an 
     nextCursor: null,
   });
   const { client } = renderVersionDetail();
-  await screen.findByText('Overall status');
-  await screen.findByRole('button', { name: 'Execution first, RUNNING' });
+  await screen.findByText('Trạng thái chung');
+  await screen.findByRole('button', { name: 'Lượt chạy first, Đang chạy' });
 
   const historyRequested = createDeferred<void>();
   const earlierHistory = createDeferred<ExecutionHistoryPage>();
@@ -202,11 +202,11 @@ it('keeps the failed history status after switching executions and receiving an 
   await act(async () => {
     await client.refetchQueries({ queryKey: ['execution', 'first'] });
   });
-  await screen.findByRole('button', { name: 'Execution first, FAILED' });
+  await screen.findByRole('button', { name: 'Lượt chạy first, Thất bại' });
 
-  fireEvent.click(screen.getByRole('button', { name: 'Execution second, RUNNING' }));
-  await screen.findByRole('button', { name: 'Execution second, RUNNING', pressed: true });
-  expect(screen.getByRole('button', { name: 'Execution first, FAILED' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Lượt chạy second, Đang chạy' }));
+  await screen.findByRole('button', { name: 'Lượt chạy second, Đang chạy', pressed: true });
+  expect(screen.getByRole('button', { name: 'Lượt chạy first, Thất bại' })).toBeTruthy();
 
   await act(async () => {
     earlierHistory.resolve({
@@ -216,6 +216,6 @@ it('keeps the failed history status after switching executions and receiving an 
     await refreshHistory;
   });
 
-  await screen.findByRole('button', { name: 'Execution third, SUCCESS' });
-  expect(screen.getByRole('button', { name: 'Execution first, FAILED' })).toBeTruthy();
+  await screen.findByRole('button', { name: 'Lượt chạy third, Thành công' });
+  expect(screen.getByRole('button', { name: 'Lượt chạy first, Thất bại' })).toBeTruthy();
 });

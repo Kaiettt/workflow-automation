@@ -26,54 +26,54 @@ afterEach(() => { cleanup(); queryClient?.clear(); useAuthStore.getState().logou
 describe('Account administration', () => {
   it('requires a trimmed reason before sending a change and waits for the server', async () => {
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Suspend account' }));
-    const confirm = screen.getByRole('button', { name: 'Confirm change' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Khóa tài khoản' }));
+    const confirm = screen.getByRole('button', { name: 'Xác nhận thay đổi' });
     expect(confirm.hasAttribute('disabled')).toBe(true);
-    fireEvent.change(screen.getByLabelText('Reason (5–500 characters)'), { target: { value: '   abc   ' } });
+    fireEvent.change(screen.getByLabelText('Lý do (5–500 ký tự)'), { target: { value: '   abc   ' } });
     expect(confirm.hasAttribute('disabled')).toBe(true);
     let resolveChange!: (value: Account) => void;
     vi.mocked(adminService.change).mockImplementation(() => new Promise((resolve) => { resolveChange = resolve; }));
-    fireEvent.change(screen.getByLabelText('Reason (5–500 characters)'), { target: { value: '  Suspend account  ' } });
+    fireEvent.change(screen.getByLabelText('Lý do (5–500 ký tự)'), { target: { value: '  Suspend account  ' } });
     fireEvent.click(confirm);
     await waitFor(() => expect(adminService.change).toHaveBeenCalledWith(account, { isActive: false }, 'Suspend account'));
-    expect(screen.queryByText('Account updated successfully.')).toBeNull();
+    expect(screen.queryByText('Đã cập nhật tài khoản.')).toBeNull();
     await act(async () => resolveChange({ ...account, isActive: false, revision: 4 }));
-    expect(await screen.findByText('Account updated successfully.')).toBeTruthy();
+    expect(await screen.findByText('Đã cập nhật tài khoản.')).toBeTruthy();
   });
   it('sends the revision and direction reviewed in the dialog after a background refresh', async () => {
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Suspend account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khóa tài khoản' }));
     vi.mocked(adminService.user).mockResolvedValue({ ...account, isActive: false, revision: 4 });
     await act(async () => { await queryClient.invalidateQueries({ queryKey: ['admin', 'user', 'client'] }); });
-    fireEvent.change(screen.getByLabelText('Reason (5–500 characters)'), { target: { value: 'Reviewed suspension' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
+    fireEvent.change(screen.getByLabelText('Lý do (5–500 ký tự)'), { target: { value: 'Reviewed suspension' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận thay đổi' }));
     await waitFor(() => expect(adminService.change).toHaveBeenCalledWith(account, { isActive: false }, 'Reviewed suspension'));
   });
   it('reloads a conflict and never retries the mutation with a new revision', async () => {
     mount();
-    fireEvent.click(await screen.findByRole('button', { name: 'Change to Admin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Chuyển thành Quản trị' }));
     const error = new AxiosError('Conflict');
     error.response = { status: 409, statusText: 'Conflict', headers: {}, config: { headers: new AxiosHeaders() }, data: { code: 'STALE_REVISION' } };
     vi.mocked(adminService.change).mockRejectedValue(error);
     vi.mocked(adminService.user).mockResolvedValue({ ...account, role: 'ADMIN', revision: 4 });
-    fireEvent.change(screen.getByLabelText('Reason (5–500 characters)'), { target: { value: 'Grant administrative access' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm change' }));
-    expect(await screen.findByText(/Account information has been refreshed/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Lý do (5–500 ký tự)'), { target: { value: 'Grant administrative access' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận thay đổi' }));
+    expect(await screen.findByText(/Hệ thống đã tải lại thông tin tài khoản/)).toBeTruthy();
     expect(adminService.change).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: 'Change to Client' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chuyển thành Người dùng' })).toBeTruthy();
   });
   it('blocks self changes and promotion of an inactive account', async () => {
     useAuthStore.getState().updateUser({ id: 'client', name: 'Client', email: 'client@example.test', role: 'CLIENT' });
     mount();
-    expect((await screen.findByRole('button', { name: 'Suspend account' })).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Change to Admin' }).hasAttribute('disabled')).toBe(true);
+    expect((await screen.findByRole('button', { name: 'Khóa tài khoản' })).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Chuyển thành Quản trị' }).hasAttribute('disabled')).toBe(true);
     act(() => {
       useAuthStore.getState().updateUser({ id: 'admin', name: 'Admin', email: 'admin@example.test', role: 'ADMIN' });
       queryClient.setQueryData(['admin', 'user', 'client'], { ...account, isActive: false });
     });
-    expect((await screen.findByRole('button', { name: 'Reactivate account' })).hasAttribute('disabled')).toBe(false);
-    expect(screen.getByRole('button', { name: 'Change to Admin' }).hasAttribute('disabled')).toBe(true);
+    expect((await screen.findByRole('button', { name: 'Mở khóa tài khoản' })).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Chuyển thành Quản trị' }).hasAttribute('disabled')).toBe(true);
     act(() => { queryClient.setQueryData(['admin', 'user', 'client'], { ...account, role: 'ADMIN', isActive: false }); });
-    expect((await screen.findByRole('button', { name: 'Change to Client' })).hasAttribute('disabled')).toBe(false);
+    expect((await screen.findByRole('button', { name: 'Chuyển thành Người dùng' })).hasAttribute('disabled')).toBe(false);
   });
 });

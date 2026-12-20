@@ -41,12 +41,12 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
 
     const validation = getPasswordValidation(password);
     if (!validation.isStrong) {
-      setError('Password is too weak. Please meet all complexity requirements.');
+      setError('Mật khẩu quá yếu. Hãy đáp ứng các yêu cầu về độ mạnh của mật khẩu.');
       return;
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('Mật khẩu không khớp');
       return;
     }
 
@@ -61,7 +61,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
       await authApi.sendRegisterOtp({ email });
       setStep('otp');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to send verification code';
+      const msg = err instanceof Error ? err.message : 'Không gửi được mã xác minh';
       setError(msg);
     } finally {
       if (isResend) {
@@ -78,7 +78,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
     setError(null);
 
     if (otp.trim().length !== 6) {
-      setError('Please enter a valid 6-digit verification code');
+      setError('Hãy nhập mã xác minh gồm 6 chữ số');
       return;
     }
 
@@ -94,7 +94,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
       login(response.data.accessToken, response.data.refreshToken, response.data.user);
       onSuccess?.();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Registration failed';
+      const msg = err instanceof Error ? err.message : 'Đăng ký thất bại';
       setError(msg);
     } finally {
       setLoading(false);
@@ -118,7 +118,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
         <form onSubmit={handleSendOtp} className="space-y-3.5">
           {/* Full Name */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">Full Name</label>
+            <label className="text-xs font-medium text-foreground">Họ và tên</label>
             <div className="relative">
               <User className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <input
@@ -135,7 +135,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
 
           {/* Email */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">Email address</label>
+            <label className="text-xs font-medium text-foreground">Địa chỉ email</label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <input
@@ -152,7 +152,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
 
           {/* Password */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">Password</label>
+            <label className="text-xs font-medium text-foreground">Mật khẩu</label>
             <div className="relative">
               <Lock className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <input
@@ -161,7 +161,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
                 disabled={isBusy}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 8 chars, 1 uppercase, 1 special..."
+                placeholder="Ít nhất 8 ký tự, có chữ hoa và ký tự đặc biệt…"
                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
@@ -171,15 +171,15 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
           {/* Confirm Password */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-foreground">Confirm Password</label>
+              <label className="text-xs font-medium text-foreground">Xác nhận mật khẩu</label>
               {passwordsMatch && (
                 <span className="flex items-center gap-1 text-[11px] text-emerald-500 font-medium">
-                  <CheckCircle2 className="size-3" /> Passwords match
+                  <CheckCircle2 className="size-3" /> Mật khẩu khớp
                 </span>
               )}
               {passwordsMismatch && (
                 <span className="text-[11px] text-destructive font-medium">
-                  Passwords do not match
+                  Mật khẩu không khớp
                 </span>
               )}
             </div>
@@ -191,7 +191,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
                 disabled={isBusy}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
+                placeholder="Nhập lại mật khẩu"
                 className={`w-full rounded-lg border py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 disabled:opacity-60 ${
                   passwordsMismatch
                     ? 'border-destructive focus:border-destructive focus:ring-destructive'
@@ -208,19 +208,19 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-3"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
-            <span>{loading ? 'Sending code...' : 'Continue to Verification'}</span>
+            <span>{loading ? 'Đang gửi mã…' : 'Tiếp tục xác minh'}</span>
           </Button>
 
           {onSwitchToLogin && (
             <div className="text-center text-xs text-muted-foreground pt-1">
-              Already have an account?{' '}
+              Đã có tài khoản?{' '}
               <button
                 type="button"
                 disabled={isBusy}
                 onClick={onSwitchToLogin}
                 className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 disabled:pointer-events-none"
               >
-                Sign in
+                Đăng nhập
               </button>
             </div>
           )}
@@ -238,20 +238,20 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:pointer-events-none"
           >
             <ArrowLeft className="size-3.5" />
-            <span>Back to account details</span>
+            <span>Quay lại thông tin tài khoản</span>
           </button>
 
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Verify Your Email</h3>
+            <h3 className="text-sm font-semibold text-foreground">Xác minh email</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              We&apos;ve sent a 6-digit verification code to <strong className="text-foreground">{email}</strong>.
+              Mã xác minh gồm 6 chữ số đã được gửi đến <strong className="text-foreground">{email}</strong>.
             </p>
           </div>
 
           {/* OTP Code */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-foreground">Verification Code</label>
+              <label className="text-xs font-medium text-foreground">Mã xác minh</label>
               <button
                 type="button"
                 onClick={handleSendOtp}
@@ -259,7 +259,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
                 className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 disabled:pointer-events-none"
               >
                 {resending ? <Loader2 className="size-3 animate-spin" /> : null}
-                <span>{resending ? 'Sending...' : 'Resend code'}</span>
+                <span>{resending ? 'Đang gửi…' : 'Gửi lại mã'}</span>
               </button>
             </div>
             <div className="relative">
@@ -271,7 +271,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
                 maxLength={6}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                placeholder="6-digit code"
+                placeholder="Mã gồm 6 chữ số"
                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs tracking-widest font-mono text-foreground placeholder:tracking-normal placeholder:font-sans placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
@@ -283,7 +283,7 @@ export const RegisterForm: React.FC<RegisterFormProps> = ({ onSuccess, onSwitchT
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-3"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
-            <span>{loading ? 'Verifying...' : 'Verify & Complete Registration'}</span>
+            <span>{loading ? 'Đang xác minh…' : 'Xác minh và hoàn tất đăng ký'}</span>
           </Button>
         </form>
       )}

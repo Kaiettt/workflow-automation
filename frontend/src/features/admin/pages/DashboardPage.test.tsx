@@ -17,26 +17,26 @@ afterEach(() => { cleanup(); client.clear(); });
 describe('Admin dashboard', () => {
   it('shows no-data success rate and empty trend without inventing 0%', async () => {
     mount();
-    expect(await screen.findByText('No data')).toBeTruthy();
-    expect(screen.getByText('No executions in the selected date range.')).toBeTruthy();
-    expect(screen.queryByText('0.0%')).toBeNull();
-    expect(screen.getByText(/Accounts and workflows show current totals/)).toBeTruthy();
+    expect(await screen.findByText('Chưa có dữ liệu')).toBeTruthy();
+    expect(screen.getByText('Không có lượt chạy trong khoảng thời gian đã chọn.')).toBeTruthy();
+    expect(screen.queryByText('0,0%')).toBeNull();
+    expect(screen.getByText(/Tài khoản và quy trình hiển thị tổng số hiện tại/)).toBeTruthy();
   });
   it('retries a failed aggregate request', async () => {
     vi.mocked(adminService.dashboard).mockRejectedValueOnce(new Error('Network unavailable')).mockResolvedValue(empty);
     mount();
-    expect(await screen.findByText('Could not load the dashboard. Please try again.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    expect(await screen.findByText('No data')).toBeTruthy();
+    expect(await screen.findByText('Không tải được bảng tổng quan. Vui lòng thử lại.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+    expect(await screen.findByText('Chưa có dữ liệu')).toBeTruthy();
   });
   it('rejects custom ranges over 90 days without querying them', async () => {
     mount();
-    await screen.findByText('No data');
-    fireEvent.click(screen.getByRole('button', { name: 'Custom range' }));
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01T00:00' } });
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-11-14T00:00' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply range' }));
-    expect(screen.getByText('Choose a valid date range of up to 90 days.')).toBeTruthy();
+    await screen.findByText('Chưa có dữ liệu');
+    fireEvent.click(screen.getByRole('button', { name: 'Khoảng tùy chọn' }));
+    fireEvent.change(screen.getByLabelText('Từ'), { target: { value: '2026-01-01T00:00' } });
+    fireEvent.change(screen.getByLabelText('Đến'), { target: { value: '2026-11-14T00:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Áp dụng khoảng thời gian' }));
+    expect(screen.getByText('Hãy chọn khoảng thời gian hợp lệ, tối đa 90 ngày.')).toBeTruthy();
     expect(adminService.dashboard).toHaveBeenCalledTimes(1);
   });
 });

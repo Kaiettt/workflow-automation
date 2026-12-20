@@ -1,3 +1,4 @@
+import { errorText } from '@/shared/ui/error-copy';
 import { AxiosError } from 'axios';
 import { apiClient } from '../../../shared/api/http-client';
 import type {
@@ -24,7 +25,12 @@ const extractErrorMessage = (error: unknown, fallback: string): string => {
     typeof error.response.data === 'object' &&
     'message' in error.response.data
   ) {
-    return String(error.response.data.message);
+    const message = error.response.data.message;
+    if (typeof message === 'string') return errorText(message);
+    if (Array.isArray(message)) {
+      const details = message.filter((entry): entry is string => typeof entry === 'string');
+      return details.length ? details.map(errorText).join(', ') : fallback;
+    }
   }
   return fallback;
 };
@@ -35,7 +41,7 @@ export const authApi = {
       const res = await apiClient.post<AuthResponse>('/api/auth/login', credentials);
       return res.data;
     } catch (error: unknown) {
-      throw new Error(extractErrorMessage(error, 'Login failed'), {
+      throw new Error(extractErrorMessage(error, 'Đăng nhập thất bại'), {
         cause: error,
       });
     }
@@ -46,7 +52,7 @@ export const authApi = {
       const res = await apiClient.post<AuthResponse>('/api/auth/google', { idToken });
       return res.data;
     } catch (error: unknown) {
-      throw new Error(extractErrorMessage(error, 'Google login failed'), {
+      throw new Error(extractErrorMessage(error, 'Đăng nhập bằng Google thất bại'), {
         cause: error,
       });
     }
@@ -63,7 +69,7 @@ export const authApi = {
       return res.data;
     } catch (error: unknown) {
       throw new Error(
-        extractErrorMessage(error, 'Failed to send verification code'),
+        extractErrorMessage(error, 'Không gửi được mã xác minh'),
         { cause: error },
       );
     }
@@ -80,7 +86,7 @@ export const authApi = {
       return res.data;
     } catch (error: unknown) {
       throw new Error(
-        extractErrorMessage(error, 'Invalid or expired verification code'),
+        extractErrorMessage(error, 'Mã xác minh không hợp lệ hoặc đã hết hạn'),
         { cause: error },
       );
     }
@@ -91,7 +97,7 @@ export const authApi = {
       const res = await apiClient.post<AuthResponse>('/api/auth/register', data);
       return res.data;
     } catch (error: unknown) {
-      throw new Error(extractErrorMessage(error, 'Registration failed'), {
+      throw new Error(extractErrorMessage(error, 'Đăng ký thất bại'), {
         cause: error,
       });
     }
@@ -107,7 +113,7 @@ export const authApi = {
       );
       return res.data;
     } catch (error: unknown) {
-      throw new Error(extractErrorMessage(error, 'Failed to refresh token'), {
+      throw new Error(extractErrorMessage(error, 'Không thể làm mới phiên đăng nhập'), {
         cause: error,
       });
     }
@@ -118,7 +124,7 @@ export const authApi = {
       const res = await apiClient.get<{ success: boolean; data: User }>('/api/auth/me', { signal });
       return res.data;
     } catch (error: unknown) {
-      throw new Error(extractErrorMessage(error, 'Failed to fetch user profile'), {
+      throw new Error(extractErrorMessage(error, 'Không tải được hồ sơ tài khoản'), {
         cause: error,
       });
     }
@@ -135,7 +141,7 @@ export const authApi = {
       return res.data;
     } catch (error: unknown) {
       throw new Error(
-        extractErrorMessage(error, 'Failed to send reset code'),
+        extractErrorMessage(error, 'Không gửi được mã đặt lại mật khẩu'),
         { cause: error },
       );
     }
@@ -151,7 +157,7 @@ export const authApi = {
       );
       return res.data;
     } catch (error: unknown) {
-      throw new Error(extractErrorMessage(error, 'Failed to reset password'), {
+      throw new Error(extractErrorMessage(error, 'Không đặt lại được mật khẩu'), {
         cause: error,
       });
     }

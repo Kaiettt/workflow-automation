@@ -34,21 +34,21 @@ export const DeleteWorkflowDialog: React.FC<DeleteWorkflowDialogProps> = ({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete workflow?</DialogTitle>
+          <DialogTitle>Xóa quy trình?</DialogTitle>
           <DialogDescription>
-            This permanently deletes “{workflow?.name}”, including its published versions and execution history. This action cannot be undone.
+            Thao tác này sẽ xóa vĩnh viễn “{workflow?.name}”, bao gồm các phiên bản đã phát hành và lịch sử chạy. Bạn không thể hoàn tác thao tác này.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" disabled={isDeleting} onClick={onClose}>
-            Cancel
+            Hủy
           </Button>
           <Button
             variant="destructive"
             disabled={isDeleting}
             onClick={onConfirm}
           >
-            {isDeleting ? 'Deleting…' : 'Delete workflow'}
+            {isDeleting ? 'Đang xóa…' : 'Xóa quy trình'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -13,7 +13,7 @@ interface GoogleAccountsId {
   }) => void;
   renderButton: (
     parent: HTMLElement,
-    options: { theme?: string; size?: string; width?: number; text?: string },
+    options: { theme?: string; size?: string; width?: number; text?: string; locale?: string },
   ) => void;
 }
 
@@ -80,7 +80,7 @@ export function GoogleSignInButton({
         client_id: clientId,
         callback: (response) => {
           if (!response.credential) {
-            onErrorRef.current?.('Unable to retrieve Google credentials.');
+            onErrorRef.current?.('Không lấy được thông tin đăng nhập Google.');
             return;
           }
           if (isPendingRef.current) return;
@@ -91,7 +91,7 @@ export function GoogleSignInButton({
               onSuccessRef.current?.();
             },
             onError: (err) => {
-              onErrorRef.current?.(err instanceof Error ? err.message : 'Google sign-in failed.');
+              onErrorRef.current?.(err instanceof Error ? err.message : 'Đăng nhập bằng Google thất bại.');
             },
           });
         },
@@ -103,6 +103,7 @@ export function GoogleSignInButton({
         size: 'large',
         width: 320,
         text: 'continue_with',
+        locale: 'vi',
       });
     };
 
@@ -116,7 +117,7 @@ export function GoogleSignInButton({
     if (!script) {
       script = document.createElement('script');
       script.id = scriptId;
-      script.src = 'https://accounts.google.com/gsi/client';
+      script.src = 'https://accounts.google.com/gsi/client?hl=vi';
       script.async = true;
       script.defer = true;
       document.head.appendChild(script);
@@ -131,7 +132,7 @@ export function GoogleSignInButton({
     <div className="space-y-3">
       <div className="relative flex items-center justify-center text-xs uppercase">
         <span className="w-full border-t border-border" />
-        <span className="bg-background px-2 text-muted-foreground shrink-0">Or</span>
+        <span className="bg-background px-2 text-muted-foreground shrink-0">Hoặc</span>
         <span className="w-full border-t border-border" />
       </div>
       {clientId ? (
@@ -145,11 +146,11 @@ export function GoogleSignInButton({
           type="button"
           disabled={isDisabled}
           onClick={() =>
-            onError?.('VITE_GOOGLE_CLIENT_ID is not configured in frontend/.env.')
+            onError?.('Tính năng đăng nhập bằng Google chưa được cấu hình.')
           }
           className="w-full flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-60 disabled:pointer-events-none"
         >
-          <span>Continue with Google</span>
+          <span>Tiếp tục với Google</span>
         </button>
       )}
     </div>

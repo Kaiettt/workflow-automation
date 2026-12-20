@@ -22,6 +22,7 @@ import {
 } from '../components/dialogs/PublishSuccessDialog';
 import { TemplateReplaceDialog } from '../components/dialogs/TemplateReplaceDialog';
 import { Button } from '@/components/ui/button';
+import { errorText } from '@/shared/ui/error-copy';
 
 interface DesignerPageProps {
   workflowId?: string;
@@ -34,10 +35,12 @@ function formatPublishActivationWarning(
   versionNumber: number,
   activation: { active?: boolean; error?: string | null },
 ): string {
-  const reason = activation.error ?? 'its triggers could not listen';
+  const reason = activation.error
+    ? errorText(activation.error).trimEnd().replace(/\.$/, '')
+    : 'các bước kích hoạt không nhận được sự kiện';
   return activation.active
-    ? `Published version ${versionNumber}, but it could not start listening: ${reason}. The previous version keeps answering events. Fix it and publish again.`
-    : `Published version ${versionNumber}, but the workflow was turned off: ${reason}. Fix it, publish, then activate again.`;
+    ? `Đã phát hành phiên bản ${versionNumber} nhưng chưa thể nhận sự kiện: ${reason}. Phiên bản trước vẫn tiếp tục xử lý sự kiện. Hãy sửa lỗi rồi phát hành lại.`
+    : `Đã phát hành phiên bản ${versionNumber} nhưng quy trình đã bị tắt: ${reason}. Hãy sửa lỗi, phát hành rồi bật lại quy trình.`;
 }
 
 function updateValidationHighlights(
@@ -136,7 +139,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
     if (draft.validationErrors) {
       const issues = draft.validationErrors.issues ?? [];
       setPublishValidation({
-        message: draft.validationErrors.message ?? 'Workflow validation failed.',
+        message: draft.validationErrors.message ?? 'Quy trình không hợp lệ.',
         issues,
       });
       setValidationIssues(issues);
@@ -285,14 +288,14 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
 
   if (nodeTypesError) {
     return <div role="alert" className="flex h-screen flex-col items-center justify-center gap-4">
-      <p>Không thể tải thông tin loại node. Vui lòng thử lại để tiếp tục chỉnh sửa.</p>
+      <p>Không tải được thông tin loại bước. Vui lòng thử lại để tiếp tục chỉnh sửa.</p>
       <Button onClick={() => { void refetchNodeTypes(); }}>Thử lại</Button>
     </div>;
   }
   if (loading) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-gray-50">
-        <div className="text-xl font-semibold text-gray-600 animate-pulse">Loading designer...</div>
+        <div className="text-xl font-semibold text-gray-600 animate-pulse">Đang tải trình thiết kế…</div>
       </div>
     );
   }

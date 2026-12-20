@@ -93,14 +93,14 @@ export function ExecutionFilterBar({
           </select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="execution-trigger">Trigger</Label>
+          <Label htmlFor="execution-trigger">Kích hoạt</Label>
           <select
             id="execution-trigger"
             className={selectClass}
             value={filter.triggerType ?? ""}
             onChange={(event) => onChange("triggerType", event.target.value)}
           >
-            <option value="">Tất cả trigger</option>
+            <option value="">Tất cả kiểu kích hoạt</option>
             {executionTriggerTypes.map((trigger) => (
               <option key={trigger} value={trigger}>
                 {trigger}
@@ -114,7 +114,7 @@ export function ExecutionFilterBar({
         className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]"
       >
         <div className="space-y-2">
-          <Label htmlFor="execution-workflow-id">Workflow ID</Label>
+          <Label htmlFor="execution-workflow-id">Mã quy trình</Label>
           <Input
             key={filter.workflowId ?? ""}
             id="execution-workflow-id"
@@ -123,11 +123,11 @@ export function ExecutionFilterBar({
             pattern={uuidPattern}
             maxLength={36}
             title="Nhập UUID hợp lệ"
-            placeholder="UUID workflow"
+            placeholder="UUID quy trình"
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="execution-id-filter">Execution ID</Label>
+          <Label htmlFor="execution-id-filter">Mã lượt chạy</Label>
           <Input
             key={filter.executionId ?? ""}
             id="execution-id-filter"
@@ -136,7 +136,7 @@ export function ExecutionFilterBar({
             pattern={uuidPattern}
             maxLength={36}
             title="Nhập UUID hợp lệ"
-            placeholder="UUID execution"
+            placeholder="UUID lượt chạy"
           />
         </div>
         <Button type="submit" variant="outline">
@@ -144,8 +144,7 @@ export function ExecutionFilterBar({
         </Button>
       </form>
       <p className="text-xs text-muted-foreground">
-        Các bộ lọc kết hợp với khoảng thời gian đã chọn, kể cả khi tìm theo
-        execution ID.
+        Các bộ lọc áp dụng cùng khoảng thời gian đã chọn, kể cả khi tìm bằng mã lượt chạy.
       </p>
     </div>
   );

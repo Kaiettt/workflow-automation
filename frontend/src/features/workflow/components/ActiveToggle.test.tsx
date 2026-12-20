@@ -35,7 +35,7 @@ describe('ActiveToggle', () => {
     mockTriggerApi.setActive.mockResolvedValue({ active: true, versionId: 'v1' });
     renderToggle();
 
-    const toggle = await screen.findByRole('switch', { name: 'Active' });
+    const toggle = await screen.findByRole('switch', { name: 'Đang hoạt động' });
     await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(toggle);
@@ -50,7 +50,7 @@ describe('ActiveToggle', () => {
     );
     renderToggle();
 
-    const toggle = await screen.findByRole('switch', { name: 'Active' });
+    const toggle = await screen.findByRole('switch', { name: 'Đang hoạt động' });
     await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
     fireEvent.click(toggle);
 
@@ -67,11 +67,11 @@ describe('ActiveToggle', () => {
     );
     renderToggle();
 
-    const toggle = await screen.findByRole('switch', { name: 'Active' });
+    const toggle = await screen.findByRole('switch', { name: 'Đang hoạt động' });
     await waitFor(() => expect(toggle.getAttribute('aria-disabled')).not.toBe('true'));
     fireEvent.click(toggle);
 
-    expect(await screen.findByText('Activating…')).toBeTruthy();
+    expect(await screen.findByText('Đang bật…')).toBeTruthy();
     resolveActivate?.({ active: true, versionId: 'v1' });
   });
 });

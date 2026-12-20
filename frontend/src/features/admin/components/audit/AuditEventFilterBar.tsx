@@ -132,7 +132,7 @@ export function AuditEventFilterBar({
         className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]"
       >
         <div className="space-y-2">
-          <Label htmlFor="audit-actor-id">Actor ID</Label>
+          <Label htmlFor="audit-actor-id">Mã người thực hiện</Label>
           <Input
             key={filter.actorId ?? ""}
             id="audit-actor-id"
@@ -145,7 +145,7 @@ export function AuditEventFilterBar({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="audit-target-id">Target ID</Label>
+          <Label htmlFor="audit-target-id">Mã đối tượng</Label>
           <Input
             key={filter.targetId ?? ""}
             id="audit-target-id"

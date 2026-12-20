@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronRight, CheckCircle2, Clock3, Loader2, XCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { NodeLogRecord } from '../../types/execution.types';
+import { statusText } from '@/shared/ui/status-copy';
 import { countItems } from '../../utils/node-config';
 import {
   formatNodeExecutionDuration,
@@ -58,13 +59,13 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-base">Node execution logs</CardTitle>
+            <CardTitle className="text-base">Nhật ký chạy từng bước</CardTitle>
             <CardDescription>
-              Review the input, output, and errors for each node in this execution.
+              Xem đầu vào, đầu ra và lỗi của từng bước trong lượt chạy này.
             </CardDescription>
           </div>
           <Badge variant="outline" className="font-mono text-xs">
-            {nodeLogs.length} nodes executed
+            {nodeLogs.length} bước đã chạy
           </Badge>
         </div>
       </CardHeader>
@@ -73,10 +74,10 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
           <TableHeader>
             <TableRow>
               <TableHead className="w-12"></TableHead>
-              <TableHead>Node</TableHead>
-              <TableHead>Node type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Duration</TableHead>
+              <TableHead>Bước</TableHead>
+              <TableHead>Loại bước</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead>Thời lượng</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -110,9 +111,9 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
                         </div>
                         {countItems(log.input) !== null && (
                           <div className="mt-0.5 ml-7 text-[11px] font-normal text-muted-foreground">
-                            {countItems(log.input)} in
+                            {countItems(log.input)} đầu vào
                             {countItems(log.output) !== null &&
-                              ` → ${countItems(log.output)} out`}
+                              ` → ${countItems(log.output)} đầu ra`}
                           </div>
                         )}
                       </TableCell>
@@ -132,7 +133,7 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
                               className={status === 'running' ? 'size-3 animate-spin' : 'size-3'}
                             />
                           )}
-                          <span>{status.toUpperCase()}</span>
+                          <span>{statusText(log.status)}</span>
                         </Badge>
                       </TableCell>
 
@@ -159,7 +160,7 @@ export const ExecutionNodeLogTable: React.FC<ExecutionNodeLogTableProps> = ({
             ) : (
               <TableRow>
                 <TableCell colSpan={5} className="py-6 text-center text-muted-foreground text-xs">
-                  No node logs were recorded.
+                  Chưa ghi nhận nhật ký bước nào.
                 </TableCell>
               </TableRow>
             )}

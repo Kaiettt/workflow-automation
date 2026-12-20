@@ -4,7 +4,7 @@ import type { NodeTypeDefinition } from '../models/workflow.model';
 import type { PublishResult, WorkflowSummary } from '../types/workflow.types';
 
 export const workflowApi = {
-  createWorkflow: async (name = 'New Workflow'): Promise<{ id: string }> => {
+  createWorkflow: async (name = 'Quy trình mới'): Promise<{ id: string }> => {
     const res = await apiClient.post<{ data: { id: string } }>(
       '/api/workflows',
       { name },

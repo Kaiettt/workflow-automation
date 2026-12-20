@@ -15,12 +15,12 @@ interface AccountChangeDialogProps {
 }
 
 export function AccountChangeDialog({ account, action, reason, pending, onReasonChange, onClose, onConfirm }: AccountChangeDialogProps) {
-  const title = action === 'role' ? 'Change account role' : account.isActive ? 'Suspend account' : 'Reactivate account';
+  const title = action === 'role' ? 'Đổi vai trò tài khoản' : account.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản';
   const description = action === 'role'
-    ? `This account will change from ${account.role === 'ADMIN' ? 'Admin' : 'Client'} to ${account.role === 'ADMIN' ? 'Client' : 'Admin'}.`
+    ? `Tài khoản sẽ đổi từ vai trò ${account.role === 'ADMIN' ? 'quản trị viên' : 'người dùng'} sang ${account.role === 'ADMIN' ? 'người dùng' : 'quản trị viên'}.`
     : account.isActive
-      ? 'Sign-in and new executions will be blocked. Queued executions will be cancelled; running executions will finish. Account data will be retained.'
-      : 'Sign-in and new events will be allowed again. Cancelled executions will not restart automatically.';
+      ? 'Hệ thống sẽ chặn đăng nhập và các lượt chạy mới. Lượt chạy đang chờ sẽ bị hủy, lượt chạy đang thực thi vẫn tiếp tục đến khi hoàn tất. Dữ liệu tài khoản sẽ được lưu giữ.'
+      : 'Tài khoản có thể đăng nhập và nhận sự kiện mới. Các lượt chạy đã hủy cần được chạy lại thủ công.';
 
   return (
     <Dialog open={action !== null} onOpenChange={(open) => { if (!open && !pending) onClose(); }}>
@@ -29,17 +29,17 @@ export function AccountChangeDialog({ account, action, reason, pending, onReason
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             <span className="mb-2 block break-all font-medium text-foreground">{account.email}</span>
-            {description} Existing sessions will be signed out.
+            {description} Các phiên đăng nhập hiện tại sẽ kết thúc.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label htmlFor="change-reason">Reason (5–500 characters)</Label>
-          <Textarea id="change-reason" value={reason} maxLength={500} rows={4} onChange={(event) => onReasonChange(event.target.value)} placeholder="Explain why this change is needed." disabled={pending} className="resize-none" />
-          <div className="flex justify-between gap-3 text-[11px] text-muted-foreground"><span>Do not include secrets or Client data.</span><span className="shrink-0 tabular-nums">{reason.trim().length}/500</span></div>
+          <Label htmlFor="change-reason">Lý do (5–500 ký tự)</Label>
+          <Textarea id="change-reason" value={reason} maxLength={500} rows={4} onChange={(event) => onReasonChange(event.target.value)} placeholder="Nhập lý do thay đổi." disabled={pending} className="resize-none" />
+          <div className="flex justify-between gap-3 text-[11px] text-muted-foreground"><span>Tránh đưa thông tin bí mật hoặc dữ liệu người dùng vào lý do.</span><span className="shrink-0 tabular-nums">{reason.trim().length}/500</span></div>
         </div>
         <DialogFooter>
-          <Button variant="outline" disabled={pending} onClick={onClose}>Cancel</Button>
-          <Button variant={action === 'active' && account.isActive ? 'destructive' : 'default'} disabled={pending || reason.trim().length < 5} onClick={onConfirm}>{pending ? 'Updating…' : 'Confirm change'}</Button>
+          <Button variant="outline" disabled={pending} onClick={onClose}>Hủy</Button>
+          <Button variant={action === 'active' && account.isActive ? 'destructive' : 'default'} disabled={pending || reason.trim().length < 5} onClick={onConfirm}>{pending ? 'Đang cập nhật…' : 'Xác nhận thay đổi'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

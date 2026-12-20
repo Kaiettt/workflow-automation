@@ -20,8 +20,8 @@ function edge(source: string, target: string, id: string, sourceHandle = 'right-
 
 export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
   {
-    id: 'messenger-ai-chatbot', title: 'Messenger AI Chatbot',
-    description: 'Reply to Facebook messages with an AI assistant and keep conversation context in Redis.',
+    id: 'messenger-ai-chatbot', title: 'Trợ lý AI trên Messenger',
+    description: 'Dùng AI để trả lời tin nhắn Facebook và lưu ngữ cảnh hội thoại trong Redis.',
     tags: ['Messenger', 'AI', 'Redis'],
     nodes: [
       node('trigger', 'messenger.trigger', 'Messenger Trigger', 0, 120),
@@ -34,8 +34,8 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     edges: [edge('trigger', 'typing', 'e1'), edge('typing', 'memory-load', 'e2'), edge('memory-load', 'llm', 'e3'), edge('llm', 'send', 'e4'), edge('send', 'memory-save', 'e5')],
   },
   {
-    id: 'sheets-email-notification', title: 'Google Sheets to Email',
-    description: 'Read rows from a spreadsheet and send each row as an email notification.',
+    id: 'sheets-email-notification', title: 'Gửi email từ Google Sheets',
+    description: 'Đọc dữ liệu trong bảng tính và gửi một email thông báo cho mỗi hàng.',
     tags: ['Google Sheets', 'Email'],
     nodes: [
       node('manual', 'trigger.manual', 'Manual Trigger', 0, 120),
@@ -45,9 +45,9 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     edges: [edge('manual', 'sheets', 'e1'), edge('sheets', 'gmail', 'e2')],
   },
   {
-    id: 'messenger-ai-routing', title: 'Messenger AI Classification',
-    description: 'Classify incoming Messenger messages with AI and route them through a Switch node.',
-    tags: ['Messenger', 'AI', 'Routing'],
+    id: 'messenger-ai-routing', title: 'Phân loại tin nhắn Messenger bằng AI',
+    description: 'Dùng AI phân loại tin nhắn Messenger rồi chuyển tiếp theo kết quả phân loại.',
+    tags: ['Messenger', 'AI', 'Điều hướng'],
     nodes: [
       node('trigger', 'messenger.trigger', 'Messenger Trigger', 0, 140),
       node('llm', 'ai.llm.generate', 'Classify Message', 320, 140, { provider: 'openai', model: 'gpt-4o-mini', prompt: 'Classify this message as sales, support, or other. Return JSON with an intent field. Message: {{$json.text}}', output_format: 'json', max_tokens: 256 }),
@@ -59,9 +59,9 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     edges: [edge('trigger', 'llm', 'e1'), edge('llm', 'switch', 'e2'), edge('switch', 'sales', 'e3', 'out:rule_0', 'left-target'), edge('switch', 'support', 'e4', 'out:rule_1', 'left-target'), edge('switch', 'other', 'e5', 'out:fallback', 'left-target')],
   },
   {
-    id: 'webhook-filter-http', title: 'Webhook Filter and HTTP Request',
-    description: 'Receive an HTTP event, filter it, then call an external API with the matching data.',
-    tags: ['Webhook', 'HTTP', 'Filter'],
+    id: 'webhook-filter-http', title: 'Lọc webhook và gửi yêu cầu HTTP',
+    description: 'Nhận sự kiện HTTP, lọc rồi gọi API bên ngoài với dữ liệu phù hợp.',
+    tags: ['Webhook', 'HTTP', 'Bộ lọc'],
     nodes: [
       node('webhook', 'webhook.trigger', 'Webhook Trigger', 0, 120),
       node('filter', 'logic.filter', 'Filter Event', 320, 120, { field: 'body.status', operator: 'equals', value: 'approved' }),

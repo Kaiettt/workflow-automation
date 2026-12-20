@@ -138,7 +138,7 @@ describe("Admin execution UI at HTTP boundary", () => {
     expect(link.getAttribute("href")).toContain("ownerId=" + execution.ownerId);
     fireEvent.click(link);
     await screen.findByText("integration.http");
-    fireEvent.click(screen.getByRole("link", { name: "Danh sách execution" }));
+    fireEvent.click(screen.getByRole("link", { name: "Danh sách lượt chạy" }));
     await screen.findByText("Order workflow");
     expect(screen.getByLabelText("Chủ sở hữu")).toHaveProperty(
       "value",
@@ -169,13 +169,13 @@ describe("Admin execution UI at HTTP boundary", () => {
     get.mockRejectedValue(new Error("Network unavailable"));
     const client = mount("/admin/executions");
     await screen.findByText(
-      "Không thể tải execution. Kiểm tra bộ lọc và quyền truy cập.",
+      "Không tải được lượt chạy. Hãy kiểm tra bộ lọc và quyền truy cập.",
     );
     get.mockResolvedValue(
       httpResponse({ items: [], total: 0, page: 1, pageSize: 20 }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByText("Không tìm thấy execution phù hợp.");
+    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
+    await screen.findByText("Không tìm thấy lượt chạy phù hợp.");
     client.clear();
   });
   it("BDD-EM-09: reports a missing execution without exposing server error details", async () => {

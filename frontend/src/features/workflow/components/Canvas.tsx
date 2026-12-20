@@ -1,3 +1,4 @@
+import { flowAccessibility } from '@/shared/ui/flow-accessibility';
 import { useCallback, useMemo, useRef } from 'react';
 import {
   ReactFlow,
@@ -156,6 +157,7 @@ function CanvasContent({ nodes, edges, onNodesChange, onEdgesChange, setNodes, s
   return (
     <div className="flex-1 h-full w-full bg-gray-50 relative" ref={reactFlowWrapper}>
       <ReactFlow
+        ariaLabelConfig={flowAccessibility}
         nodes={nodes}
         edges={labelledEdges}
         onNodesChange={onNodesChange}

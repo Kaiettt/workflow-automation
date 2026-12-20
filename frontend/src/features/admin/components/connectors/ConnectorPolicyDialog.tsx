@@ -90,7 +90,7 @@ export function ConnectorPolicyDialog({
         <DialogHeader>
           <DialogTitle>Điều chỉnh chính sách kết nối</DialogTitle>
           <DialogDescription>
-            Cập nhật chính sách cấp mới credential cho connector{' '}
+            Cập nhật chính sách tạo thông tin xác thực cho trình kết nối{' '}
             <strong className="text-foreground">{connector.name}</strong> (
             {connector.key}).
           </DialogDescription>
@@ -110,12 +110,12 @@ export function ConnectorPolicyDialog({
                 htmlFor="allow-credentials-switch"
                 className="text-sm font-medium"
               >
-                Cho phép tạo credential mới
+                Cho phép tạo thông tin xác thực mới
               </Label>
               <p className="text-xs text-muted-foreground">
                 {allowNewCredentials
                   ? 'Người dùng có thể tạo kết nối mới bình thường.'
-                  : 'Tạm ngưng cấp mới. Các credential cũ vẫn hoạt động 100%.'}
+                  : 'Tạm ngưng cấp mới. Thông tin xác thực hiện có vẫn dùng được.'}
               </p>
             </div>
             <Switch
@@ -130,9 +130,7 @@ export function ConnectorPolicyDialog({
             <Alert className="border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200">
               <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription className="text-xs">
-                Vô hiệu hóa chỉ ngăn người dùng tạo kết nối mới. Các kết nối và
-                workflow hiện hữu tiếp tục hoạt động bình thường và refresh
-                token tự động.
+                Tắt tùy chọn này sẽ chặn tạo kết nối mới. Các kết nối và quy trình hiện có tiếp tục hoạt động và làm mới token tự động.
               </AlertDescription>
             </Alert>
           )}

@@ -76,8 +76,8 @@ export function ExecutionsPage() {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Giám sát execution"
-        description="Tra cứu các lượt chạy trên toàn nền tảng và tiến trình từng node."
+        title="Giám sát lượt chạy"
+        description="Tra cứu lượt chạy trên toàn nền tảng và tiến trình của từng bước."
         eyebrow="Vận hành"
       />
       <ExecutionFilterBar
@@ -103,8 +103,8 @@ export function ExecutionsPage() {
       <QueryFeedback
         pending={query.isLoading}
         error={query.isError}
-        loadingText="Đang tải execution…"
-        errorText="Không thể tải execution. Kiểm tra bộ lọc và quyền truy cập."
+        loadingText="Đang tải lượt chạy…"
+        errorText="Không tải được lượt chạy. Hãy kiểm tra bộ lọc và quyền truy cập."
         onRetry={() => {
           void query.refetch();
         }}

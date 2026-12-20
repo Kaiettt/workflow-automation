@@ -42,7 +42,7 @@ export function useOAuth2Popup(onConnected?: (credentialId: string) => void) {
       const { status, code, message } = event.data;
       if (status !== 'success' || typeof code !== 'string') {
         setPending(false);
-        setError(typeof message === 'string' ? message : 'Sign-in failed');
+        setError(typeof message === 'string' ? message : 'Đăng nhập thất bại');
         return;
       }
       triggerService
@@ -54,7 +54,7 @@ export function useOAuth2Popup(onConnected?: (credentialId: string) => void) {
           onConnected?.(credentialId);
         })
         .catch((cause: unknown) => {
-          setError(errorMessage(cause, 'Connecting the account failed'));
+          setError(errorMessage(cause, 'Không kết nối được tài khoản'));
         })
         .finally(() => setPending(false));
     };
@@ -85,7 +85,7 @@ export function useOAuth2Popup(onConnected?: (credentialId: string) => void) {
       popup?.close();
       waitingFor.current = null;
       setPending(false);
-      setError(errorMessage(cause, 'Sign-in could not start'));
+      setError(errorMessage(cause, 'Không bắt đầu được quá trình đăng nhập'));
     }
   }, []);
 

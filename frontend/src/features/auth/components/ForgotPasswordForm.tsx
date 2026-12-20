@@ -47,7 +47,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
       await authApi.forgotPassword({ email });
       setStep('reset');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to send verification code';
+      const msg = err instanceof Error ? err.message : 'Không gửi được mã xác minh';
       setError(msg);
     } finally {
       if (isResend) {
@@ -65,17 +65,17 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
 
     const validation = getPasswordValidation(newPassword);
     if (!validation.isStrong) {
-      setError('New password is too weak. Please meet all complexity requirements.');
+      setError('Mật khẩu mới quá yếu. Hãy đáp ứng các yêu cầu về độ mạnh của mật khẩu.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('Mật khẩu không khớp');
       return;
     }
 
     if (otp.trim().length !== 6) {
-      setError('Please enter a valid 6-digit verification code');
+      setError('Hãy nhập mã xác minh gồm 6 chữ số');
       return;
     }
 
@@ -89,7 +89,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
       });
       setStep('success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to reset password';
+      const msg = err instanceof Error ? err.message : 'Không đặt lại được mật khẩu';
       setError(msg);
     } finally {
       setLoading(false);
@@ -109,7 +109,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
         className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:pointer-events-none"
       >
         <ArrowLeft className="size-3.5" />
-        <span>Back to Sign In</span>
+        <span>Quay lại đăng nhập</span>
       </button>
 
       {/* Error alert */}
@@ -124,14 +124,14 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
       {step === 'request-otp' && (
         <form onSubmit={handleSendOtp} className="space-y-4">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Reset Password</h3>
+            <h3 className="text-sm font-semibold text-foreground">Đặt lại mật khẩu</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              Enter your registered email address to receive a 6-digit verification code.
+              Nhập địa chỉ email đã đăng ký để nhận mã xác minh gồm 6 chữ số.
             </p>
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">Email address</label>
+            <label className="text-xs font-medium text-foreground">Địa chỉ email</label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <input
@@ -152,7 +152,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
-            <span>{loading ? 'Sending Code...' : 'Send Verification Code'}</span>
+            <span>{loading ? 'Đang gửi mã…' : 'Gửi mã xác minh'}</span>
           </Button>
         </form>
       )}
@@ -161,16 +161,16 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
       {step === 'reset' && (
         <form onSubmit={handleResetPassword} className="space-y-3.5">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Set New Password</h3>
+            <h3 className="text-sm font-semibold text-foreground">Đặt mật khẩu mới</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              Enter the 6-digit code sent to <strong className="text-foreground">{email}</strong>.
+              Nhập mã gồm 6 chữ số đã gửi đến <strong className="text-foreground">{email}</strong>.
             </p>
           </div>
 
           {/* OTP Code */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-foreground">Verification Code</label>
+              <label className="text-xs font-medium text-foreground">Mã xác minh</label>
               <button
                 type="button"
                 onClick={handleSendOtp}
@@ -178,7 +178,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
                 className="inline-flex items-center gap-1 text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 disabled:pointer-events-none"
               >
                 {resending ? <Loader2 className="size-3 animate-spin" /> : null}
-                <span>{resending ? 'Sending...' : 'Resend code'}</span>
+                <span>{resending ? 'Đang gửi…' : 'Gửi lại mã'}</span>
               </button>
             </div>
             <div className="relative">
@@ -190,7 +190,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
                 maxLength={6}
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                placeholder="6-digit code"
+                placeholder="Mã gồm 6 chữ số"
                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs tracking-widest font-mono text-foreground placeholder:tracking-normal placeholder:font-sans placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
@@ -198,7 +198,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
 
           {/* New Password */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-foreground">New Password</label>
+            <label className="text-xs font-medium text-foreground">Mật khẩu mới</label>
             <div className="relative">
               <Lock className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <input
@@ -207,7 +207,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
                 disabled={isBusy}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min 8 chars, 1 uppercase, 1 special..."
+                placeholder="Ít nhất 8 ký tự, có chữ hoa và ký tự đặc biệt…"
                 className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:opacity-60"
               />
             </div>
@@ -217,15 +217,15 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
           {/* Confirm New Password */}
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-medium text-foreground">Confirm New Password</label>
+              <label className="text-xs font-medium text-foreground">Xác nhận mật khẩu mới</label>
               {passwordsMatch && (
                 <span className="flex items-center gap-1 text-[11px] text-emerald-500 font-medium">
-                  <CheckCircle2 className="size-3" /> Passwords match
+                  <CheckCircle2 className="size-3" /> Mật khẩu khớp
                 </span>
               )}
               {passwordsMismatch && (
                 <span className="text-[11px] text-destructive font-medium">
-                  Passwords do not match
+                  Mật khẩu không khớp
                 </span>
               )}
             </div>
@@ -237,7 +237,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
                 disabled={isBusy}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your new password"
+                placeholder="Nhập lại mật khẩu mới"
                 className={`w-full rounded-lg border py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 disabled:opacity-60 ${
                   passwordsMismatch
                     ? 'border-destructive focus:border-destructive focus:ring-destructive'
@@ -253,7 +253,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-3"
           >
             {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
-            <span>{loading ? 'Resetting Password...' : 'Reset Password'}</span>
+            <span>{loading ? 'Đang đặt lại mật khẩu…' : 'Đặt lại mật khẩu'}</span>
           </Button>
         </form>
       )}
@@ -265,9 +265,9 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
             <CheckCircle2 className="size-6" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Password Reset Successfully</h3>
+            <h3 className="text-sm font-semibold text-foreground">Đã đặt lại mật khẩu</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              Your password has been updated. You can now sign in with your new credentials.
+              Mật khẩu đã được cập nhật. Bạn có thể đăng nhập bằng mật khẩu mới.
             </p>
           </div>
           <Button
@@ -278,7 +278,7 @@ export const ForgotPasswordForm: React.FC<ForgotPasswordFormProps> = ({
             }}
             className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2 h-9"
           >
-            Sign In Now
+            Đăng nhập ngay
           </Button>
         </div>
       )}

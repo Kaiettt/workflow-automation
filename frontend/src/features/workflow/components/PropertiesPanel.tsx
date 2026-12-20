@@ -5,6 +5,7 @@ import type { NodeTypeDefinition } from '../models/workflow.model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import {
   dependentKeys,
   getProperties,
@@ -48,7 +49,7 @@ export function PropertiesPanel({
     return (
       <aside className={`${PANEL_CLASS} p-4`}>
         <div className="text-gray-500 text-sm italic text-center mt-10">
-          Select a node to view its properties.
+          Chọn một bước để xem thuộc tính.
         </div>
       </aside>
     );
@@ -147,7 +148,7 @@ function SelectedNodeProperties({
       const message =
         err?.response?.data?.message ||
         err?.message ||
-        'Failed to initiate OAuth connection';
+        'Không khởi tạo được kết nối OAuth';
       setOauthError(message);
       console.error('Failed to initiate OAuth', e);
     } finally {
@@ -167,14 +168,14 @@ function SelectedNodeProperties({
     <aside className={PANEL_CLASS}>
       {nodeType.isExecutionAllowed === false && (
         <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">
-          Loại node này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
+          Loại bước này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
         </p>
       )}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <p className="text-xs font-semibold text-primary uppercase tracking-wider truncate">
-              {nodeType.displayName}
+              {nodeCatalogText(nodeType.displayName)}
             </p>
             <Button
               type="button"
@@ -182,23 +183,23 @@ function SelectedNodeProperties({
               size="sm"
               className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground shrink-0"
               onClick={() => setGuideOpen(true)}
-              aria-label={`Xem hướng dẫn sử dụng ${nodeType.displayName}`}
+              aria-label={`Xem hướng dẫn sử dụng ${nodeCatalogText(nodeType.displayName)}`}
             >
               <HelpCircle className="h-3.5 w-3.5 mr-1" />
               Hướng dẫn
             </Button>
           </div>
           <span className="text-[10px] font-mono text-muted-foreground uppercase shrink-0">
-            {nodeType.category}
+            {nodeCatalogText(nodeType.category.toLowerCase())}
           </span>
         </div>
         {nodeType.description && (
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2" title={nodeType.description}>
-            {nodeType.description}
+          <p className="text-xs text-muted-foreground mt-1 line-clamp-2" title={nodeCatalogText(nodeType.description)}>
+            {nodeCatalogText(nodeType.description)}
           </p>
         )}
         <Label htmlFor="node-name" className="mt-2 mb-1.5">
-          Name
+          Tên
         </Label>
         <Input
           id="node-name"
@@ -210,23 +211,22 @@ function SelectedNodeProperties({
         />
         {nameIsDuplicate && (
           <p className="text-xs text-amber-600 mt-1.5">
-            Another node already uses this name, so {'$node["' + nodeName + '"]'} is ambiguous.
-            Rename one of them.
+            Một bước khác đã dùng tên này nên {'$node["' + nodeName + '"]'} không xác định được bước cần tham chiếu. Hãy đổi tên một trong hai bước.
           </p>
         )}
       </div>
 
       <Tabs defaultValue="config" className="min-h-0 flex-1 p-3">
-        <TabsList aria-label="Node properties">
-          <TabsTrigger value="config">Configuration</TabsTrigger>
-          <TabsTrigger value="output">Output & Inspector</TabsTrigger>
+        <TabsList aria-label="Thuộc tính bước">
+          <TabsTrigger value="config">Cấu hình</TabsTrigger>
+          <TabsTrigger value="output">Đầu ra và dữ liệu chi tiết</TabsTrigger>
         </TabsList>
         <TabsContent value="config" className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1">
           {webhook?.scope === 'node' && (
             <WebhookUrlField workflowId={workflowId} nodeId={selectedNode.id} />
           )}
           {fields.length === 0 && !webhook ? (
-            <div className="text-sm text-gray-500 italic">No configuration is required for this node.</div>
+            <div className="text-sm text-gray-500 italic">Bước này không cần cấu hình.</div>
           ) : (
             fields.map(([key, schema]) => (
               <ConfigField
@@ -264,7 +264,7 @@ function SelectedNodeProperties({
           className="w-full"
           onClick={() => onDeleteNode(selectedNode.id)}
         >
-          Delete node
+          Xóa bước
         </Button>
       </div>
 
@@ -272,8 +272,8 @@ function SelectedNodeProperties({
         open={guideOpen}
         onOpenChange={setGuideOpen}
         nodeKey={nodeType.key}
-        displayName={nodeType.displayName}
-        description={nodeType.description ?? undefined}
+        displayName={nodeCatalogText(nodeType.displayName)}
+        description={nodeType.description ? nodeCatalogText(nodeType.description) : undefined}
       />
     </aside>
   );
