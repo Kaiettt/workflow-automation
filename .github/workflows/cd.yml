@@ -5,23 +5,6 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [master]
-  workflow_dispatch:
-    inputs:
-      ref:
-        description: Branch or tag to deploy
-        required: true
-        type: string
-        default: master
-      deploy-backend:
-        description: Deploy backend to Render
-        required: true
-        type: boolean
-        default: false
-      deploy-frontend:
-        description: Deploy frontend to Vercel
-        required: true
-        type: boolean
-        default: false
 
 concurrency:
   group: cd-production
@@ -35,10 +18,8 @@ jobs:
     name: Deploy backend to Render
     if: >-
       ${{
-        (github.event_name == 'workflow_run' &&
-         github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.event == 'push') ||
-        (github.event_name == 'workflow_dispatch' && inputs['deploy-backend'])
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'
       }}
     runs-on: ubuntu-latest
     environment: production
@@ -48,7 +29,7 @@ jobs:
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
-          COMMIT_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           response=$(curl -fsS -X POST \
             -H "Authorization: Bearer $RENDER_API_KEY" \
@@ -91,10 +72,8 @@ jobs:
     name: Deploy frontend to Vercel
     if: >-
       ${{
-        (github.event_name == 'workflow_run' &&
-         github.event.workflow_run.conclusion == 'success' &&
-         github.event.workflow_run.event == 'push') ||
-        (github.event_name == 'workflow_dispatch' && inputs['deploy-frontend'])
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'
       }}
     runs-on: ubuntu-latest
     environment: production
@@ -105,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
