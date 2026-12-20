@@ -54,7 +54,7 @@ export const WorkflowListPage: React.FC = () => {
         navigate(`/workflows/${workflowId}`);
       },
       onError: () => {
-        setActionError('Could not create a workflow from this template. Please try again.');
+        setActionError('Không tạo được quy trình từ mẫu này. Vui lòng thử lại.');
       },
     });
   };
@@ -69,7 +69,7 @@ export const WorkflowListPage: React.FC = () => {
           setEditingId(null);
         },
         onError: () => {
-          setActionError('Could not rename the workflow. Please try again.');
+          setActionError('Không đổi tên được quy trình. Vui lòng thử lại.');
         },
       },
     );
@@ -83,7 +83,7 @@ export const WorkflowListPage: React.FC = () => {
         setDeletingWorkflow(null);
       },
       onError: () => {
-        setActionError('Could not delete the workflow. Please try again.');
+        setActionError('Không xóa được quy trình. Vui lòng thử lại.');
       },
     });
   };
@@ -96,7 +96,7 @@ export const WorkflowListPage: React.FC = () => {
       },
       onError: (err) => {
         console.error('Failed to create workflow', err);
-        setActionError('Could not create a workflow. Please try again.');
+        setActionError('Không tạo được quy trình. Vui lòng thử lại.');
       },
     });
   };
@@ -112,26 +112,26 @@ export const WorkflowListPage: React.FC = () => {
 
             <div className="hidden items-center gap-1.5 text-xs text-muted-foreground font-medium sm:flex">
               <Layers className="size-3.5" />
-              <span>Workflows</span>
+              <span>Quy trình</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
               <NotificationBell />
-              <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" aria-label="Back to home" nativeButton={false} render={<Link to="/" />}>
+              <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-xs" aria-label="Về trang chủ" nativeButton={false} render={<Link to="/" />}>
                 <Home className="size-3.5" />
-                <span className="hidden sm:inline">Home</span>
+                <span className="hidden sm:inline">Trang chủ</span>
               </Button>
             <Button
               onClick={handleCreateNew}
               disabled={creating}
               size="sm"
-              aria-label={creating ? 'Creating…' : 'New workflow'}
+              aria-label={creating ? 'Đang tạo…' : 'Quy trình mới'}
               className="h-8 gap-1.5 text-xs shadow-sm"
             >
               <Plus className="size-3.5" />
-              <span className="hidden sm:inline">{creating ? 'Creating…' : 'New workflow'}</span>
-              <span className="sm:hidden">{creating ? 'Creating…' : 'New'}</span>
+              <span className="hidden sm:inline">{creating ? 'Đang tạo…' : 'Quy trình mới'}</span>
+              <span className="sm:hidden">{creating ? 'Đang tạo…' : 'Tạo mới'}</span>
             </Button>
           </div>
       </AppHeader>
@@ -143,13 +143,13 @@ export const WorkflowListPage: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-2.5 py-0.5 text-xs text-muted-foreground font-mono mb-2">
               <Sparkles className="size-3 text-amber-500" />
-              <span>Orchestration Dashboard</span>
+              <span>Quản lý quy trình</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              My workflows
+              Quy trình của tôi
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Manage your workflows, edit drafts, and run published versions.
+              Quản lý quy trình, chỉnh sửa bản nháp và chạy phiên bản đã phát hành.
             </p>
           </div>
 
@@ -159,7 +159,7 @@ export const WorkflowListPage: React.FC = () => {
               onClick={() => setTemplatesOpen(true)}
               className="w-fit gap-1.5 text-xs"
             >
-              Browse templates
+              Xem quy trình mẫu
             </Button>
             <Button
               onClick={handleCreateNew}
@@ -167,7 +167,7 @@ export const WorkflowListPage: React.FC = () => {
               className="w-fit gap-1.5 text-xs"
             >
               <Plus className="size-4" />
-              <span>{creating ? 'Creating…' : 'New workflow'}</span>
+              <span>{creating ? 'Đang tạo…' : 'Quy trình mới'}</span>
             </Button>
           </div>
         </div>
@@ -176,21 +176,21 @@ export const WorkflowListPage: React.FC = () => {
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <p className="mt-3 text-sm text-muted-foreground">Loading workflows…</p>
+            <p className="mt-3 text-sm text-muted-foreground">Đang tải quy trình…</p>
           </div>
         )}
 
         {isError && (
           <Card className="border-destructive/30 bg-destructive/5">
             <CardHeader>
-              <CardTitle className="text-destructive text-base">Could not load workflows</CardTitle>
+              <CardTitle className="text-destructive text-base">Không tải được quy trình</CardTitle>
               <CardDescription>
-                Check your connection and try again.
+                Hãy kiểm tra kết nối rồi thử lại.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
-                Try again
+                Thử lại
               </Button>
             </CardContent>
           </Card>
@@ -203,14 +203,14 @@ export const WorkflowListPage: React.FC = () => {
                 <WorkflowIcon className="size-6" />
               </div>
               <div className="max-w-md">
-                <h3 className="text-base font-semibold">No workflows yet</h3>
+                <h3 className="text-base font-semibold">Chưa có quy trình</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Create your first automated workflow to get started.
+                  Tạo quy trình tự động đầu tiên để bắt đầu.
                 </p>
               </div>
               <Button onClick={handleCreateNew} disabled={creating} size="sm" className="mt-2 text-xs gap-1.5">
                 <Plus className="size-3.5" />
-                <span>Create your first workflow</span>
+                <span>Tạo quy trình đầu tiên</span>
               </Button>
             </CardContent>
           </Card>

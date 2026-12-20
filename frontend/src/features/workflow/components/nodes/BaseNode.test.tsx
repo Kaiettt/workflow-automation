@@ -99,10 +99,10 @@ describe('BaseNode named outputs', () => {
       />,
     );
 
-    const badge = screen.getByText('Disabled');
+    const badge = screen.getByText('Đã tắt');
     expect(badge).toBeTruthy();
     expect(badge.getAttribute('title')).toContain(
-      'New credentials disabled by platform administrator',
+      'Quản trị viên đã tắt quyền thêm thông tin xác thực',
     );
   });
 });

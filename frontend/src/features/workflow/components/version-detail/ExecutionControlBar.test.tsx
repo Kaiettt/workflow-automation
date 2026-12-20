@@ -21,8 +21,8 @@ describe('ExecutionControlBar', () => {
       />,
     );
 
-    expect(screen.getByText(/runs on schedule/i)).toBeTruthy();
-    const runBtn = screen.getByRole('button', { name: /run version/i });
+    expect(screen.getByText(/Chạy theo lịch/i)).toBeTruthy();
+    const runBtn = screen.getByRole('button', { name: /Chạy phiên bản/i });
     expect(runBtn).toBeTruthy();
     fireEvent.click(runBtn);
     expect(onRun).toHaveBeenCalledTimes(1);

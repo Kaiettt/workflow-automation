@@ -1,4 +1,5 @@
 import { WaitingExecution } from './WaitingExecution';
+import { statusText } from '@/shared/ui/status-copy';
 import React, { useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Activity, CheckCircle2, XCircle, Loader2, Copy, Check } from 'lucide-react';
@@ -23,20 +24,20 @@ export const ExecutionResultStats: React.FC<ExecutionResultStatsProps> = ({
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Activity className="size-5 text-primary" />
-        <h2 className="text-lg font-bold">Execution result</h2>
+        <h2 className="text-lg font-bold">Kết quả chạy</h2>
       </div>
 
       {executionResult.status === 'WAITING' && <WaitingExecution key={executionResult.id} execution={executionResult} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
         {/* Status Badge Card */}
         <Card className="p-4 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground font-medium">Overall status</span>
+          <span className="text-xs text-muted-foreground font-medium">Trạng thái chung</span>
           <div className="mt-2 flex items-center gap-2">
             {executionResult.status === 'SUCCESS' ? (
               <>
                 <CheckCircle2 className="size-5 text-emerald-500" />
                 <span className="text-base font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                  SUCCESS
+                  {statusText(executionResult.status)}
                 </span>
               </>
             ) : executionResult.status === 'WAITING' ? (
@@ -47,14 +48,14 @@ export const ExecutionResultStats: React.FC<ExecutionResultStatsProps> = ({
               <>
                 <XCircle className="size-5 text-destructive" />
                 <span className="text-base font-bold text-destructive font-mono">
-                  {executionResult.status}
+                  {statusText(executionResult.status)}
                 </span>
               </>
             ) : (
               <>
                 <Loader2 className="size-5 animate-spin text-primary" />
                 <span className="text-base font-bold font-mono">
-                  {executionResult.status}
+                  {statusText(executionResult.status)}
                 </span>
               </>
             )}
@@ -63,27 +64,27 @@ export const ExecutionResultStats: React.FC<ExecutionResultStatsProps> = ({
 
         {/* Duration Card */}
         <Card className="p-4 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground font-medium">Execution duration</span>
+          <span className="text-xs text-muted-foreground font-medium">Thời lượng chạy</span>
           <div className="mt-2 text-xl font-bold font-mono text-foreground">
             {executionResult.durationMs == null
-              ? 'In progress'
-              : `${executionResult.durationMs} ms`}
+              ? 'Đang thực hiện'
+              : `${executionResult.durationMs.toLocaleString('vi-VN')} ms`}
           </div>
         </Card>
 
         {/* Started At Card */}
         <Card className="p-4 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground font-medium">Started</span>
+          <span className="text-xs text-muted-foreground font-medium">Bắt đầu lúc</span>
           <div className="mt-2 text-sm font-semibold font-mono text-foreground">
             {executionResult.startedAt
-              ? new Date(executionResult.startedAt).toLocaleTimeString('en-US')
-              : 'Waiting in queue'}
+              ? new Date(executionResult.startedAt).toLocaleTimeString('vi-VN')
+              : 'Đang chờ trong hàng đợi'}
           </div>
         </Card>
 
         {/* Execution ID Card */}
         <Card className="p-4 flex flex-col justify-between">
-          <span className="text-xs text-muted-foreground font-medium">Execution ID</span>
+          <span className="text-xs text-muted-foreground font-medium">Mã lượt chạy</span>
           <div className="mt-2 flex items-center justify-between text-xs font-mono text-muted-foreground">
             <span className="truncate max-w-[130px]" title={executionResult.id}>
               {executionResult.id}
@@ -91,7 +92,7 @@ export const ExecutionResultStats: React.FC<ExecutionResultStatsProps> = ({
             <button
               onClick={() => copyExecutionId(executionResult.id)}
               className="p-1 hover:text-foreground rounded"
-              title="Copy execution ID"
+              title="Sao chép mã lượt chạy"
             >
               {copiedId ? (
                 <Check className="size-3.5 text-emerald-500" />

@@ -14,10 +14,10 @@ describe('workflow-validation.util', () => {
     });
 
     it('returns predefined known field labels', () => {
-      expect(formatFieldLabel('spreadsheet_id')).toBe('Spreadsheet ID');
-      expect(formatFieldLabel('webhook_url')).toBe('Webhook URL');
-      expect(formatFieldLabel('cron_expression')).toBe('Cron Expression');
-      expect(formatFieldLabel('credential_id')).toBe('Credential');
+      expect(formatFieldLabel('spreadsheet_id')).toBe('Mã bảng tính');
+      expect(formatFieldLabel('webhook_url')).toBe('URL webhook');
+      expect(formatFieldLabel('cron_expression')).toBe('Biểu thức cron');
+      expect(formatFieldLabel('credential_id')).toBe('Thông tin xác thực');
     });
 
     it('formats unknown snake_case and camelCase field names gracefully', () => {
@@ -34,7 +34,7 @@ describe('workflow-validation.util', () => {
         message: 'Raw error',
         field: 'webhook_url',
       };
-      expect(formatHumanFriendlyIssue(issue)).toBe('Webhook URL is required');
+      expect(formatHumanFriendlyIssue(issue)).toBe('Bắt buộc nhập URL webhook');
     });
 
     it('formats standard workflow error codes', () => {
@@ -44,7 +44,7 @@ describe('workflow-validation.util', () => {
           severity: 'error',
           message: '',
         }),
-      ).toBe('This node is not connected to any trigger');
+      ).toBe('Bước này chưa kết nối với bước kích hoạt nào');
 
       expect(
         formatHumanFriendlyIssue({
@@ -52,7 +52,7 @@ describe('workflow-validation.util', () => {
           severity: 'error',
           message: '',
         }),
-      ).toBe('This node type is not supported or missing in catalog');
+      ).toBe('Loại bước này chưa được hỗ trợ hoặc không có trong danh mục');
 
       expect(
         formatHumanFriendlyIssue({
@@ -60,7 +60,7 @@ describe('workflow-validation.util', () => {
           severity: 'error',
           message: '',
         }),
-      ).toBe('Workflow must contain at least one trigger node');
+      ).toBe('Quy trình cần ít nhất một bước kích hoạt');
 
       expect(
         formatHumanFriendlyIssue({
@@ -68,7 +68,7 @@ describe('workflow-validation.util', () => {
           severity: 'error',
           message: '',
         }),
-      ).toBe('Workflow must contain at least one action or processing node');
+      ).toBe('Quy trình cần ít nhất một bước hành động hoặc xử lý');
     });
 
     it('falls back to issue message for unknown error codes', () => {
@@ -123,7 +123,7 @@ describe('workflow-validation.util', () => {
 
       expect(groups).toHaveLength(2);
       expect(groups[0]).toEqual({
-        nodeName: 'Workflow Configuration',
+        nodeName: 'Cấu hình quy trình',
         issues: [issues[0]],
       });
       expect(groups[1]).toEqual({
@@ -137,7 +137,7 @@ describe('workflow-validation.util', () => {
       const groups = groupValidationIssues([], mockNodes, 'General failure');
 
       expect(groups).toHaveLength(1);
-      expect(groups[0].nodeName).toBe('Workflow Configuration');
+      expect(groups[0].nodeName).toBe('Cấu hình quy trình');
       expect(groups[0].issues[0].message).toBe('General failure');
     });
   });

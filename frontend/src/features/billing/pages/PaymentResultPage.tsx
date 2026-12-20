@@ -29,24 +29,24 @@ function getResultPresentation(
 ): ResultPresentation {
   if (!txnRef) {
     return {
-      title: 'Could not verify payment',
-      description: 'The payment return did not include an order reference.',
+      title: 'Không xác minh được thanh toán',
+      description: 'Kết quả trả về từ trang thanh toán thiếu mã đơn hàng.',
       icon: AlertTriangle,
       iconClassName: 'text-amber-600',
     };
   }
   if (isPending) {
     return {
-      title: 'Checking payment…',
-      description: 'We are confirming the order status with the billing service.',
+      title: 'Đang kiểm tra thanh toán…',
+      description: 'Hệ thống đang xác nhận trạng thái đơn hàng với dịch vụ thanh toán.',
       icon: Loader2,
       iconClassName: 'animate-spin text-primary',
     };
   }
   if (isError || !order) {
     return {
-      title: 'Could not verify payment',
-      description: 'Return to billing to check your payment history.',
+      title: 'Không xác minh được thanh toán',
+      description: 'Quay lại trang thanh toán để kiểm tra lịch sử giao dịch.',
       icon: AlertTriangle,
       iconClassName: 'text-destructive',
     };
@@ -54,9 +54,9 @@ function getResultPresentation(
   switch (order.status) {
     case 'COMPLETED':
       return {
-        title: 'Payment successful',
-        description: 'Your payment has been confirmed and your subscription is now active.',
-        badgeLabel: 'Completed',
+        title: 'Thanh toán thành công',
+        description: 'Giao dịch đã được xác nhận và gói dịch vụ đã được kích hoạt.',
+        badgeLabel: 'Đã hoàn tất',
         badgeVariant: 'outline',
         badgeClassName: 'border-emerald-500/40 bg-emerald-50 text-emerald-700',
         icon: CheckCircle2,
@@ -64,29 +64,29 @@ function getResultPresentation(
       };
     case 'FAILED':
       return {
-        title: 'Payment failed',
+        title: 'Thanh toán thất bại',
         description:
-          'Your payment could not be processed. No charge was completed—please check your payment details or try again.',
-        badgeLabel: 'Failed',
+          'Giao dịch thất bại và bạn chưa bị tính phí. Hãy kiểm tra thông tin thanh toán rồi thử lại.',
+        badgeLabel: 'Thất bại',
         badgeVariant: 'destructive',
         icon: XCircle,
         iconClassName: 'text-destructive',
       };
     case 'CANCELLED':
       return {
-        title: 'Payment cancelled',
-        description: 'The payment was cancelled before completion. No charge was made to your account.',
-        badgeLabel: 'Cancelled',
+        title: 'Đã hủy thanh toán',
+        description: 'Bạn chưa bị tính phí vì giao dịch đã bị hủy trước khi hoàn tất.',
+        badgeLabel: 'Đã hủy',
         badgeVariant: 'secondary',
         icon: Ban,
         iconClassName: 'text-amber-600',
       };
     case 'PENDING':
       return {
-        title: 'Payment pending',
+        title: 'Đang chờ xác nhận thanh toán',
         description:
-          'Your payment is still being confirmed by the provider. You can check again in a moment or return to billing.',
-        badgeLabel: 'Pending',
+          'Đơn vị thanh toán đang xác nhận giao dịch. Bạn có thể kiểm tra lại sau hoặc quay lại trang thanh toán.',
+        badgeLabel: 'Đang chờ',
         badgeVariant: 'outline',
         badgeClassName: 'border-amber-500/40 bg-amber-50 text-amber-700',
         icon: Clock,
@@ -156,11 +156,11 @@ export function PaymentResultPage() {
           {order.data && (
             <dl className="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-4 text-sm">
               <div>
-                <dt className="text-xs text-muted-foreground">Order code</dt>
+                <dt className="text-xs text-muted-foreground">Mã đơn hàng</dt>
                 <dd className="font-mono font-medium">{order.data.orderCode}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Amount</dt>
+                <dt className="text-xs text-muted-foreground">Số tiền</dt>
                 <dd className="font-medium">{order.data.amountVnd.toLocaleString('vi-VN')} ₫</dd>
               </div>
             </dl>
@@ -169,20 +169,20 @@ export function PaymentResultPage() {
           {order.isError && txnRef && (
             <Alert variant="destructive">
               <AlertDescription>
-                We could not retrieve this order. Payment status has not been confirmed.
+                Không truy xuất được đơn hàng. Trạng thái thanh toán chưa được xác nhận.
               </AlertDescription>
             </Alert>
           )}
 
           {order.isPending && txnRef && (
             <p role="status" className="text-sm text-muted-foreground">
-              Verifying with the server…
+              Đang xác minh với máy chủ…
             </p>
           )}
 
           {isCompleted && completedOrderCode && (
             <p role="status" className="text-sm text-muted-foreground">
-              Redirecting to billing in {secondsLeft}s…
+              Tự động về trang thanh toán sau {secondsLeft} giây…
             </p>
           )}
 
@@ -198,11 +198,11 @@ export function PaymentResultPage() {
                   />
                 }
               >
-                Go to billing
+                Đến trang thanh toán
               </Button>
             ) : isFailureOrCancel ? (
               <Button nativeButton={false} render={<Link to="/billing" />}>
-                Try again
+                Thử lại
               </Button>
             ) : (
               <>
@@ -214,7 +214,7 @@ export function PaymentResultPage() {
                     {order.isFetching && (
                       <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />
                     )}
-                    {order.isFetching ? 'Checking…' : 'Check status again'}
+                    {order.isFetching ? 'Đang kiểm tra…' : 'Kiểm tra lại trạng thái'}
                   </Button>
                 )}
                 <Button
@@ -222,7 +222,7 @@ export function PaymentResultPage() {
                   nativeButton={false}
                   render={<Link to="/billing" />}
                 >
-                  Return to billing dashboard
+                  Về trang thanh toán
                 </Button>
               </>
             )}

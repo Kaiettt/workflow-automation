@@ -32,8 +32,8 @@ export function AdminGuard() {
   useEffect(() => { if (session.data && token) updateUser(session.data.data); }, [session.data, token, updateUser]);
 
   if (!token) return <Navigate to="/" replace />;
-  if (session.isPending) return <AdminAccessScreen title="Checking Admin access"><p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Verifying your session…</p></AdminAccessScreen>;
-  if (session.isError) return <AdminAccessScreen title="Could not verify your session"><Alert><AlertDescription>Could not verify your session.</AlertDescription></Alert><Button variant="outline" onClick={() => void session.refetch()}>Try again</Button></AdminAccessScreen>;
-  if (!session.data?.data.isActive || session.data.data.role !== 'ADMIN') return <AdminAccessScreen title="Admin access required"><Alert><AlertDescription>You do not have access to the Admin area.</AlertDescription></Alert><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Back to home</Button></AdminAccessScreen>;
+  if (session.isPending) return <AdminAccessScreen title="Đang kiểm tra quyền quản trị"><p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Đang xác minh phiên đăng nhập…</p></AdminAccessScreen>;
+  if (session.isError) return <AdminAccessScreen title="Không xác minh được phiên đăng nhập"><Alert><AlertDescription>Không xác minh được phiên đăng nhập.</AlertDescription></Alert><Button variant="outline" onClick={() => void session.refetch()}>Thử lại</Button></AdminAccessScreen>;
+  if (!session.data?.data.isActive || session.data.data.role !== 'ADMIN') return <AdminAccessScreen title="Cần quyền quản trị"><Alert><AlertDescription>Bạn không có quyền truy cập khu vực quản trị.</AlertDescription></Alert><Button variant="outline" nativeButton={false} render={<Link to="/" />}>Về trang chủ</Button></AdminAccessScreen>;
   return <Outlet />;
 }

@@ -18,7 +18,7 @@ export const triggerService = {
     try {
       return await triggerApi.setActive(workflowId, active);
     } catch (error) {
-      throw new Error(errorMessage(error, 'The workflow could not be switched'), {
+      throw new Error(errorMessage(error, 'Không thay đổi được trạng thái quy trình'), {
         cause: error,
       });
     }

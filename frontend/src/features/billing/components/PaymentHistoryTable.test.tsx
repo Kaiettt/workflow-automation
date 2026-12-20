@@ -9,6 +9,6 @@ describe('PaymentHistoryTable', () => {
     }]} />);
     expect(screen.getByText('FP-ORDER-1')).toBeTruthy();
     expect(screen.getByText('299.000 ₫')).toBeTruthy();
-    expect(screen.getByText('Completed')).toBeTruthy();
+    expect(screen.getByText('Đã hoàn tất')).toBeTruthy();
   });
 });

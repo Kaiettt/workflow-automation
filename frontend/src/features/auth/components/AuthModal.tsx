@@ -77,14 +77,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
             <div>
               <span className="text-sm font-semibold tracking-tight text-foreground">FlowPilot</span>
-              <span className="text-xs text-muted-foreground ml-1.5">Access</span>
+              <span className="text-xs text-muted-foreground ml-1.5">Tài khoản</span>
             </div>
           </div>
           <button
             onClick={handleClose}
             disabled={isGoogleLoading}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50 disabled:pointer-events-none"
-            aria-label="Close"
+            aria-label="Đóng"
           >
             <X className="size-4" />
           </button>
@@ -103,7 +103,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : 'hover:text-foreground'
               }`}
             >
-              Sign In
+              Đăng nhập
             </button>
             <button
               type="button"
@@ -115,7 +115,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : 'hover:text-foreground'
               }`}
             >
-              Create Account
+              Đăng ký
             </button>
           </div>
         ) : null}
@@ -155,9 +155,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           >
             <Loader2 className="size-7 animate-spin text-indigo-600 dark:text-indigo-400" />
             <div className="space-y-1">
-              <p className="text-sm font-semibold text-foreground">Signing in with Google...</p>
+              <p className="text-sm font-semibold text-foreground">Đang đăng nhập bằng Google…</p>
               <p className="text-xs text-muted-foreground">
-                Please wait while we verify your account.
+                Vui lòng chờ trong khi hệ thống xác minh tài khoản.
               </p>
             </div>
           </div>

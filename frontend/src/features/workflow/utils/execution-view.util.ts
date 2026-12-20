@@ -16,7 +16,7 @@ export function getExecutionNodeViewStatus(status: string): Exclude<ExecutionNod
 
 export function formatNodeExecutionDuration(durationMs?: number | null): string | undefined {
   if (durationMs == null || !Number.isFinite(durationMs) || durationMs < 0) return undefined;
-  return `${durationMs.toLocaleString('en-US')} ms`;
+  return `${durationMs.toLocaleString('vi-VN')} ms`;
 }
 
 export interface ExecutionNodeViewState {
@@ -43,7 +43,7 @@ export function mapExecutionNodeStates(
 
     if (status === 'success') {
       const duration = formatNodeExecutionDuration(log.durationMs);
-      state.outputSummary = duration ? `Completed (${duration})` : 'Completed';
+      state.outputSummary = duration ? `Đã hoàn tất (${duration})` : 'Đã hoàn tất';
     }
     if ((status === 'failed' || status === 'timeout') && log.errorMessage) {
       state.errorMessage = log.errorMessage;

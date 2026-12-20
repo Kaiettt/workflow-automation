@@ -18,8 +18,8 @@ describe('CronField', () => {
       />,
     );
 
-    expect(screen.getByText('Every day at 09:00')).toBeTruthy();
-    const timeInput = screen.getByLabelText(/Time \(Asia\/Ho_Chi_Minh\)/i) as HTMLInputElement;
+    expect(screen.getByText('Hằng ngày lúc 09:00')).toBeTruthy();
+    const timeInput = screen.getByLabelText(/Thời gian \(Asia\/Ho_Chi_Minh\)/i) as HTMLInputElement;
     expect(timeInput.value).toBe('09:00');
 
     fireEvent.change(timeInput, { target: { value: '16:10' } });
@@ -38,7 +38,7 @@ describe('CronField', () => {
       />,
     );
 
-    const rawInput = screen.getByLabelText('5-field Cron Expression') as HTMLInputElement;
+    const rawInput = screen.getByLabelText('Biểu thức cron 5 trường') as HTMLInputElement;
     expect(rawInput.value).toBe('*/5 9-17 * * 1-5');
     fireEvent.change(rawInput, { target: { value: '*/10 * * * *' } });
     expect(onChange).toHaveBeenCalledWith('*/10 * * * *');
@@ -62,7 +62,7 @@ describe('TimezoneField', () => {
       />,
     );
 
-    const btn = screen.getByRole('button', { name: /use local/i });
+    const btn = screen.getByRole('button', { name: /Dùng giờ địa phương/i });
     fireEvent.click(btn);
     expect(onChange).toHaveBeenCalledWith(browserTz);
   });

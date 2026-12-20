@@ -16,10 +16,11 @@
     "lint:ci": "node --max-old-space-size=4096 node_modules/eslint/bin/eslint.js \"{src,apps,libs,test}/**/*.ts\" --cache",
     "test": "jest",
     "test:integration": "jest --config ./test/jest-integration.json --runInBand",
+    "test:integration:cov": "jest --config ./test/jest-integration.json --runInBand --coverage --coverageReporters=lcov --coverageDirectory=coverage/integration",
     "admin:bootstrap": "ts-node -r tsconfig-paths/register scripts/bootstrap-admin.ts",
     "test:unit": "jest test/unit",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
+    "test:cov": "jest --coverage --coverageReporters=lcov",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json"
   },

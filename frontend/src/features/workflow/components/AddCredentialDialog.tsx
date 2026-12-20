@@ -95,14 +95,14 @@ export function AddCredentialDialog({
   };
 
   const submitLabel = save.isPending
-    ? 'Saving...'
+    ? 'Đang lưu…'
     : oauth2.pending
-      ? 'Waiting for sign-in...'
+      ? 'Đang chờ đăng nhập…'
       : redirectUrl
         ? savedId
-          ? 'Connect again'
-          : 'Save & connect'
-        : 'Save';
+          ? 'Kết nối lại'
+          : 'Lưu và kết nối'
+        : 'Lưu';
 
   return (
     <Dialog
@@ -116,7 +116,7 @@ export function AddCredentialDialog({
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle className="flex items-center justify-between gap-2 pr-6">
-              <span>Connect {connector?.name ?? connectorKey}</span>
+              <span>Kết nối {connector?.name ?? connectorKey}</span>
               {connectorKey === 'facebookMessengerOAuth2' && (
                 <Button
                   type="button"
@@ -132,8 +132,8 @@ export function AddCredentialDialog({
             </DialogTitle>
             <DialogDescription>
               {redirectUrl
-                ? 'Use the App ID and App Secret of your own app, then sign in to grant access. Secrets are stored encrypted.'
-                : 'Secrets are stored encrypted and are never shown again.'}
+                ? 'Dùng mã ứng dụng và khóa bí mật của ứng dụng bạn sở hữu, rồi đăng nhập để cấp quyền. Khóa bí mật được mã hóa khi lưu.'
+                : 'Thông tin bí mật được mã hóa khi lưu và sẽ không hiển thị lại.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -142,16 +142,16 @@ export function AddCredentialDialog({
               <p className="font-semibold">4 bước kết nối Facebook Messenger:</p>
               <ol className="list-decimal pl-4 space-y-1">
                 <li>
-                  Vào <strong>Meta for Developers</strong> (developers.facebook.com) → tạo App mới (chọn loại <strong>Business</strong>).
+                  Vào <strong>Meta for Developers</strong> (developers.facebook.com) → tạo App mới (chọn loại <strong>Doanh nghiệp</strong>).
                 </li>
                 <li>
                   Thêm sản phẩm <strong>Messenger</strong> vào App vừa tạo.
                 </li>
                 <li>
-                  Vào <strong>App settings → Basic</strong> để copy <strong>App ID</strong> và <strong>App Secret</strong> dán vào form bên dưới.
+                  Vào <strong>Cài đặt ứng dụng → Cơ bản</strong> để copy <strong>Mã ứng dụng</strong> và <strong>Khóa bí mật ứng dụng</strong> dán vào form bên dưới.
                 </li>
                 <li>
-                  Copy <strong>Redirect URL</strong> ở dưới dán vào mục <strong>Valid OAuth Redirect URIs</strong> trên Meta App → bấm <strong>Connect</strong> để đăng nhập và chọn Fanpage.
+                  Sao chép <strong>URL chuyển hướng</strong> ở dưới dán vào mục <strong>URI chuyển hướng OAuth hợp lệ</strong> trên Meta App → bấm <strong>Kết nối</strong> để đăng nhập và chọn Fanpage.
                 </li>
               </ol>
             </div>
@@ -162,11 +162,11 @@ export function AddCredentialDialog({
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="credential-name">Name</Label>
+            <Label htmlFor="credential-name">Tên</Label>
             <Input
               id="credential-name"
               value={name}
-              placeholder="e.g. My shop"
+              placeholder="Ví dụ: Cửa hàng của tôi"
               disabled={!!savedId || busy}
               onChange={(e) => setName(e.target.value)}
             />
@@ -194,7 +194,7 @@ export function AddCredentialDialog({
           {save.isError && (
             <p className="text-xs text-destructive">
               {(save.error as { response?: { data?: { message?: string } } })?.response?.data
-                ?.message ?? 'Could not save. Check the values and try again.'}
+                ?.message ?? 'Không lưu được. Hãy kiểm tra các giá trị đã nhập rồi thử lại.'}
             </p>
           )}
           {oauth2.error && <p className="text-xs text-destructive">{oauth2.error}</p>}
@@ -206,7 +206,7 @@ export function AddCredentialDialog({
               disabled={busy}
               onClick={() => handleOpenChange(false)}
             >
-              Cancel
+              Hủy
             </Button>
             <Button type="submit" disabled={!canSave || connector?.allowNewCredentials === false}>
               {busy && <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden="true" />}
@@ -234,7 +234,7 @@ function RedirectUrlField({ url }: { url: string }) {
   };
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="credential-redirect-url">OAuth Redirect URL</Label>
+      <Label htmlFor="credential-redirect-url">URL chuyển hướng OAuth</Label>
       <div className="flex gap-2">
         <Input
           id="credential-redirect-url"
@@ -248,13 +248,13 @@ function RedirectUrlField({ url }: { url: string }) {
           variant="outline"
           size="icon"
           onClick={copy}
-          aria-label="Copy OAuth Redirect URL"
+          aria-label="Sao chép URL chuyển hướng OAuth"
         >
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         </Button>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Add this URL to the valid OAuth redirect URIs of your app before connecting.
+        Thêm URL này vào danh sách chuyển hướng OAuth hợp lệ của ứng dụng trước khi kết nối.
       </p>
     </div>
   );

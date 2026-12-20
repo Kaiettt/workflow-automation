@@ -1,4 +1,6 @@
 import { MergeInputs } from '../MergeInputs';
+import { errorText } from '@/shared/ui/error-copy';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import React from 'react';
 import { Handle, Position } from '@xyflow/react';
 import type { Node, NodeProps } from '@xyflow/react';
@@ -91,7 +93,7 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
           </span>
         </div>
         <span className="text-[10px] font-mono text-muted-foreground uppercase">
-          {data.category}
+          {nodeCatalogText(data.category)}
         </span>
       </div>
 
@@ -102,22 +104,22 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
             {data.detail}
           </span>
           {data.status === 'running' && (
-            <Loader2 className="size-3 text-indigo-500 animate-spin ml-1 shrink-0" aria-label="Running" />
+            <Loader2 className="size-3 text-indigo-500 animate-spin ml-1 shrink-0" aria-label="Đang chạy" />
           )}
           {data.status === 'success' && (
-            <CheckCircle2 className="size-3.5 text-emerald-500 ml-1 shrink-0" aria-label="Success" />
+            <CheckCircle2 className="size-3.5 text-emerald-500 ml-1 shrink-0" aria-label="Thành công" />
           )}
           {data.status === 'failed' && (
-            <XCircle className="size-3.5 text-rose-500 ml-1 shrink-0" aria-label="Failed" />
+            <XCircle className="size-3.5 text-rose-500 ml-1 shrink-0" aria-label="Thất bại" />
           )}
           {data.status === 'skipped' && (
-            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">Skipped</span>
+            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">Đã bỏ qua</span>
           )}
           {data.status === 'timeout' && (
-            <span className="ml-1 shrink-0 text-[10px] text-amber-700 dark:text-amber-400">Timeout</span>
+            <span className="ml-1 shrink-0 text-[10px] text-amber-700 dark:text-amber-400">Hết thời gian chờ</span>
           )}
           {data.status === 'unknown' && (
-            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">Unknown</span>
+            <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">Không rõ</span>
           )}
         </div>
 
@@ -133,7 +135,7 @@ export const ExecutionCanvasNode: React.FC<NodeProps<Node<ExecutionCanvasNodeDat
         {data.errorMessage && (data.status === 'failed' || data.status === 'timeout') && (
           <div className="text-[10px] font-mono text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 flex items-center gap-1">
             <X className="size-2.5 shrink-0" />
-            <span className="truncate">{data.errorMessage}</span>
+            <span className="truncate">{errorText(data.errorMessage)}</span>
           </div>
         )}
       </div>

@@ -137,21 +137,21 @@ export const VersionDetailPage: React.FC = () => {
         {isLoading && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <p className="mt-3 text-sm text-muted-foreground">Loading version details…</p>
+            <p className="mt-3 text-sm text-muted-foreground">Đang tải chi tiết phiên bản…</p>
           </div>
         )}
 
         {isError && (
           <Card className="border-destructive/30 bg-destructive/5 mb-8">
             <CardHeader>
-              <CardTitle className="text-destructive text-base">Version not found</CardTitle>
+              <CardTitle className="text-destructive text-base">Không tìm thấy phiên bản</CardTitle>
               <CardDescription>
-                This version may have been deleted, or the link is invalid.
+                Phiên bản có thể đã bị xóa hoặc đường dẫn không hợp lệ.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
-                Try again
+                Thử lại
               </Button>
             </CardContent>
           </Card>
@@ -175,7 +175,7 @@ export const VersionDetailPage: React.FC = () => {
             {startExecutionError && (
               <Alert variant="destructive" role="alert">
                 <AlertCircle className="size-4" />
-                <AlertTitle>Could not start execution</AlertTitle>
+                <AlertTitle>Không bắt đầu được lượt chạy</AlertTitle>
                 <AlertDescription>{startExecutionError}</AlertDescription>
               </Alert>
             )}
@@ -183,9 +183,9 @@ export const VersionDetailPage: React.FC = () => {
             {executionError && selectedExecutionId && (
               <Alert variant="destructive" role="alert">
                 <AlertCircle className="size-4" />
-                <AlertTitle>Execution could not be loaded</AlertTitle>
+                <AlertTitle>Không tải được lượt chạy</AlertTitle>
                 <AlertDescription>
-                  Refresh the selected run or choose another execution from history.
+                  Tải lại lượt chạy đã chọn hoặc chọn một lượt khác trong lịch sử.
                 </AlertDescription>
               </Alert>
             )}

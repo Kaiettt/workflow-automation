@@ -13,7 +13,7 @@ describe('resolveOutputs', () => {
       { 'x-outputs': { static: [{ key: 'true', label: 'True' }, { key: 'false', label: 'False' }] } },
       {},
     );
-    expect(outputs.map((o) => o.label)).toEqual(['True', 'False']);
+    expect(outputs.map((o) => o.label)).toEqual(['Đúng', 'Sai']);
     expect(hasNamedOutputs(outputs)).toBe(true);
   });
 
@@ -24,8 +24,8 @@ describe('resolveOutputs', () => {
     );
     expect(outputs).toEqual([
       { key: 'rule_0', label: 'Price' },
-      { key: 'rule_1', label: 'Rule 2' },
-      { key: 'fallback', label: 'Fallback' },
+      { key: 'rule_1', label: 'Quy tắc 2' },
+      { key: 'fallback', label: 'Nhánh dự phòng' },
     ]);
   });
 

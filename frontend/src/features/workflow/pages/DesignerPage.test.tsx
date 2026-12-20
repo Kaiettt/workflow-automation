@@ -122,7 +122,7 @@ describe('DesignerPage publish validation', () => {
 
         const alert = await screen.findByRole('alert');
         expect(alert.textContent).toContain('Send Gmail');
-        expect(alert.textContent).toContain('Body is required');
+        expect(alert.textContent).toContain('Bắt buộc nhập Nội dung');
 
         const renderedNodes = JSON.parse(
             screen.getByTestId('designer-nodes').textContent ?? '[]',
@@ -131,7 +131,7 @@ describe('DesignerPage publish validation', () => {
             'workflow-validation-error',
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Focus node action-1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Đi đến bước action-1' }));
         expect(useDesignerStore.getState().selectedNodeId).toBe('action-1');
     });
 
@@ -150,8 +150,8 @@ describe('DesignerPage publish validation', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Publish' }));
 
         const alert = await screen.findByRole('alert');
-        expect(alert.textContent).toContain('Published version 2, but the workflow was turned off');
-        expect(alert.textContent).toContain('the selected credential no longer exists');
+        expect(alert.textContent).toContain('Đã phát hành phiên bản 2 nhưng quy trình đã bị tắt');
+        expect(alert.textContent).toContain('“Messenger Trigger”: thông tin xác thực đã chọn không còn tồn tại');
     });
 
     it('says when the new version could not listen and the previous one keeps answering', async () => {
@@ -169,8 +169,8 @@ describe('DesignerPage publish validation', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Publish' }));
 
         const alert = await screen.findByRole('alert');
-        expect(alert.textContent).toContain('Published version 2, but it could not start listening');
-        expect(alert.textContent).toContain('The previous version keeps answering events');
+        expect(alert.textContent).toContain('Đã phát hành phiên bản 2 nhưng chưa thể nhận sự kiện');
+        expect(alert.textContent).toContain('Phiên bản trước vẫn tiếp tục xử lý sự kiện');
     });
 
     it('keeps newly added nodes when slow auto-save completes without overwriting canvas state', async () => {

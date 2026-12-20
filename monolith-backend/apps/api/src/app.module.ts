@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AdminModule } from '../../../libs/admin/src/admin.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { HealthService } from './health.service';
 import { DesignerModule } from '@app/designer';
 import { PrismaModule } from '@app/database';
 import { AuthModule } from '../../../libs/auth/src';
@@ -30,6 +31,6 @@ import { NotificationsModule } from '@app/notifications/notifications.module';
     NotificationsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, HealthService],
 })
 export class AppModule {}

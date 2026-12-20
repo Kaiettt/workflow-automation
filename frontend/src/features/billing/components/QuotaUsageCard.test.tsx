@@ -12,9 +12,9 @@ const subscription: CurrentSubscription = {
 describe('QuotaUsageCard', () => {
   it('shows current plan, quota remaining, dates, and trigger usage', () => {
     render(<QuotaUsageCard subscription={subscription} />);
-    expect(screen.getByText('Current plan: Pro')).toBeTruthy();
-    expect(screen.getByText('755 runs remaining')).toBeTruthy();
-    expect(screen.getByText('Manual')).toBeTruthy();
+    expect(screen.getByText('Gói hiện tại: Chuyên nghiệp')).toBeTruthy();
+    expect(screen.getByText('755 lượt chạy còn lại')).toBeTruthy();
+    expect(screen.getByText('Thủ công')).toBeTruthy();
     expect(screen.getByText('100')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('245');
   });

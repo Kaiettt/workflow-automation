@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Handle, Position, useUpdateNodeInternals } from '@xyflow/react';
 import { AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import { useDesignerStore } from '../../store/designer.store';
 import { useConnectors } from '../../hooks/useCredentials';
 import { isNodeConnectorDisabled } from '../../utils/connector-status.util';
@@ -20,10 +21,10 @@ export interface WorkflowNodeProps {
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  TRIGGER: 'Trigger',
-  LOGIC: 'Logic',
-  DATA_PROCESSING: 'Data',
-  INTEGRATION: 'Action',
+  TRIGGER: 'Kích hoạt',
+  LOGIC: 'Điều kiện',
+  DATA_PROCESSING: 'Dữ liệu',
+  INTEGRATION: 'Hành động',
   AI: 'AI',
 };
 
@@ -70,14 +71,14 @@ export function BaseNode({ id, selected, data, trigger = false }: BaseNodeProps)
   // Nodes get renamed freely: keep the original type visible underneath.
   const kind =
     nodeType && nodeType.displayName !== data.name
-      ? nodeType.displayName
-      : (CATEGORY_LABELS[nodeType?.category ?? ''] ?? (trigger ? 'Trigger' : 'Action'));
+      ? nodeCatalogText(nodeType.displayName)
+      : (CATEGORY_LABELS[nodeType?.category ?? ''] ?? (trigger ? 'Kích hoạt' : 'Hành động'));
 
   return (
     <div className="group relative" data-selected={selected ? 'true' : 'false'}>
       {errorCount > 0 && (
         <div
-          title={`${errorCount} issue${errorCount > 1 ? 's' : ''} require attention`}
+          title={`${errorCount} vấn đề cần xử lý`}
           className="absolute -top-2.5 -right-2.5 z-30 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white shadow-md ring-2 ring-white animate-in zoom-in-75"
         >
           {errorCount}
@@ -104,16 +105,16 @@ export function BaseNode({ id, selected, data, trigger = false }: BaseNodeProps)
         <NodeIcon icon={nodeType?.icon} name={data.name} color={color} />
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-sm leading-snug font-semibold break-words text-gray-800" title={data.name}>
-            {data.name}
+            {data.name === nodeType?.displayName ? nodeCatalogText(data.name) : data.name}
           </p>
           <div className="flex items-center gap-1.5 truncate">
             <p className="truncate text-[11px] text-gray-500">{kind}</p>
             {isConnectorDisabled && (
               <span
                 className="inline-flex items-center rounded-sm bg-amber-50 px-1 py-0.5 text-[9px] font-medium text-amber-700 border border-amber-200"
-                title="New credentials disabled by platform administrator"
+                title="Quản trị viên đã tắt quyền thêm thông tin xác thực"
               >
-                Disabled
+                Đã tắt
               </span>
             )}
           </div>

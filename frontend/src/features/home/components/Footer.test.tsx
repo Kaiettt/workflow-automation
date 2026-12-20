@@ -9,8 +9,8 @@ describe('Footer', () => {
     render(<Footer />);
 
     expect(screen.getByText('FlowPilot')).toBeTruthy();
-    expect(screen.getByText('• Visual Workflow Automation')).toBeTruthy();
-    expect(screen.getByText('Open Source Developer Edition')).toBeTruthy();
+    expect(screen.getByText('• Tự động hóa quy trình trực quan')).toBeTruthy();
+    expect(screen.getByText('Phiên bản mã nguồn mở dành cho nhà phát triển')).toBeTruthy();
   });
 
   it('renders links to external repository and sections', () => {
@@ -18,9 +18,9 @@ describe('Footer', () => {
 
     const githubLink = screen.getByRole('link', { name: /GitHub/i });
     expect(githubLink.getAttribute('href')).toBe('https://github.com/Kaiettt/workflow-automation');
-    expect(screen.getByRole('link', { name: 'Templates' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Canvas' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Architecture' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Quy trình mẫu' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Sơ đồ' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Kiến trúc' })).toBeTruthy();
   });
 });
 

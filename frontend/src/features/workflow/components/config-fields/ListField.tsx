@@ -24,7 +24,7 @@ function newRowId(): string {
 // A list of objects (conditions, rules, fields), one bordered group per row.
 export function ListField({ id, label, nodeKey, itemSchema, rows, onChange }: ListFieldProps) {
   const fields = orderedProperties(itemSchema);
-  const unit = label.toLowerCase().replace(/s$/, '');
+  const unit = label.toLocaleLowerCase('vi');
 
   const addRow = () => {
     const row = getDefaultConfig(itemSchema);
@@ -67,13 +67,13 @@ export function ListField({ id, label, nodeKey, itemSchema, rows, onChange }: Li
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
             <Trash2 className="size-3.5" />
-            {nodeKey === 'integration.google_sheet.readRows' ? 'Xóa cột' : 'Remove ' + unit}
+            {nodeKey === 'integration.google_sheet.readRows' ? 'Xóa cột' : 'Xóa ' + unit}
           </Button>
         </div>
       ))}
       <Button type="button" variant="outline" size="sm" className="w-full" onClick={addRow}>
         <Plus className="size-3.5" />
-        {nodeKey === 'integration.google_sheet.readRows' ? 'Thêm cột' : 'Add ' + unit}
+        {nodeKey === 'integration.google_sheet.readRows' ? 'Thêm cột' : 'Thêm ' + unit}
       </Button>
     </div>
   );

@@ -96,18 +96,18 @@ describe('AuthModal Google login loading UX', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('status').textContent).toContain('Signing in with Google');
+      expect(screen.getByRole('status').textContent).toContain('Đang đăng nhập bằng Google');
     });
 
-    expect(screen.getByLabelText('Email address').hasAttribute('disabled')).toBe(true);
-    expect(screen.getByLabelText('Password').hasAttribute('disabled')).toBe(true);
-    const signInButtons = screen.getAllByRole('button', { name: 'Sign In' });
+    expect(screen.getByLabelText('Địa chỉ email').hasAttribute('disabled')).toBe(true);
+    expect(screen.getByLabelText('Mật khẩu').hasAttribute('disabled')).toBe(true);
+    const signInButtons = screen.getAllByRole('button', { name: 'Đăng nhập' });
     expect(signInButtons.length).toBe(2);
     signInButtons.forEach((button) => {
       expect(button.hasAttribute('disabled')).toBe(true);
     });
-    expect(screen.getByRole('button', { name: 'Close' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Create Account' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Đóng' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Đăng ký' }).hasAttribute('disabled')).toBe(true);
 
     // Pressing Escape must not dismiss while verifying
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -177,12 +177,12 @@ describe('AuthModal Google login loading UX', () => {
 
     await waitFor(() => {
       expect(screen.queryByRole('status')).toBeNull();
-      expect(screen.getByText('Invalid Google token')).toBeTruthy();
+      expect(screen.getByText('Thông tin đăng nhập Google không hợp lệ')).toBeTruthy();
     });
 
-    expect(screen.getByLabelText('Email address').hasAttribute('disabled')).toBe(false);
-    expect(screen.getByRole('button', { name: 'Close' }).hasAttribute('disabled')).toBe(false);
-    expect(screen.getByRole('button', { name: 'Create Account' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByLabelText('Địa chỉ email').hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Đóng' }).hasAttribute('disabled')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Đăng ký' }).hasAttribute('disabled')).toBe(false);
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 

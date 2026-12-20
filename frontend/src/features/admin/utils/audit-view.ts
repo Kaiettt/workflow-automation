@@ -11,9 +11,9 @@ export const auditActionLabels: Record<AdminAuditSummary["action"], string> = {
   USER_SUSPENDED: "Khóa tài khoản",
   USER_REACTIVATED: "Mở khóa tài khoản",
   USER_ROLE_CHANGED: "Đổi vai trò",
-  ADMIN_BOOTSTRAPPED: "Khởi tạo Admin",
-  CONNECTOR_POLICY_CHANGED: "Đổi chính sách connector",
-  NODE_TYPE_STATUS_CHANGED: "Đổi chính sách loại node",
+  ADMIN_BOOTSTRAPPED: "Khởi tạo tài khoản quản trị",
+  CONNECTOR_POLICY_CHANGED: "Đổi chính sách trình kết nối",
+  NODE_TYPE_STATUS_CHANGED: "Đổi chính sách loại bước",
   UNKNOWN_ACTION: "Hành động không được hỗ trợ",
 };
 const fieldsByAction: Record<AuditAction, readonly AuditField[]> = {

@@ -5,6 +5,7 @@ import type { NodeTypeDefinition } from '../models/workflow.model';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { nodeCatalogText } from '@/shared/ui/node-catalog-copy';
 import {
   dependentKeys,
   getProperties,
@@ -155,7 +156,7 @@ function SelectedNodeProperties({
       const message =
         err?.response?.data?.message ||
         err?.message ||
-        'Không mở được kết nối Google';
+        'Không khởi tạo được kết nối OAuth';
       setOauthError(message);
       console.error('Failed to initiate OAuth', e);
     } finally {
@@ -186,14 +187,14 @@ function SelectedNodeProperties({
       {writing && <p className="bg-amber-50 p-3 text-sm text-amber-900">Cần quyền ghi Google Sheets. Nếu kết nối chỉ có quyền đọc, hãy kết nối lại. Sau bước Tìm hàng, chọn thay kết quả cũ hoặc đổi tên trường kết quả.</p>}
       {nodeType.isExecutionAllowed === false && (
         <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">
-          Loại node này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
+          Loại bước này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
         </p>
       )}
       <div className="p-4 border-b border-gray-200">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
             <p className="text-xs font-semibold text-primary uppercase tracking-wider truncate">
-              {nodeType.displayName}
+              {nodeCatalogText(nodeType.displayName)}
             </p>
             <Button
               type="button"
@@ -201,23 +202,23 @@ function SelectedNodeProperties({
               size="sm"
               className="h-6 px-1.5 text-[11px] text-muted-foreground hover:text-foreground shrink-0"
               onClick={() => setGuideOpen(true)}
-              aria-label={`Xem hướng dẫn sử dụng ${nodeType.displayName}`}
+              aria-label={`Xem hướng dẫn sử dụng ${nodeCatalogText(nodeType.displayName)}`}
             >
               <HelpCircle className="h-3.5 w-3.5 mr-1" />
               Hướng dẫn
             </Button>
           </div>
           <span className="text-[10px] font-mono text-muted-foreground uppercase shrink-0">
-            {nodeType.category}
+            {nodeCatalogText(nodeType.category.toLowerCase())}
           </span>
         </div>
         {nodeType.description && (
-          <p className="text-xs text-muted-foreground mt-1 line-clamp-2" title={nodeType.description}>
-            {nodeType.description}
+          <p className="text-xs text-muted-foreground mt-1 line-clamp-2" title={nodeCatalogText(nodeType.description)}>
+            {nodeCatalogText(nodeType.description)}
           </p>
         )}
         <Label htmlFor="node-name" className="mt-2 mb-1.5">
-          Tên bước
+          Tên
         </Label>
         <Input
           id="node-name"
@@ -229,7 +230,7 @@ function SelectedNodeProperties({
         />
         {nameIsDuplicate && (
           <p className="text-xs text-amber-600 mt-1.5">
-            Tên đã được dùng ở bước khác nên {'$node["' + nodeName + '"]'} không xác định được bước. Hãy đổi tên.
+            Một bước khác đã dùng tên này nên {'$node["' + nodeName + '"]'} không xác định được bước cần tham chiếu. Hãy đổi tên một trong hai bước.
           </p>
         )}
       </div>
@@ -237,7 +238,7 @@ function SelectedNodeProperties({
       <Tabs defaultValue="config" className="min-h-0 flex-1 p-3">
         <TabsList aria-label="Thuộc tính bước">
           <TabsTrigger value="config">Cấu hình</TabsTrigger>
-          <TabsTrigger value="output">Đầu ra</TabsTrigger>
+          <TabsTrigger value="output">Đầu ra và dữ liệu chi tiết</TabsTrigger>
         </TabsList>
         <TabsContent value="config" className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1">
           {webhook?.scope === 'node' && (
@@ -292,8 +293,8 @@ function SelectedNodeProperties({
         open={guideOpen}
         onOpenChange={setGuideOpen}
         nodeKey={nodeType.key}
-        displayName={nodeType.displayName}
-        description={nodeType.description ?? undefined}
+        displayName={nodeCatalogText(nodeType.displayName)}
+        description={nodeType.description ? nodeCatalogText(nodeType.description) : undefined}
       />
     </aside>
   );

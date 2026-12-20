@@ -1,3 +1,4 @@
+import { statusText } from '@/shared/ui/status-copy';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ExecutionHistoryItem } from '../types/execution.types';
@@ -16,10 +17,10 @@ export function ExecutionHistoryList({
   return (
     <section aria-labelledby="execution-history-heading">
       <h2 id="execution-history-heading" className="text-sm font-semibold">
-        Execution history
+        Lịch sử chạy
       </h2>
       {executions.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">No executions yet.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Chưa có lượt chạy.</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-2">
           {executions.map((execution) => {
@@ -30,7 +31,7 @@ export function ExecutionHistoryList({
                   type="button"
                   variant={selectedId === execution.id ? 'secondary' : 'outline'}
                   size="sm"
-                  aria-label={`Execution ${execution.id}, ${execution.status}`}
+                  aria-label={`Lượt chạy ${execution.id}, ${statusText(execution.status)}`}
                   aria-pressed={selectedId === execution.id}
                   onClick={() => onSelect(execution.id)}
                   className="h-auto justify-between gap-3 py-2"
@@ -45,11 +46,11 @@ export function ExecutionHistoryList({
                         dateTime={timestamp}
                         className="text-[11px] text-muted-foreground"
                       >
-                        {new Date(timestamp).toLocaleString('en-US')}
+                        {new Date(timestamp).toLocaleString('vi-VN')}
                       </time>
                     )}
                   </span>
-                  <Badge variant="outline">{execution.status === 'WAITING' ? 'Đang chờ' : execution.status}</Badge>
+                  <Badge variant="outline">{statusText(execution.status)}</Badge>
                 </Button>
               </li>
             );

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useLogin } from '../hooks/useLogin';
 import { useAuthStore } from '../store/auth.store';
 import { GoogleSignInButton } from './GoogleSignInButton';
+import { errorText } from '@/shared/ui/error-copy';
 import { Loader2, Mail, Lock, AlertCircle } from 'lucide-react';
 
 interface LoginFormProps {
@@ -51,7 +52,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       onSuccess?.();
       if (response.data.user.role === 'ADMIN') navigate('/admin');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Invalid email or password';
+      const msg = err instanceof Error ? err.message : 'Email hoặc mật khẩu không đúng';
       setError(msg);
     } finally {
       setLoading(false);
@@ -63,12 +64,12 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       {error && (
         <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
           <AlertCircle className="size-4 shrink-0" />
-          <span>{error}</span>
+          <span>{errorText(error)}</span>
         </div>
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="login-email" className="text-xs font-medium text-foreground">Email address</Label>
+        <Label htmlFor="login-email" className="text-xs font-medium text-foreground">Địa chỉ email</Label>
         <div className="relative">
           <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
           <Input
@@ -86,7 +87,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label htmlFor="login-password" className="text-xs font-medium text-foreground">Password</Label>
+          <Label htmlFor="login-password" className="text-xs font-medium text-foreground">Mật khẩu</Label>
           {onForgotPassword && (
             <Button
               variant="link"
@@ -95,7 +96,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               onClick={onForgotPassword}
               className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
             >
-              Forgot password?
+              Quên mật khẩu?
             </Button>
           )}
         </div>
@@ -120,7 +121,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         className="w-full rounded-lg bg-zinc-900 text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200 text-xs font-medium py-2.5 h-9 mt-2"
       >
         {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : null}
-        <span>{loading ? 'Signing in...' : 'Sign In'}</span>
+        <span>{loading ? 'Đang đăng nhập…' : 'Đăng nhập'}</span>
       </Button>
 
       <GoogleSignInButton
@@ -132,7 +133,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
       {onSwitchToRegister && (
         <div className="text-center text-xs text-muted-foreground pt-2">
-          Don&apos;t have an account?{' '}
+          Chưa có tài khoản?{' '}
           <Button
             variant="link"
             type="button"
@@ -140,7 +141,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             onClick={onSwitchToRegister}
             className="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
           >
-            Create an account
+            Tạo tài khoản
           </Button>
         </div>
       )}

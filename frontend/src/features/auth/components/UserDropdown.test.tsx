@@ -26,7 +26,7 @@ describe('UserDropdown', () => {
     render(<UserDropdown />);
 
     expect(screen.getByText('John Doe')).toBeTruthy();
-    expect(screen.getByText('Client')).toBeTruthy();
+    expect(screen.getByText('Người dùng')).toBeTruthy();
   });
 
   it('opens the Admin menu and logs out', async () => {
@@ -40,17 +40,17 @@ describe('UserDropdown', () => {
     render(<UserDropdown />);
 
     // Initially dropdown details are hidden
-    expect(screen.queryByText('Log out')).toBeNull();
+    expect(screen.queryByText('Đăng xuất')).toBeNull();
 
     // Click trigger button
     fireEvent.keyDown(screen.getByRole('button'), { key: 'ArrowDown' });
 
     // Menu opens
     expect(await screen.findByText('admin@example.com')).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Platform administration' })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: 'Quản trị nền tảng' })).toBeTruthy();
 
     // Click logout
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Log out' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
 
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(useAuthStore.getState().user).toBeNull();

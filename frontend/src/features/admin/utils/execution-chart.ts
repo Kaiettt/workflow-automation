@@ -2,12 +2,12 @@ import type { ChartConfig } from '@/components/ui/chart';
 import type { Dashboard } from '@/features/admin/types/admin.types';
 
 export const executionChartConfig = {
-  SUCCESS: { label: 'Succeeded', color: 'var(--primary)' },
-  FAILED: { label: 'Failed', color: 'var(--destructive)' },
-  CANCELLED: { label: 'Cancelled', color: 'var(--muted-foreground)' },
-  RUNNING: { label: 'Running', color: '#3b82f6' },
+  SUCCESS: { label: 'Thành công', color: 'var(--primary)' },
+  FAILED: { label: 'Thất bại', color: 'var(--destructive)' },
+  CANCELLED: { label: 'Đã hủy', color: 'var(--muted-foreground)' },
+  RUNNING: { label: 'Đang chạy', color: '#3b82f6' },
   WAITING: { label: 'Đang chờ', color: '#a855f7' },
-  QUEUED: { label: 'Queued', color: '#f59e0b' },
+  QUEUED: { label: 'Đang xếp hàng', color: '#f59e0b' },
 } satisfies ChartConfig;
 
 interface ExecutionTrendPoint {
@@ -35,5 +35,5 @@ export function executionTrendPoints(trend: Dashboard['trend']) {
 }
 
 export function formatChartDay(day: string) {
-  return new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return new Date(`${day.slice(0, 10)}T00:00:00Z`).toLocaleDateString('vi-VN', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }

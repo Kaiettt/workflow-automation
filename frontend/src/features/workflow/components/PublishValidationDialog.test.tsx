@@ -32,12 +32,12 @@ describe('PublishValidationDialog Error Coverage', () => {
   ];
 
   it('formats field names into human-readable labels', () => {
-    expect(formatFieldLabel('spreadsheet_id')).toBe('Spreadsheet ID');
-    expect(formatFieldLabel('sheet_name')).toBe('Sheet Name');
-    expect(formatFieldLabel('credential_id')).toBe('Credential');
-    expect(formatFieldLabel('to')).toBe('Recipient (To)');
-    expect(formatFieldLabel('subject')).toBe('Subject');
-    expect(formatFieldLabel('body')).toBe('Body');
+    expect(formatFieldLabel('spreadsheet_id')).toBe('Mã bảng tính');
+    expect(formatFieldLabel('sheet_name')).toBe('Tên trang tính');
+    expect(formatFieldLabel('credential_id')).toBe('Thông tin xác thực');
+    expect(formatFieldLabel('to')).toBe('Người nhận');
+    expect(formatFieldLabel('subject')).toBe('Tiêu đề');
+    expect(formatFieldLabel('body')).toBe('Nội dung');
     expect(formatFieldLabel('custom_api_key')).toBe('Custom Api Key');
   });
 
@@ -49,7 +49,7 @@ describe('PublishValidationDialog Error Coverage', () => {
         field: 'spreadsheet_id',
         message: 'Raw message',
       }),
-    ).toBe('Spreadsheet ID is required');
+    ).toBe('Bắt buộc nhập Mã bảng tính');
 
     expect(
       formatHumanFriendlyIssue({
@@ -57,7 +57,7 @@ describe('PublishValidationDialog Error Coverage', () => {
         severity: 'error',
         message: 'Raw message',
       }),
-    ).toBe('This node is not connected to any trigger');
+    ).toBe('Bước này chưa kết nối với bước kích hoạt nào');
 
     expect(
       formatHumanFriendlyIssue({
@@ -65,7 +65,7 @@ describe('PublishValidationDialog Error Coverage', () => {
         severity: 'error',
         message: 'Raw message',
       }),
-    ).toBe('This node type is not supported or missing in catalog');
+    ).toBe('Loại bước này chưa được hỗ trợ hoặc không có trong danh mục');
 
     expect(
       formatHumanFriendlyIssue({
@@ -73,7 +73,7 @@ describe('PublishValidationDialog Error Coverage', () => {
         severity: 'error',
         message: 'Workflow must contain at least one trigger node.',
       }),
-    ).toBe('Workflow must contain at least one trigger node');
+    ).toBe('Quy trình cần ít nhất một bước kích hoạt');
 
     expect(
       formatHumanFriendlyIssue({
@@ -81,7 +81,7 @@ describe('PublishValidationDialog Error Coverage', () => {
         severity: 'error',
         message: 'Workflow must contain at least one action node.',
       }),
-    ).toBe('Workflow must contain at least one action or processing node');
+    ).toBe('Quy trình cần ít nhất một bước hành động hoặc xử lý');
   });
 
   it('groups multiple errors by node and hides technical IDs', () => {
@@ -160,26 +160,26 @@ describe('PublishValidationDialog Error Coverage', () => {
     );
 
     // Dialog header
-    expect(screen.getByText('Workflow Issues Found')).toBeTruthy();
-    expect(screen.getByText('3 errors')).toBeTruthy();
+    expect(screen.getByText('Phát hiện lỗi trong quy trình')).toBeTruthy();
+    expect(screen.getByText('3 lỗi')).toBeTruthy();
 
     // Node groups rendered with friendly titles
     expect(screen.getByText('Read Google Sheet')).toBeTruthy();
-    expect(screen.getByText('Spreadsheet ID is required')).toBeTruthy();
+    expect(screen.getByText('Bắt buộc nhập Mã bảng tính')).toBeTruthy();
 
     expect(screen.getByText('Slack Notification')).toBeTruthy();
-    expect(screen.getByText('This node is not connected to any trigger')).toBeTruthy();
+    expect(screen.getByText('Bước này chưa kết nối với bước kích hoạt nào')).toBeTruthy();
 
     // Workflow-level group
-    expect(screen.getByText('Workflow Configuration')).toBeTruthy();
-    expect(screen.getByText('Workflow must contain at least one trigger node')).toBeTruthy();
+    expect(screen.getByText('Cấu hình quy trình')).toBeTruthy();
+    expect(screen.getByText('Quy trình cần ít nhất một bước kích hoạt')).toBeTruthy();
 
     // Technical IDs should not be visible in displayed text
     expect(screen.queryByText('node-sheet-1')).toBeNull();
     expect(screen.queryByText('node-unreachable-1')).toBeNull();
 
     // Fix button triggers node selection
-    fireEvent.click(screen.getByRole('button', { name: 'Focus node node-sheet-1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đi đến bước node-sheet-1' }));
     expect(onSelectNode).toHaveBeenCalledWith('node-sheet-1');
   });
 });

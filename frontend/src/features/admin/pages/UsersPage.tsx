@@ -25,8 +25,8 @@ export function UsersPage() {
 
   return (
     <>
-      <AdminPageHeader title="User management" description="Review accounts, manage access, and view owned workflows." actions={
-        users.data && <Badge variant="outline" className="gap-1.5 px-3 py-1.5 text-xs font-normal"><UsersRound className="size-3.5" />{users.data.total.toLocaleString('en-US')} {users.data.total === 1 ? 'account' : 'accounts'}</Badge>
+      <AdminPageHeader title="Quản lý người dùng" description="Xem tài khoản, quản lý quyền truy cập và xem quy trình thuộc sở hữu của người dùng." actions={
+        users.data && <Badge variant="outline" className="gap-1.5 px-3 py-1.5 text-xs font-normal"><UsersRound className="size-3.5" />{users.data.total.toLocaleString('vi-VN')} tài khoản</Badge>
       } />
       <Card className="overflow-hidden shadow-none">
         <form className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/20 p-4" onSubmit={(event) => {
@@ -34,28 +34,28 @@ export function UsersPage() {
           setFilter({ ...filter, page: 1, q: search.trim() || undefined });
         }}>
           <div className="relative min-w-48 flex-1">
-            <Label htmlFor="user-search" className="sr-only">Name or email</Label>
+            <Label htmlFor="user-search" className="sr-only">Tên hoặc email</Label>
             <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input id="user-search" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={100} placeholder="Search by name or email…" className="h-9 bg-background pl-9 text-xs" />
+            <Input id="user-search" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={100} placeholder="Tìm theo tên hoặc email…" className="h-9 bg-background pl-9 text-xs" />
           </div>
-          <Button type="submit" className="h-9 px-4 text-xs">Search</Button>
+          <Button type="submit" className="h-9 px-4 text-xs">Tìm kiếm</Button>
           <Select value={filter.role ?? 'ALL'} onValueChange={(value) => setFilter({ ...filter, page: 1, role: value === 'ADMIN' || value === 'CLIENT' ? value : undefined })}>
-            <SelectTrigger aria-label="Filter by role" className="h-9 w-32 bg-background text-xs"><SelectValue>{filter.role === 'ADMIN' ? 'Admin' : filter.role === 'CLIENT' ? 'Client' : 'All roles'}</SelectValue></SelectTrigger>
-            <SelectContent><SelectItem value="ALL">All roles</SelectItem><SelectItem value="CLIENT">Client</SelectItem><SelectItem value="ADMIN">Admin</SelectItem></SelectContent>
+            <SelectTrigger aria-label="Lọc theo vai trò" className="h-9 w-32 bg-background text-xs"><SelectValue>{filter.role === 'ADMIN' ? 'Quản trị' : filter.role === 'CLIENT' ? 'Người dùng' : 'Tất cả vai trò'}</SelectValue></SelectTrigger>
+            <SelectContent><SelectItem value="ALL">Tất cả vai trò</SelectItem><SelectItem value="CLIENT">Người dùng</SelectItem><SelectItem value="ADMIN">Quản trị</SelectItem></SelectContent>
           </Select>
           <Select value={filter.isActive === undefined ? 'ALL' : String(filter.isActive)} onValueChange={(value) => setFilter({ ...filter, page: 1, isActive: value === 'ALL' ? undefined : value === 'true' })}>
-            <SelectTrigger aria-label="Filter by status" className="h-9 w-36 bg-background text-xs"><SelectValue>{filter.isActive === undefined ? 'All statuses' : filter.isActive ? 'Active' : 'Suspended'}</SelectValue></SelectTrigger>
-            <SelectContent><SelectItem value="ALL">All statuses</SelectItem><SelectItem value="true">Active</SelectItem><SelectItem value="false">Suspended</SelectItem></SelectContent>
+            <SelectTrigger aria-label="Lọc theo trạng thái" className="h-9 w-36 bg-background text-xs"><SelectValue>{filter.isActive === undefined ? 'Tất cả trạng thái' : filter.isActive ? 'Đang hoạt động' : 'Đã khóa'}</SelectValue></SelectTrigger>
+            <SelectContent><SelectItem value="ALL">Tất cả trạng thái</SelectItem><SelectItem value="true">Đang hoạt động</SelectItem><SelectItem value="false">Đã khóa</SelectItem></SelectContent>
           </Select>
-          {hasFilters && <Button type="button" variant="ghost" className="h-9 text-xs" onClick={() => { setSearch(''); setFilter({ page: 1, pageSize: 20 }); }}><X className="size-3.5" />Reset filters</Button>}
+          {hasFilters && <Button type="button" variant="ghost" className="h-9 text-xs" onClick={() => { setSearch(''); setFilter({ page: 1, pageSize: 20 }); }}><X className="size-3.5" />Đặt lại bộ lọc</Button>}
         </form>
-        {(users.isPending || users.isError) && <CardContent className="p-4"><QueryFeedback pending={users.isPending} error={users.isError} loadingText="Loading accounts…" errorText="Could not load accounts." onRetry={() => void users.refetch()} /></CardContent>}
+        {(users.isPending || users.isError) && <CardContent className="p-4"><QueryFeedback pending={users.isPending} error={users.isError} loadingText="Đang tải tài khoản…" errorText="Không tải được danh sách tài khoản." onRetry={() => void users.refetch()} /></CardContent>}
         {users.data && (
           <>
             <Table>
               <TableHeader className="bg-muted/30">
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="px-3 text-xs sm:px-5">Account</TableHead><TableHead className="hidden text-xs lg:table-cell">Account ID</TableHead><TableHead className="text-xs">Role</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="hidden text-xs md:table-cell">Created</TableHead><TableHead className="hidden w-16 px-5 sm:table-cell"><span className="sr-only">Actions</span></TableHead>
+                  <TableHead className="px-3 text-xs sm:px-5">Tài khoản</TableHead><TableHead className="hidden text-xs lg:table-cell">Mã tài khoản</TableHead><TableHead className="text-xs">Vai trò</TableHead><TableHead className="text-xs">Trạng thái</TableHead><TableHead className="hidden text-xs md:table-cell">Ngày tạo</TableHead><TableHead className="hidden w-16 px-5 sm:table-cell"><span className="sr-only">Thao tác</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -70,12 +70,12 @@ export function UsersPage() {
                     <TableCell><AccountRoleBadge role={user.role} /></TableCell>
                     <TableCell><AccountStatusBadge isActive={user.isActive} /></TableCell>
                     <TableCell className="hidden text-xs text-muted-foreground md:table-cell" title={formatDateTime(user.createdAt)}>{formatDate(user.createdAt)}</TableCell>
-                    <TableCell className="hidden px-5 text-right sm:table-cell"><Button variant="ghost" size="xs" aria-label={`View ${user.name}`} nativeButton={false} render={<Link to={`/admin/users/${user.id}`} />}>View<ArrowRight className="size-3" /></Button></TableCell>
+                    <TableCell className="hidden px-5 text-right sm:table-cell"><Button variant="ghost" size="xs" aria-label={`Xem ${user.name}`} nativeButton={false} render={<Link to={`/admin/users/${user.id}`} />}>Xem<ArrowRight className="size-3" /></Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-            {!users.data.items.length && <CardContent className="py-16 text-center"><UsersRound className="mx-auto mb-3 size-8 text-muted-foreground/50" /><p className="text-sm font-medium">No matching accounts</p><p className="mt-2 text-xs text-muted-foreground">Try another search or reset your filters.</p></CardContent>}
+            {!users.data.items.length && <CardContent className="py-16 text-center"><UsersRound className="mx-auto mb-3 size-8 text-muted-foreground/50" /><p className="text-sm font-medium">Không có tài khoản phù hợp</p><p className="mt-2 text-xs text-muted-foreground">Hãy thử tìm kiếm khác hoặc đặt lại bộ lọc.</p></CardContent>}
             <PageControls page={filter.page} total={users.data.total} pageSize={filter.pageSize} onChange={(page) => setFilter({ ...filter, page })} />
           </>
         )}
