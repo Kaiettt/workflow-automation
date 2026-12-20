@@ -1,3 +1,4 @@
+import { SubscriptionProvisioningService } from '@app/subscription';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ExecutionContext,
@@ -12,6 +13,7 @@ import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { ConnectorModule } from '@app/connector';
 import { ExecutionModule } from '@app/execution';
 import { NodeLibraryModule } from '@app/node-library';
+import { EXECUTION_ENCRYPTION_KEY } from '@app/execution/infrastructure/persistence/prisma-execution.repository';
 import { LlmProviderRegistry } from '@app/execution/application/services/llm-provider.registry';
 import {
   LlmGenerateRequest,
@@ -116,7 +118,8 @@ describe('LLM node (e2e)', () => {
 
   beforeAll(async () => {
     previousEncryptionKey = process.env['ENCRYPTION_KEY'];
-    process.env['ENCRYPTION_KEY'] = randomBytes(32).toString('hex');
+    const encryptionKey = randomBytes(32).toString('hex');
+    process.env['ENCRYPTION_KEY'] = encryptionKey;
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
@@ -134,6 +137,8 @@ describe('LLM node (e2e)', () => {
           return true;
         },
       })
+      .overrideProvider(EXECUTION_ENCRYPTION_KEY)
+      .useValue(encryptionKey)
       .overrideProvider(LlmProviderRegistry)
       .useValue(new LlmProviderRegistry([openai, anthropic]))
       .compile();
@@ -153,6 +158,9 @@ describe('LLM node (e2e)', () => {
         name: 'E2E LLM',
       },
     });
+    await app
+      .get(SubscriptionProvisioningService)
+      .allocateDefaultFreeSubscription(ownerId);
   });
 
   afterAll(async () => {

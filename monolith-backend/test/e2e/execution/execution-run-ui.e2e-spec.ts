@@ -86,7 +86,11 @@ describe('Feature 4.4 - Workflow Versions & Execution Run API (e2e)', () => {
         {
           id: 'filter-1',
           type: 'logic.filter',
-          data: { key: 'logic.filter', name: 'Filter' },
+          data: {
+            key: 'logic.filter',
+            name: 'Filter',
+            config: { field: 'status', operator: 'equals', value: 'ready' },
+          },
         },
       ],
       edges: [{ id: 'e1', source: 'trigger-1', target: 'filter-1' }],
@@ -115,17 +119,21 @@ describe('Feature 4.4 - Workflow Versions & Execution Run API (e2e)', () => {
         {
           id: 'filter-1',
           type: 'logic.filter',
-          data: { key: 'logic.filter', name: 'Filter V2' },
+          data: {
+            key: 'logic.filter',
+            name: 'Filter V2',
+            config: { field: 'status', operator: 'equals', value: 'ready' },
+          },
         },
         {
-          id: 'gmail-1',
-          type: 'integration.gmail.send',
-          data: { key: 'integration.gmail.send', name: 'Gmail' },
+          id: 'aggregate-1',
+          type: 'data.aggregate',
+          data: { key: 'data.aggregate', name: 'Aggregate', config: {} },
         },
       ],
       edges: [
         { id: 'e1', source: 'trigger-1', target: 'filter-1' },
-        { id: 'e2', source: 'filter-1', target: 'gmail-1' },
+        { id: 'e2', source: 'filter-1', target: 'aggregate-1' },
       ],
     };
 
