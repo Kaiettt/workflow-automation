@@ -64,6 +64,8 @@ import { OnceExecutionStrategy } from './application/services/strategies/once-ex
 import { PerItemExecutionStrategy } from './application/services/strategies/per-item-execution.strategy';
 import { NodeRunner } from './application/services/node-runner';
 import { NotificationCoreModule } from '@app/notifications/notification-core.module';
+import { RedisReadinessPort } from './application/ports/redis-readiness.port';
+import { BullMqRedisReadiness } from './infrastructure/queue/bullmq-redis-readiness';
 
 @Module({
   imports: [
@@ -186,6 +188,7 @@ import { NotificationCoreModule } from '@app/notifications/notification-core.mod
     NodeRunner,
     WorkflowEngine,
     { provide: ExecutionQueuePort, useClass: BullMqExecutionQueue },
+    { provide: RedisReadinessPort, useClass: BullMqRedisReadiness },
     { provide: ScheduleRegistrar, useClass: BullMqScheduleRegistrar },
     ExecutionStarter,
     ExecutionProcessor,
@@ -196,6 +199,6 @@ import { NotificationCoreModule } from '@app/notifications/notification-core.mod
     GetExecutionHandler,
     ListExecutionsHandler,
   ],
-  exports: [ScheduleRegistrar],
+  exports: [ScheduleRegistrar, RedisReadinessPort],
 })
 export class ExecutionModule {}

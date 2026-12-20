@@ -11,11 +11,16 @@ try {
   // If .env file does not exist, ignore
 }
 
-async function bootstrap() {
+export function configureShutdownHooks(app: NestExpressApplication): void {
+  app.enableShutdownHooks();
+}
+
+export async function bootstrap() {
   // rawBody: webhook signatures (Messenger, Zalo) are computed on the exact bytes.
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
   });
+  configureShutdownHooks(app);
   app.useBodyParser('json', { limit: '1mb' });
   app.enableCors();
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
@@ -30,4 +35,7 @@ async function bootstrap() {
 
   await app.listen(process.env.PORT ?? 8080);
 }
-bootstrap().catch((err) => console.error(err));
+
+if (require.main === module) {
+  bootstrap().catch((err) => console.error(err));
+}

@@ -7,3 +7,5 @@
 /scripts/ai-sessions/dist/
 /logs/ai-sessions/.state
 .eslintcache
+.vercel
+.env*
