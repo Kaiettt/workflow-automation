@@ -1,6 +1,7 @@
 ﻿import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from '../../../apps/api/src/app.controller';
 import { AppService } from '../../../apps/api/src/app.service';
+import { HealthService } from '../../../apps/api/src/health.service';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -8,7 +9,13 @@ describe('AppController', () => {
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        {
+          provide: HealthService,
+          useValue: { check: jest.fn().mockResolvedValue({ status: 'ok' }) },
+        },
+      ],
     }).compile();
 
     appController = app.get<AppController>(AppController);
