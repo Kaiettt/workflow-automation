@@ -4,15 +4,50 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      frontend-safe-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: npm
     directory: /monolith-backend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      backend-safe-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      github-actions-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: docker
     directory: /monolith-backend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      docker-updates:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
