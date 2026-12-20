@@ -1,3 +1,4 @@
+import { hasGoogleSheetsWriteScope } from '@app/shared/utils/google-oauth-scopes';
 import type {
   GoogleSheetReadRowsConfig as Config,
   GoogleSheetsClient,
@@ -66,13 +67,7 @@ export async function applySheetsOperation(
 ): Promise<Item[]> {
   if (!items.length) return [];
   const { operation, spreadsheet_id: spreadsheetId, sheet_name } = configs[0];
-  if (
-    operation !== 'find' &&
-    (typeof scope !== 'string' ||
-      !scope
-        .split(/\s+/)
-        .includes('https://www.googleapis.com/auth/spreadsheets'))
-  )
+  if (operation !== 'find' && !hasGoogleSheetsWriteScope(scope))
     throw new Error('Hãy kết nối lại Google để cấp quyền ghi bảng tính.');
   const range = "'" + sheet_name.replaceAll("'", "''") + "'";
   const rows = await load(client, spreadsheetId, range);

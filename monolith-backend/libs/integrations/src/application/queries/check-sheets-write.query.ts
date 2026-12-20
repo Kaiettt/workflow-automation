@@ -1,3 +1,4 @@
+import { hasGoogleSheetsWriteScope } from '@app/shared/utils/google-oauth-scopes';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { PrismaService } from '@app/database';
 import { EncryptionUtil } from '@app/shared/utils/encryption.util';
@@ -32,10 +33,7 @@ export class CheckSheetsWriteHandler implements IQueryHandler<CheckSheetsWriteQu
       !!secret &&
       typeof secret === 'object' &&
       'scope' in secret &&
-      typeof secret.scope === 'string' &&
-      secret.scope
-        .split(/\s+/)
-        .includes('https://www.googleapis.com/auth/spreadsheets')
+      hasGoogleSheetsWriteScope(secret.scope)
     );
   }
 }
