@@ -4,6 +4,7 @@ import { WorkflowVersion } from '../../domain/entities/workflow-version.entity';
 import { PrismaService } from '@app/database/prisma/prisma.service';
 import { WorkflowVersionMapper } from './mappers/workflow-version.mapper';
 import { Prisma } from '@prisma/client';
+import { WorkflowVersionConflictError } from '../../domain/repositories/workflow-version-conflict.error';
 
 @Injectable()
 export class PrismaWorkflowVersionRepository implements WorkflowVersionRepository {
@@ -36,20 +37,40 @@ export class PrismaWorkflowVersionRepository implements WorkflowVersionRepositor
     return WorkflowVersionMapper.toDomain(record);
   }
 
-  async save(version: WorkflowVersion): Promise<void> {
-    await this.prisma.workflowVersion.upsert({
-      where: { id: version.id },
-      update: {
-        definition: version.definition as Prisma.InputJsonValue,
-      },
-      create: {
-        id: version.id,
-        workflowId: version.workflowId,
-        versionNumber: version.versionNumber,
-        definition: version.definition as Prisma.InputJsonValue,
-        publishedById: version.publishedById,
-        publishedAt: version.publishedAt,
-      },
-    });
+  async saveAsCurrent(version: WorkflowVersion): Promise<void> {
+    try {
+      await this.prisma.$transaction([
+        this.prisma.workflowVersion.create({
+          data: {
+            id: version.id,
+            workflowId: version.workflowId,
+            versionNumber: version.versionNumber,
+            definition: version.definition as Prisma.InputJsonValue,
+            publishedById: version.publishedById,
+            publishedAt: version.publishedAt,
+          },
+        }),
+        this.prisma.workflow.update({
+          where: { id: version.workflowId },
+          data: { currentVersionId: version.id },
+        }),
+      ]);
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const target = error.meta?.target;
+        if (
+          Array.isArray(target) &&
+          target.length === 2 &&
+          target.includes('workflow_id') &&
+          target.includes('version_number')
+        ) {
+          throw new WorkflowVersionConflictError();
+        }
+      }
+      throw error;
+    }
   }
 }

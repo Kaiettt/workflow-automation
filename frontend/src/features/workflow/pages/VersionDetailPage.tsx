@@ -57,6 +57,8 @@ export const VersionDetailPage: React.FC = () => {
     executionResult,
     executionError,
     executionHistory,
+    executionHistoryError,
+    retryExecutionHistory,
     streamState,
     isPending,
     startExecutionError,
@@ -195,6 +197,15 @@ export const VersionDetailPage: React.FC = () => {
             )}
 
             <ExecutionHistoryFilterBar onApply={setHistoryFilters} />
+            {executionHistoryError && (
+              <Alert variant="destructive" role="alert">
+                <AlertCircle className="size-4" />
+                <AlertTitle>Không tải được lịch sử lượt chạy.</AlertTitle>
+                <AlertDescription>
+                  <Button variant="outline" size="sm" onClick={retryExecutionHistory}>Tải lại lịch sử</Button>
+                </AlertDescription>
+              </Alert>
+            )}
             {executionHistory && (
               <ExecutionHistoryList
                 executions={executionHistory}
@@ -204,7 +215,7 @@ export const VersionDetailPage: React.FC = () => {
             )}
 
             {executionResult && (
-              <ExecutionResultStats executionResult={executionResult} />
+              <ExecutionResultStats key={executionResult.id} executionResult={executionResult} />
             )}
 
             <VersionCanvas

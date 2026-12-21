@@ -23,6 +23,9 @@ interface DesignerLayoutProps {
   onNodeDataChange: (nodeId: string, data: Record<string, unknown>) => void;
   onBack: () => void;
   isSaving: boolean;
+  saveFailed: boolean;
+  hasUnsavedChanges: boolean;
+  draftActionPending: boolean;
   onPublish: () => void;
   isPublishing: boolean;
   onOpenHistory?: () => void;
@@ -45,6 +48,9 @@ export function DesignerLayout({
   onNodeDataChange,
   onBack,
   isSaving,
+  saveFailed,
+  hasUnsavedChanges,
+  draftActionPending,
   onPublish,
   isPublishing,
   onOpenHistory,
@@ -81,6 +87,7 @@ export function DesignerLayout({
             variant="ghost" 
             size="sm"
             onClick={onBack}
+            disabled={draftActionPending}
             className="text-muted-foreground hover:text-foreground gap-1.5"
           >
             <ArrowLeft className="size-4" />
@@ -109,6 +116,10 @@ export function DesignerLayout({
           <div className="h-4 w-px bg-border" />
           {isSaving ? (
             <span className="text-xs text-muted-foreground italic">Đang lưu…</span>
+          ) : saveFailed ? (
+            <span role="alert" className="text-xs text-destructive">Không lưu được bản nháp. Vui lòng thử lại.</span>
+          ) : hasUnsavedChanges ? (
+            <span className="text-xs text-muted-foreground">Thay đổi chưa lưu</span>
           ) : (
             <span className="text-xs text-emerald-600 font-medium">Đã lưu bản nháp</span>
           )}
@@ -117,13 +128,14 @@ export function DesignerLayout({
               variant="outline"
               size="sm"
               onClick={onOpenHistory}
+              disabled={draftActionPending}
               className="gap-1.5 text-xs"
             >
               <History className="size-3.5" />
               Lịch sử phiên bản
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => setTemplatesOpen(true)} className="text-xs">
+          <Button variant="outline" size="sm" onClick={() => setTemplatesOpen(true)} disabled={draftActionPending} className="text-xs">
             Quy trình mẫu
           </Button>
           {onViewVersions && (
@@ -131,6 +143,7 @@ export function DesignerLayout({
               variant="outline"
               size="sm"
               onClick={onViewVersions}
+              disabled={draftActionPending}
               className="gap-1.5 text-xs text-primary border-primary/20 hover:bg-primary/5"
             >
               <GitBranch className="size-3.5" />
@@ -141,7 +154,7 @@ export function DesignerLayout({
             variant="default"
             size="sm"
             onClick={onPublish}
-            disabled={isPublishing || isSaving}
+            disabled={isPublishing || isSaving || draftActionPending}
             className="gap-1.5 text-xs font-medium"
           >
             {isPublishing && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
@@ -150,7 +163,7 @@ export function DesignerLayout({
         </div>
       </header>
       
-      <main className="flex-1 flex overflow-hidden relative">
+      <main className="flex-1 flex overflow-hidden relative" inert={draftActionPending}>
         <Sidebar />
         <Canvas 
           nodes={nodes} 

@@ -133,6 +133,26 @@ describe('useDraftAutoSave', () => {
     );
   });
 
+  it('waits for an identical autosave already in flight before leaving (AC-113)', async () => {
+    let finishSave!: () => void;
+    mockMutateAsync.mockImplementationOnce(() => new Promise<void>((resolve) => { finishSave = resolve; }));
+    const { result, rerender } = renderHook(
+      ({ nodes }) => useDraftAutoSave({ workflowId: 'wf-1', nodes, edges: sampleEdges, debounceMs: 50 }),
+      { initialProps: { nodes: sampleNodes } },
+    );
+    rerender({ nodes: [...sampleNodes] });
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+
+    await act(async () => {
+      const flush = result.current.forceSave();
+      finishSave();
+      await flush;
+    });
+
+    expect(mockMutateAsync).toHaveBeenCalledTimes(1);
+    expect(result.current.hasUnsavedChanges).toBe(false);
+  });
+
   it('serializes and coalesces slow in-flight saves so newer node edits are not overwritten', async () => {
     let resolveFirstSave!: () => void;
     mockMutateAsync

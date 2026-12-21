@@ -32,6 +32,8 @@ export interface UseExecutionMonitorReturn {
   executionResult: ExecutionResult | undefined;
   executionError: boolean;
   executionHistory: ExecutionHistoryItem[] | undefined;
+  executionHistoryError: boolean;
+  retryExecutionHistory: () => void;
   streamState: 'connected' | 'reconnecting' | 'disconnected';
   isPending: boolean;
   startExecutionError: string | null;
@@ -76,7 +78,7 @@ export function useExecutionMonitor({
     (state) => setStream({ executionId: selectedExecutionId, state }),
   );
 
-  const { data: historyPage } = useExecutionHistory(workflowId, versionId, historyFilters);
+  const { data: historyPage, isError: executionHistoryError, refetch: refetchHistory } = useExecutionHistory(workflowId, versionId, historyFilters);
   const displayedHistory = historyPage && executionResult
     ? updateExecutionHistoryStatus(historyPage, executionResult)
     : historyPage;
@@ -139,6 +141,8 @@ export function useExecutionMonitor({
     executionResult,
     executionError,
     executionHistory: displayedHistory?.items.filter((item) => !historyFilters?.status || item.status === historyFilters.status),
+    executionHistoryError,
+    retryExecutionHistory: () => { void refetchHistory(); },
     streamState,
     isPending: startExecutionMutation.isPending,
     startExecutionError,
