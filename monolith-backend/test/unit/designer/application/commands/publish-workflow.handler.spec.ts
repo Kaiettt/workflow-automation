@@ -11,6 +11,7 @@ import { WorkflowVersion } from '@app/designer/domain/entities/workflow-version.
 import { WorkflowRepository } from '@app/designer/domain/repositories/workflow.repository';
 import { WorkflowDraftRepository } from '@app/designer/domain/repositories/workflow-draft.repository';
 import { WorkflowVersionRepository } from '@app/designer/domain/repositories/workflow-version.repository';
+import { WorkflowVersionConflictError } from '@app/designer/domain/repositories/workflow-version-conflict.error';
 import { WorkflowPublishedEvent } from '@app/designer/application/events/workflow-published.event';
 import { CheckPublishTriggersQuery } from '@app/designer/application/queries/check-publish-triggers.query';
 import {
@@ -107,9 +108,15 @@ class InMemoryWorkflowDraftRepo extends WorkflowDraftRepository {
 }
 
 class InMemoryWorkflowVersionRepo extends WorkflowVersionRepository {
+  constructor(private readonly workflows: InMemoryWorkflowRepo) {
+    super();
+  }
+
   versions: WorkflowVersion[] = [];
-  save = jest.fn(async (version: WorkflowVersion) => {
+  saveAsCurrent = jest.fn(async (version: WorkflowVersion) => {
     this.versions.push(version);
+    const workflow = this.workflows.workflows.get(version.workflowId);
+    if (workflow) workflow.currentVersionId = version.id;
   });
   findById = jest.fn();
   findByWorkflowId = jest.fn();
@@ -238,7 +245,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
   beforeEach(() => {
     workflowRepo = new InMemoryWorkflowRepo();
     draftRepo = new InMemoryWorkflowDraftRepo();
-    versionRepo = new InMemoryWorkflowVersionRepo();
+    versionRepo = new InMemoryWorkflowVersionRepo(workflowRepo);
 
     queryBus = {
       execute: jest.fn(async (query: any) => {
@@ -326,6 +333,54 @@ describe('PublishWorkflowHandler (TDD)', () => {
       versionId: 'previous-version',
       error: '"Messenger Trigger": the selected credential no longer exists.',
     });
+  });
+
+  it('returns a conflict for the losing concurrent publish (AC-111)', async () => {
+    const workflowId = 'wf-concurrent';
+    workflowRepo.workflows.set(
+      workflowId,
+      Workflow.create({
+        id: workflowId,
+        name: 'Concurrent',
+        ownerId: 'user-1',
+      }),
+    );
+    draftRepo.drafts.set(
+      workflowId,
+      WorkflowDraft.create(workflowId, validDefinition),
+    );
+    const publish = versionRepo.saveAsCurrent.getMockImplementation()!;
+    versionRepo.saveAsCurrent.mockImplementation(async (version) => {
+      if (
+        versionRepo.versions.some(
+          (saved) => saved.versionNumber === version.versionNumber,
+        )
+      ) {
+        throw new WorkflowVersionConflictError();
+      }
+      await publish(version);
+    });
+
+    const command = new PublishWorkflowCommand(workflowId, 'user-1');
+    const [winner, loser] = await Promise.allSettled([
+      handler.execute(command),
+      handler.execute(command),
+    ]);
+
+    expect(winner).toMatchObject({
+      status: 'fulfilled',
+      value: { versionNumber: 1 },
+    });
+    expect(loser).toMatchObject({
+      status: 'rejected',
+      reason: { status: 409 },
+    });
+    expect(versionRepo.versions).toHaveLength(1);
+    expect(workflowRepo.workflows.get(workflowId)?.currentVersionId).toBe(
+      versionRepo.versions[0].id,
+    );
+    expect(eventBus.publish).toHaveBeenCalledTimes(1);
+    expect(commandBus.execute).toHaveBeenCalledTimes(1);
   });
 
   it('fails loudly when nothing handles the version switch (wiring bug)', async () => {

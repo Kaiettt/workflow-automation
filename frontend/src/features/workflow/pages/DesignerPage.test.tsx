@@ -1,5 +1,5 @@
-import type { Node } from '@xyflow/react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { Node, Viewport } from '@xyflow/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,15 +26,23 @@ vi.mock('../components/DesignerLayout', () => ({
         nodes,
         setNodes,
         onPublish,
+        viewport,
+        onBack,
+        saveFailed,
     }: {
         nodes: Array<Node & { className?: string }>;
         setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
         onPublish: () => void;
+        viewport?: Viewport;
+        onBack: () => void;
+        saveFailed: boolean;
     }) => (
         <>
             <button type="button" onClick={() => void onPublish()}>
                 Publish
             </button>
+            <button type="button" onClick={onBack}>Back</button>
+            {saveFailed && <p role="alert">Không lưu được bản nháp.</p>}
             <button
                 type="button"
                 onClick={() =>
@@ -56,12 +64,18 @@ vi.mock('../components/DesignerLayout', () => ({
                     nodes.map(({ id, className }) => ({ id, className })),
                 )}
             </output>
+            <output data-testid="designer-viewport">{JSON.stringify(viewport)}</output>
         </>
     ),
 }));
 
+const restoredViewport = { x: 70, y: 30, zoom: 1.5 };
 vi.mock('../components/VersionHistoryDialog', () => ({
-    VersionHistoryDialog: () => null,
+    VersionHistoryDialog: ({ onRestoreSuccess }: { onRestoreSuccess: (definition: unknown) => void }) => (
+        <button type="button" onClick={() => onRestoreSuccess({ nodes: [], edges: [], viewport: restoredViewport })}>
+            Restore version
+        </button>
+    ),
 }));
 
 import { DesignerPage } from './DesignerPage';
@@ -92,7 +106,7 @@ describe('DesignerPage publish validation', () => {
             },
         });
         mockWorkflowService.getNodeTypes.mockResolvedValue([]);
-        mockWorkflowService.saveDraft.mockResolvedValue(undefined);
+        mockWorkflowService.saveDraft.mockReset().mockResolvedValue(undefined);
         mockWorkflowService.publishWorkflow.mockRejectedValue(
             new WorkflowPublishValidationError('Workflow validation failed.', [
                 {
@@ -106,14 +120,64 @@ describe('DesignerPage publish validation', () => {
         );
     });
 
-    const renderPage = () =>
+    const renderPage = (onBack?: () => void) =>
         render(
             <QueryClientProvider client={new QueryClient()}>
                 <MemoryRouter>
-                    <DesignerPage workflowId="workflow-1" />
+                    <DesignerPage workflowId="workflow-1" onBack={onBack} />
                 </MemoryRouter>
             </QueryClientProvider>,
         );
+
+    it('keeps the draft on the canvas and does not publish when saving fails (AC-112)', async () => {
+        mockWorkflowService.saveDraft.mockRejectedValueOnce(new Error('offline'));
+        renderPage();
+        await screen.findByTestId('designer-nodes');
+        fireEvent.click(screen.getByRole('button', { name: 'Add Node' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+        expect(await screen.findByText(/Không lưu được bản nháp/)).toBeTruthy();
+        expect(mockWorkflowService.publishWorkflow).not.toHaveBeenCalled();
+        expect(screen.getByTestId('designer-nodes').textContent).toContain('node-2');
+    });
+
+    it('flushes the debounced draft before leaving the designer (AC-113)', async () => {
+        const onBack = vi.fn();
+        let finishSave!: () => void;
+        mockWorkflowService.saveDraft.mockImplementationOnce(() => new Promise<void>((resolve) => { finishSave = resolve; }));
+        renderPage(onBack);
+        await screen.findByTestId('designer-nodes');
+        fireEvent.click(screen.getByRole('button', { name: 'Add Node' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+        expect(onBack).not.toHaveBeenCalled();
+        await waitFor(() => expect(mockWorkflowService.saveDraft).toHaveBeenCalledTimes(1));
+        finishSave();
+        await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
+    });
+
+    it('stays on the canvas when saving before leaving fails (AC-113)', async () => {
+        const onBack = vi.fn();
+        mockWorkflowService.saveDraft.mockRejectedValueOnce(new Error('offline'));
+        renderPage(onBack);
+        await screen.findByTestId('designer-nodes');
+        fireEvent.click(screen.getByRole('button', { name: 'Add Node' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+        expect(await screen.findByText(/Không lưu được bản nháp/)).toBeTruthy();
+        expect(onBack).not.toHaveBeenCalled();
+        expect(screen.getByTestId('designer-nodes').textContent).toContain('node-2');
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+        await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
+    });
+
+    it('hydrates the canvas with the viewport from the saved draft (AC-106)', async () => {
+        const viewport = { x: -15, y: 32, zoom: 2 };
+        mockWorkflowService.getDraft.mockResolvedValue({
+            definition: { nodes: [], edges: [], viewport },
+        });
+        renderPage();
+        expect((await screen.findByTestId('designer-viewport')).textContent).toBe(JSON.stringify(viewport));
+        fireEvent.click(screen.getByRole('button', { name: 'Restore version' }));
+        expect(screen.getByTestId('designer-viewport').textContent).toBe(JSON.stringify(restoredViewport));
+    });
 
     it('shows the publish issue, highlights its node, and focuses its properties', async () => {
         renderPage();

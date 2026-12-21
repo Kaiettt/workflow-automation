@@ -54,4 +54,21 @@ export class PrismaUserRepository implements UserRepository {
       data: { googleId },
     });
   }
+
+  async invalidateSession(
+    userId: string,
+    sessionVersion: number,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: { id: userId, sessionVersion },
+        data: { sessionVersion: { increment: 1 } },
+      });
+      if (updated.count === 0) return;
+
+      await tx.sessionRevocation.create({
+        data: { userId, sessionVersion: sessionVersion + 1 },
+      });
+    });
+  }
 }

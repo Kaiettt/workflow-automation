@@ -41,6 +41,9 @@ export const executionApi = {
           workflow_version_id: request.workflowVersionId,
           cursor: request.cursor,
           limit: request.limit,
+          ...(request.status ? { status: request.status } : {}),
+          ...(request.from ? { from: request.from } : {}),
+          ...(request.to ? { to: request.to } : {}),
         },
       },
     );

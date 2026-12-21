@@ -10,9 +10,9 @@ interface EventTriggerInfoProps {
 // Shown instead of the Run button: a version with an event trigger runs by
 // itself while the workflow is Active, and only the current version does.
 export function EventTriggerInfo({ workflowId, versionId, triggerName }: EventTriggerInfoProps) {
-  const { data: state, isLoading } = useActivation(workflowId);
+  const { data: state, isLoading, isError } = useActivation(workflowId);
   const { data: webhooks = [] } = useNodeWebhooks(workflowId);
-  const listening = state?.active && state.versionId === versionId;
+  const listening = !isError && state?.active && state.versionId === versionId;
   const urls = webhooks.filter((webhook) => webhook.scope === 'node' && webhook.url);
 
   return (
@@ -21,8 +21,8 @@ export function EventTriggerInfo({ workflowId, versionId, triggerName }: EventTr
         <Zap className="size-4 text-primary" />
         Tự động chạy khi “{triggerName}” nhận được sự kiện
       </div>
-      <p className="text-xs text-muted-foreground">
-        {isLoading
+      <p role={isError ? 'alert' : undefined} className="text-xs text-muted-foreground">
+        {isError ? 'Không tải được trạng thái kích hoạt.' : isLoading
           ? 'Đang tải…'
           : listening
             ? 'Phiên bản này đang lắng nghe sự kiện khi quy trình được bật.'

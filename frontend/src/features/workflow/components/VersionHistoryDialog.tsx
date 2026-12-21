@@ -16,6 +16,7 @@ import {
   useRestoreVersion,
 } from '../hooks/useWorkflowVersions';
 import { RestoreConflictDialog } from './RestoreConflictDialog';
+import { useActivation } from '../hooks/useWorkflowTriggers';
 import type {
   RestoreStrategy,
   WorkflowVersionSummary,
@@ -36,6 +37,7 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
 }) => {
   const { data: versions, isLoading, isError, refetch } = useWorkflowVersions(workflowId);
   const { data: draftStatus } = useDraftStatus(workflowId);
+  const activation = useActivation(workflowId);
 
   const [selectedVersion, setSelectedVersion] =
     useState<WorkflowVersionSummary | null>(null);
@@ -137,7 +139,7 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
               </div>
             )}
 
-            {!isLoading && (!versions || versions.length === 0) && (
+            {!isLoading && !isError && (!versions || versions.length === 0) && (
               <div className="py-8 text-center text-sm text-muted-foreground">
                 Chưa có phiên bản đã phát hành.
               </div>
@@ -155,10 +157,12 @@ export const VersionHistoryDialog: React.FC<VersionHistoryDialogProps> = ({
                         <Badge variant="secondary" className="font-semibold">
                           v{ver.versionNumber}
                         </Badge>
-                        {draftStatus?.currentPublishedVersion?.id === ver.id && (
+                        {!activation.isError && activation.data?.active && activation.data.versionId === ver.id ? (
                           <Badge variant="outline" className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
                             Đang hoạt động
                           </Badge>
+                        ) : draftStatus?.currentPublishedVersion?.id === ver.id && (
+                          <Badge variant="secondary">Bản phát hành hiện hành</Badge>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">

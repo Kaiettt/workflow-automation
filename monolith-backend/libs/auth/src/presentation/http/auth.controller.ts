@@ -7,6 +7,7 @@ import {
   UseGuards,
   HttpCode,
   HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import {
@@ -31,6 +32,7 @@ import { ResetPasswordCommand } from '../../application/commands/reset-password.
 import { SendRegisterOtpCommand } from '../../application/commands/send-register-otp.command';
 import { VerifyOtpCommand } from '../../application/commands/verify-otp.command';
 import { RefreshTokenCommand } from '../../application/commands/refresh-token.command';
+import { LogoutCommand } from '../../application/commands/logout.command';
 import { GetCurrentUserQuery } from '../../application/queries/get-current-user.query';
 import { JwtAuthGuard } from '../../infrastructure/guards/jwt-auth.guard';
 import {
@@ -159,6 +161,20 @@ export class AuthController {
       success: true,
       data: result,
     };
+  }
+
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Invalidate the current session' })
+  async logout(@CurrentUser() user: AuthenticatedUser): Promise<void> {
+    if (user.sessionVersion === undefined) {
+      throw new UnauthorizedException('Invalid session');
+    }
+    await this.commandBus.execute(
+      new LogoutCommand(user.id, user.sessionVersion),
+    );
   }
 
   @Public()

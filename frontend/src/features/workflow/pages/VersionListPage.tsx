@@ -1,6 +1,7 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useWorkflowVersions, useDraftStatus } from '../hooks/useWorkflowVersions';
+import { useActivation } from '../hooks/useWorkflowTriggers';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -34,6 +35,7 @@ export const VersionListPage: React.FC = () => {
 
   const { data: versions, isLoading, isError, refetch } = useWorkflowVersions(workflowId);
   const { data: draftStatus } = useDraftStatus(workflowId);
+  const activation = useActivation(workflowId);
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -159,7 +161,8 @@ export const VersionListPage: React.FC = () => {
               </TableHeader>
               <TableBody>
                 {versions.map((ver) => {
-                  const isActive = draftStatus?.currentPublishedVersion?.id === ver.id;
+                  const isActive = !activation.isError && activation.data?.active && activation.data.versionId === ver.id;
+                  const isCurrent = draftStatus?.currentPublishedVersion?.id === ver.id;
                   return (
                     <TableRow key={ver.id} className="transition-colors hover:bg-muted/30">
                       <TableCell className="font-medium">
@@ -180,7 +183,7 @@ export const VersionListPage: React.FC = () => {
                           </Badge>
                         ) : (
                           <Badge variant="secondary" className="text-muted-foreground text-xs">
-                            Đã lưu trữ
+                            {isCurrent ? 'Bản phát hành hiện hành' : 'Đã lưu trữ'}
                           </Badge>
                         )}
                       </TableCell>

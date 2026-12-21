@@ -14,7 +14,7 @@ interface WebhookUrlFieldProps {
 // Read-only URL of a webhook trigger node; it exists as soon as the node is
 // saved in the draft and stays the same across publishes.
 export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
-  const { data: webhooks, isLoading } = useNodeWebhooks(workflowId, nodeId);
+  const { data: webhooks, isLoading, isError, refetch } = useNodeWebhooks(workflowId, nodeId);
   const [copied, setCopied] = useState(false);
   const url = triggerService.findForNode(webhooks, nodeId)?.url ?? null;
 
@@ -42,7 +42,7 @@ export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
           id="webhook-url"
           readOnly
           value={url ?? ''}
-          placeholder="Đang lưu…"
+          placeholder={isError ? 'Không có URL để hiển thị' : isLoading ? 'Đang tải…' : 'Đang lưu…'}
           className="font-mono text-xs"
           onFocus={(e) => e.target.select()}
         />
@@ -57,7 +57,12 @@ export function WebhookUrlField({ workflowId, nodeId }: WebhookUrlFieldProps) {
           {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">{hint}</p>
+      {isError ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-xs text-destructive">Không tải được URL webhook.</p>
+          <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>Thử lại</Button>
+        </div>
+      ) : <p className="text-[11px] text-muted-foreground">{hint}</p>}
     </FieldShell>
   );
 }

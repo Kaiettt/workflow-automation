@@ -14,6 +14,7 @@ import {
 import { isTerminalExecutionState } from '../utils/execution-status.util';
 import type {
   ExecutionHistoryItem,
+  ExecutionHistoryFilters,
   ExecutionHistoryPage,
   ExecutionResult,
 } from '../types/execution.types';
@@ -22,6 +23,7 @@ export interface UseExecutionMonitorOptions {
   workflowId: string;
   versionId: string;
   onBeforeRun?: () => void;
+  historyFilters?: ExecutionHistoryFilters;
 }
 
 export interface UseExecutionMonitorReturn {
@@ -30,6 +32,8 @@ export interface UseExecutionMonitorReturn {
   executionResult: ExecutionResult | undefined;
   executionError: boolean;
   executionHistory: ExecutionHistoryItem[] | undefined;
+  executionHistoryError: boolean;
+  retryExecutionHistory: () => void;
   streamState: 'connected' | 'reconnecting' | 'disconnected';
   isPending: boolean;
   startExecutionError: string | null;
@@ -40,6 +44,7 @@ export function useExecutionMonitor({
   workflowId,
   versionId,
   onBeforeRun,
+  historyFilters,
 }: UseExecutionMonitorOptions): UseExecutionMonitorReturn {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedExecutionId = searchParams.get('execution');
@@ -73,7 +78,7 @@ export function useExecutionMonitor({
     (state) => setStream({ executionId: selectedExecutionId, state }),
   );
 
-  const { data: historyPage } = useExecutionHistory(workflowId, versionId);
+  const { data: historyPage, isError: executionHistoryError, refetch: refetchHistory } = useExecutionHistory(workflowId, versionId, historyFilters);
   const displayedHistory = historyPage && executionResult
     ? updateExecutionHistoryStatus(historyPage, executionResult)
     : historyPage;
@@ -82,13 +87,13 @@ export function useExecutionMonitor({
 
   useEffect(() => {
     if (!shouldUpdateHistory || !executionResult) return;
-    const key = executionHistoryQueryKey(workflowId, versionId);
+    const key = executionHistoryQueryKey(workflowId, versionId, historyFilters);
     const cachedPage = queryClient.getQueryData<ExecutionHistoryPage>(key);
     if (!cachedPage) return;
 
     const updatedPage = updateExecutionHistoryStatus(cachedPage, executionResult);
     if (updatedPage !== cachedPage) queryClient.setQueryData(key, updatedPage);
-  }, [executionResult, queryClient, shouldUpdateHistory, versionId, workflowId]);
+  }, [executionResult, historyFilters, queryClient, shouldUpdateHistory, versionId, workflowId]);
 
   const selectExecution = useCallback(
     (executionId: string) => {
@@ -135,7 +140,9 @@ export function useExecutionMonitor({
     selectExecution,
     executionResult,
     executionError,
-    executionHistory: displayedHistory?.items,
+    executionHistory: displayedHistory?.items.filter((item) => !historyFilters?.status || item.status === historyFilters.status),
+    executionHistoryError,
+    retryExecutionHistory: () => { void refetchHistory(); },
     streamState,
     isPending: startExecutionMutation.isPending,
     startExecutionError,

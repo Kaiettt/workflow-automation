@@ -35,7 +35,13 @@ export interface ExecutionHistoryPage {
   nextCursor: string | null;
 }
 
-export interface ListExecutionsRequest {
+export interface ExecutionHistoryFilters {
+  status?: ExecutionStatus;
+  from?: string;
+  to?: string;
+}
+
+export interface ListExecutionsRequest extends ExecutionHistoryFilters {
   workflowId: string;
   workflowVersionId?: string;
   cursor?: string;

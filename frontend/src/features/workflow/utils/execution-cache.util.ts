@@ -1,6 +1,7 @@
 import type { ExecutionStreamEvent } from '../services/execution.service';
 import type {
   ExecutionHistoryPage,
+  ExecutionHistoryFilters,
   ExecutionResult,
   NodeExecutionStatus,
   NodeLogRecord,
@@ -11,8 +12,13 @@ export function executionDetailQueryKey(executionId: string | null) {
   return ['execution', executionId] as const;
 }
 
-export function executionHistoryQueryKey(workflowId: string, workflowVersionId?: string) {
-  return ['execution-history', workflowId, workflowVersionId] as const;
+export function executionHistoryQueryKey(
+  workflowId: string,
+  workflowVersionId?: string,
+  filters?: ExecutionHistoryFilters,
+) {
+  const key = ['execution-history', workflowId, workflowVersionId] as const;
+  return filters?.status || filters?.from || filters?.to ? [...key, filters] as const : key;
 }
 
 export function updateExecutionHistoryStatus(

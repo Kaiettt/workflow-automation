@@ -68,4 +68,16 @@ describe('executionApi', () => {
       },
     });
   });
+
+  it('sends the Client history filters to the API (AC-109, AC-110)', async () => {
+    mockApiClient.get.mockResolvedValue({ data: { data: { items: [], nextCursor: null } } });
+    const from = '2026-12-01T07:00:00.000Z';
+    const to = '2026-12-02T07:00:00.000Z';
+
+    await executionApi.listExecutions({ workflowId: 'workflow-1', status: 'FAILED', from, to });
+
+    expect(mockApiClient.get).toHaveBeenCalledWith('/api/executions', {
+      params: expect.objectContaining({ workflow_id: 'workflow-1', status: 'FAILED', from, to }),
+    });
+  });
 });

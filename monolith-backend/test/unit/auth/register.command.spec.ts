@@ -29,6 +29,7 @@ describe('RegisterHandler [SCENARIO-SUB-01]', () => {
       create: jest.fn(),
       update: jest.fn(),
       linkGoogleId: jest.fn(),
+      invalidateSession: jest.fn(),
     };
 
     otpRepo = {

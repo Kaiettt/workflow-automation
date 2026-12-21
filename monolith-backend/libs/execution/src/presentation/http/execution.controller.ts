@@ -110,6 +110,9 @@ export class ExecutionController {
         query.workflow_version_id,
         query.cursor,
         query.limit ?? 20,
+        query.status,
+        query.from ? new Date(query.from) : undefined,
+        query.to ? new Date(query.to) : undefined,
       ),
     );
     return { success: true, data: result };

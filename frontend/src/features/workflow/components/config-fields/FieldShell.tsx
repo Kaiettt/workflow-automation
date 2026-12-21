@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { HelpCircle } from 'lucide-react';
-import { Label } from '@/components/ui/label';
+import { FieldLabel } from './FieldLabel';
 
 interface FieldShellProps {
   id: string;
@@ -19,9 +19,7 @@ export function FieldShell({ id, label, expression, hint, children }: FieldShell
     <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Label htmlFor={id} className="capitalize">
-            {label}
-          </Label>
+          <FieldLabel id={id} label={label} />
           {hint && (
             <div
               className="relative inline-flex items-center"

@@ -1,7 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authApi } from '../api/auth.api';
 import { useAuthStore } from '../store/auth.store';
 import { UserDropdown } from './UserDropdown';
+
+vi.mock('../api/auth.api', () => ({ authApi: { logout: vi.fn().mockResolvedValue(undefined) } }));
 
 describe('UserDropdown', () => {
   beforeEach(() => {
@@ -49,10 +52,17 @@ describe('UserDropdown', () => {
     expect(await screen.findByText('admin@example.com')).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Quản trị nền tảng' })).toBeTruthy();
 
+    vi.mocked(authApi.logout).mockImplementationOnce(() => {
+      useAuthStore.getState().updateUser({
+        id: '1', name: 'Alice Admin', email: 'updated@example.com', role: 'ADMIN',
+      });
+      return Promise.resolve();
+    });
     // Click logout
     fireEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }));
 
-    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(authApi.logout).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(useAuthStore.getState().isAuthenticated).toBe(false));
     expect(useAuthStore.getState().user).toBeNull();
   });
 });
