@@ -39,6 +39,9 @@ export interface ExecutionHistoryQuery {
   workflowVersionId?: string;
   cursor?: string;
   limit: number;
+  status?: ExecutionStatus;
+  from?: Date;
+  to?: Date;
 }
 
 export interface ExecutionHistoryItem {

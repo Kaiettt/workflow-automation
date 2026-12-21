@@ -32,6 +32,7 @@ import { ResetPasswordHandler } from './application/commands/reset-password.comm
 import { SendRegisterOtpHandler } from './application/commands/send-register-otp.command';
 import { VerifyOtpHandler } from './application/commands/verify-otp.command';
 import { RefreshTokenHandler } from './application/commands/refresh-token.command';
+import { LogoutHandler } from './application/commands/logout.command';
 import { GetCurrentUserHandler } from './application/queries/get-current-user.query';
 
 import { AuthController } from './presentation/http/auth.controller';
@@ -45,6 +46,7 @@ const CommandHandlers = [
   SendRegisterOtpHandler,
   VerifyOtpHandler,
   RefreshTokenHandler,
+  LogoutHandler,
 ];
 const QueryHandlers = [GetCurrentUserHandler];
 

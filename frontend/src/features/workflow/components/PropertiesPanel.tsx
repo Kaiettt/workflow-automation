@@ -13,6 +13,7 @@ import {
   orderedProperties,
 } from '../utils/node-config';
 import { ConfigField } from './config-fields/ConfigField';
+import { RequiredFieldContext } from './config-fields/field-required';
 import { WebhookUrlField } from './config-fields/WebhookUrlField';
 import { TestEventPanel } from './TestEventPanel';
 import { credentialService } from '../services/credential.service';
@@ -249,18 +250,20 @@ function SelectedNodeProperties({
           ) : (
             fields.map(([key, schema]) => (
               <div key={key} className="contents">
-              <ConfigField
-                nodeKey={nodeType.key}
-                fieldKey={key}
-                schema={schema}
-                config={sheets ? { operation: 'read', ...localConfig } : localConfig}
-                needsCredential={needsCredential}
-                onChange={handleConfigChange}
-                onConnectOAuth={() => void handleConnect()}
-                oauthConnecting={oauthConnecting}
-                oauthError={oauthError}
-              />
-              {missing.includes(key) && <p className="text-xs text-amber-700">{String(schema.title ?? key)} là trường bắt buộc.</p>}
+                <RequiredFieldContext value={Array.isArray(required) && required.includes(key)}>
+                  <ConfigField
+                    nodeKey={nodeType.key}
+                    fieldKey={key}
+                    schema={schema}
+                    config={sheets ? { operation: 'read', ...localConfig } : localConfig}
+                    needsCredential={needsCredential}
+                    onChange={handleConfigChange}
+                    onConnectOAuth={() => void handleConnect()}
+                    oauthConnecting={oauthConnecting}
+                    oauthError={oauthError}
+                  />
+                </RequiredFieldContext>
+                {missing.includes(key) && <p className="text-xs text-amber-700">{String(schema.title ?? key)} là trường bắt buộc.</p>}
               </div>
             ))
           )}

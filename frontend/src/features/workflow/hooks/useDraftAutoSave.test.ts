@@ -26,6 +26,21 @@ describe('useDraftAutoSave', () => {
   const sampleNodes: Node[] = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }];
   const sampleEdges: Edge[] = [];
 
+  it('saves a move or zoom even if nodes and edges did not change (AC-106)', async () => {
+    const { rerender } = renderHook(
+      ({ viewport }) => useDraftAutoSave({
+        workflowId: 'wf-1', nodes: sampleNodes, edges: sampleEdges, viewport, debounceMs: 50,
+      }),
+      { initialProps: { viewport: { x: 0, y: 0, zoom: 1 } } },
+    );
+    const viewport = { x: 30, y: -40, zoom: 2 };
+    rerender({ viewport });
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(mockMutateAsync).toHaveBeenCalledWith({
+      id: 'wf-1', definition: { nodes: sampleNodes, edges: sampleEdges, viewport },
+    });
+  });
+
   it('M04 preserves merge ports when saving a draft', async () => {
     const { rerender } = renderHook(
       ({ edges }) => useDraftAutoSave({ workflowId: 'wf-1', nodes: sampleNodes, edges, loading: false, debounceMs: 50 }),

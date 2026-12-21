@@ -73,6 +73,32 @@ function renderVersionDetail() {
   return { client, streams };
 }
 
+it('applies status and queue-time filters from the version page (AC-109, AC-110)', async () => {
+  const failed: ExecutionResult = { ...secondExecution, status: 'FAILED' };
+  vi.spyOn(executionApi, 'getExecution').mockResolvedValue(firstExecution);
+  const list = vi.spyOn(executionApi, 'listExecutions').mockImplementation(({ status }) => Promise.resolve({
+    items: status ? [failed] : [firstExecution, failed],
+    nextCursor: null,
+  }));
+  renderVersionDetail();
+  const form = within(await screen.findByRole('form', { name: 'Lọc lịch sử chạy' }));
+  await screen.findByRole('button', { name: /Lượt chạy first/ });
+
+  const from = '2026-11-07T09:00';
+  const to = '2026-11-09T09:00';
+  fireEvent.change(form.getByRole('combobox', { name: 'Trạng thái lượt chạy' }), { target: { value: 'FAILED' } });
+  fireEvent.change(form.getByLabelText('Vào hàng đợi từ'), { target: { value: from } });
+  fireEvent.change(form.getByLabelText('Vào hàng đợi trước'), { target: { value: to } });
+  fireEvent.click(form.getByRole('button', { name: 'Áp dụng' }));
+
+  expect(await screen.findByRole('button', { name: 'Lượt chạy second, Thất bại' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Lượt chạy first/ })).toBeNull();
+  expect(list).toHaveBeenLastCalledWith({
+    workflowId: 'workflow', workflowVersionId: 'version', status: 'FAILED',
+    from: new Date(from).toISOString(), to: new Date(to).toISOString(),
+  });
+});
+
 it('clears the prior node and edge state while loading a selected execution', async () => {
   const first: ExecutionResult = {
     ...firstExecution,

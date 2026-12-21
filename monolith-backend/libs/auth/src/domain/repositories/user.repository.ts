@@ -7,4 +7,8 @@ export abstract class UserRepository {
   abstract create(user: User): Promise<string>;
   abstract update(user: User): Promise<void>;
   abstract linkGoogleId(userId: string, googleId: string): Promise<void>;
+  abstract invalidateSession(
+    userId: string,
+    sessionVersion: number,
+  ): Promise<void>;
 }

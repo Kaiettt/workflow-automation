@@ -8,12 +8,14 @@ import type { WorkflowTemplate } from '../templates/catalog';
 import { useDesignerStore } from '../store/designer.store';
 import { Button } from '@/components/ui/button';
 import { History, ArrowLeft, GitBranch, AlertCircle, Loader2 } from 'lucide-react';
-import type { Node, Edge, OnNodesChange, OnEdgesChange } from '@xyflow/react';
+import type { Node, Edge, OnNodesChange, OnEdgesChange, Viewport } from '@xyflow/react';
 
 interface DesignerLayoutProps {
   workflowId: string;
   nodes: Node[];
   edges: Edge[];
+  viewport?: Viewport;
+  onViewportChange: (viewport: Viewport) => void;
   onNodesChange: OnNodesChange;
   onEdgesChange: OnEdgesChange;
   setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
@@ -34,6 +36,8 @@ export function DesignerLayout({
   workflowId,
   nodes,
   edges,
+  viewport,
+  onViewportChange,
   onNodesChange,
   onEdgesChange,
   setNodes,
@@ -151,6 +155,8 @@ export function DesignerLayout({
         <Canvas 
           nodes={nodes} 
           edges={edges} 
+          viewport={viewport}
+          onViewportChange={onViewportChange}
           onNodesChange={onNodesChange} 
           onEdgesChange={onEdgesChange} 
           setNodes={setNodes} 

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Sidebar } from './Sidebar';
 import { useDesignerStore } from '../store/designer.store';
 
@@ -13,6 +13,31 @@ vi.mock('../hooks/useCredentials', () => ({
 import { useConnectors } from '../hooks/useCredentials';
 
 describe('Sidebar', () => {
+  afterEach(cleanup);
+  it('finds visible nodes by their displayed category (AC-107)', () => {
+    vi.mocked(useConnectors).mockReturnValue({ data: [] } as ReturnType<typeof useConnectors>);
+    useDesignerStore.setState({
+      nodeTypes: [{
+        id: 'filter',
+        key: 'logic.filter',
+        displayName: 'Filter',
+        category: 'LOGIC',
+        description: 'Filter items',
+        icon: 'filter',
+        color: '#8B5CF6',
+        configSchema: { type: 'object', properties: {} },
+        connectorId: null,
+      }],
+    });
+    render(<Sidebar />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bước' }), {
+      target: { value: 'Điều kiện' },
+    });
+
+    expect(screen.getByText('Bộ lọc')).toBeTruthy();
+  });
+
   it('renders disabled badge when node belongs to a connector with allowNewCredentials = false', () => {
     // Mock store with two nodes: one Google Sheets (connectorId = 'google-id') and one Filter (no connector)
     useDesignerStore.setState({

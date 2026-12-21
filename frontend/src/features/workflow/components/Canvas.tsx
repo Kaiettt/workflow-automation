@@ -18,6 +18,7 @@ import type {
   OnEdgesChange,
   OnConnect,
   NodeTypes,
+  Viewport,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -30,13 +31,15 @@ import { outputOfHandle, resolveOutputs } from '../utils/node-outputs';
 interface CanvasProps {
   nodes: Node[];
   edges: Edge[];
+  viewport?: Viewport;
+  onViewportChange: (viewport: Viewport) => void;
   onNodesChange: OnNodesChange;
   onEdgesChange: OnEdgesChange;
   setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
   setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
 }
 
-function CanvasContent({ nodes, edges, onNodesChange, onEdgesChange, setNodes, setEdges }: CanvasProps) {
+function CanvasContent({ nodes, edges, viewport, onViewportChange, onNodesChange, onEdgesChange, setNodes, setEdges }: CanvasProps) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const { screenToFlowPosition } = useReactFlow();
   const setSelectedNodeId = useDesignerStore((state) => state.setSelectedNodeId);
@@ -181,7 +184,9 @@ function CanvasContent({ nodes, edges, onNodesChange, onEdgesChange, setNodes, s
             setSelectedNodeId(null);
           }
         }}
-        fitView
+        defaultViewport={viewport}
+        onMoveEnd={(_, next) => onViewportChange(next)}
+        fitView={!viewport}
       >
         <Background variant={BackgroundVariant.Dots} color="#cbd5e1" gap={20} size={1.5} />
         <Controls showInteractive={false} />

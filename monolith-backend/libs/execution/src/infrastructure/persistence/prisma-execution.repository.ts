@@ -286,6 +286,10 @@ export class PrismaExecutionRepository implements ExecutionRepository {
       where: {
         workflowId: query.workflowId,
         workflow: { is: { ownerId: query.ownerId } },
+        status: query.status,
+        ...(query.from || query.to
+          ? { queuedAt: { gte: query.from, lt: query.to } }
+          : {}),
         ...(query.workflowVersionId
           ? { workflowVersionId: query.workflowVersionId }
           : {}),

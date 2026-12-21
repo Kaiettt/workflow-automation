@@ -1,4 +1,4 @@
-import type { Node } from '@xyflow/react';
+import type { Node, Viewport } from '@xyflow/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -26,10 +26,12 @@ vi.mock('../components/DesignerLayout', () => ({
         nodes,
         setNodes,
         onPublish,
+        viewport,
     }: {
         nodes: Array<Node & { className?: string }>;
         setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
         onPublish: () => void;
+        viewport?: Viewport;
     }) => (
         <>
             <button type="button" onClick={() => void onPublish()}>
@@ -56,12 +58,18 @@ vi.mock('../components/DesignerLayout', () => ({
                     nodes.map(({ id, className }) => ({ id, className })),
                 )}
             </output>
+            <output data-testid="designer-viewport">{JSON.stringify(viewport)}</output>
         </>
     ),
 }));
 
+const restoredViewport = { x: 70, y: 30, zoom: 1.5 };
 vi.mock('../components/VersionHistoryDialog', () => ({
-    VersionHistoryDialog: () => null,
+    VersionHistoryDialog: ({ onRestoreSuccess }: { onRestoreSuccess: (definition: unknown) => void }) => (
+        <button type="button" onClick={() => onRestoreSuccess({ nodes: [], edges: [], viewport: restoredViewport })}>
+            Restore version
+        </button>
+    ),
 }));
 
 import { DesignerPage } from './DesignerPage';
@@ -114,6 +122,17 @@ describe('DesignerPage publish validation', () => {
                 </MemoryRouter>
             </QueryClientProvider>,
         );
+
+    it('hydrates the canvas with the viewport from the saved draft (AC-106)', async () => {
+        const viewport = { x: -15, y: 32, zoom: 2 };
+        mockWorkflowService.getDraft.mockResolvedValue({
+            definition: { nodes: [], edges: [], viewport },
+        });
+        renderPage();
+        expect((await screen.findByTestId('designer-viewport')).textContent).toBe(JSON.stringify(viewport));
+        fireEvent.click(screen.getByRole('button', { name: 'Restore version' }));
+        expect(screen.getByTestId('designer-viewport').textContent).toBe(JSON.stringify(restoredViewport));
+    });
 
     it('shows the publish issue, highlights its node, and focuses its properties', async () => {
         renderPage();
