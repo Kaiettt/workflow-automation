@@ -1,3 +1,4 @@
+import type { ItemSource } from './run-state';
 import { Item, ItemJson, RoutedItem } from '../models/item';
 
 interface NodeExecutorBase<TConfig> {
@@ -48,9 +49,13 @@ export interface IOnceExecutor<
   TConfig = unknown,
 > extends NodeExecutorBase<TConfig> {
   readonly runMode: 'once';
+  resolveEach?(raw: Record<string, unknown>): boolean;
   execute(params: {
     config: TConfig;
     items: Item[];
+    inputSources?: readonly ItemSource[];
+    configs?: TConfig[];
+    reportProgress?: (progress: Record<string, unknown>) => Promise<void>;
     credential: unknown;
   }): Promise<Item[]>;
 }

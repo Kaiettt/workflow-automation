@@ -1,3 +1,6 @@
+import { WAIT_KEY, wakeTime } from '@app/shared/utils/wait-config';
+import { WaitStore, WaitSnapshot } from '../ports/wait-store';
+import { ExecutionQueuePort } from '../ports/execution-queue.port';
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { NotificationType } from '@app/notifications/domain/notification.types';
 import { NotificationWriter } from '@app/notifications/application/ports/notification-writer.port';
@@ -53,6 +56,8 @@ export class WorkflowEngine {
     @Optional()
     @Inject(NotificationWriter)
     private readonly notifications?: NotificationWriter,
+    @Optional() private readonly waits?: WaitStore,
+    @Optional() private readonly queue?: ExecutionQueuePort,
   ) {}
 
   static create(
@@ -63,6 +68,8 @@ export class WorkflowEngine {
     },
     eventPublisher?: ExecutionEventPublisher,
     notifications?: NotificationWriter,
+    waits?: WaitStore,
+    queue?: ExecutionQueuePort,
   ): WorkflowEngine {
     const observer = new NodeExecutionObserver(repository, eventPublisher);
     const runner = NodeRunner.create(repository, executors, eventPublisher);
@@ -73,6 +80,8 @@ export class WorkflowEngine {
       observer,
       eventPublisher,
       notifications,
+      waits,
+      queue,
     );
   }
 
@@ -106,57 +115,67 @@ export class WorkflowEngine {
     version: WorkflowVersionForExecution,
     triggerItems: Item[],
     startedAt: Date,
+    resume?: WaitSnapshot,
+    leaseToken?: string,
   ): Promise<ExecutionStatus> {
     // Stays FAILED if anything unexpected throws (e.g. the database), so the
     // execution is never left RUNNING.
     let finalStatus = ExecutionStatus.FAILED;
     try {
-      finalStatus = await this.runNodes(executionId, version, triggerItems);
-    } finally {
-      const finishedAt = new Date();
-      await this.repository.finishExecution(
+      finalStatus = await this.runNodes(
         executionId,
-        finalStatus,
-        finishedAt,
-        finishedAt.getTime() - startedAt.getTime(),
+        version,
+        triggerItems,
+        resume,
+        leaseToken,
       );
-      const event: ExecutionEvent = {
-        event:
-          finalStatus === ExecutionStatus.SUCCESS
-            ? 'execution.completed'
-            : 'execution.failed',
-        executionId,
-        workflowId: version.workflowId,
-        workflowVersionId: version.id,
-        status: finalStatus,
-        finishedAt: finishedAt.toISOString(),
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-        ts: finishedAt.toISOString(),
-      };
-      await publishExecutionEventSafely(this.eventPublisher, event);
-      try {
-        await this.notifications?.create({
-          userId: version.workflowOwnerId,
-          idempotencyKey: `execution:${executionId}:terminal`,
-          type:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? NotificationType.WORKFLOW_SUCCEEDED
-              : NotificationType.WORKFLOW_FAILED,
-          title:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? 'Workflow completed successfully'
-              : 'Workflow execution failed',
-          body:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? 'Your workflow run completed successfully.'
-              : 'A workflow run failed. Open the workflow to review its execution.',
-          targetId: version.workflowId,
-        });
-      } catch (error) {
-        this.logger.error(
-          `Could not create notification for execution ${executionId}`,
-          error instanceof Error ? error.stack : undefined,
+    } finally {
+      if (finalStatus !== ExecutionStatus.WAITING) {
+        const finishedAt = new Date();
+        await this.repository.finishExecution(
+          executionId,
+          finalStatus,
+          finishedAt,
+          finishedAt.getTime() - startedAt.getTime(),
         );
+        const event: ExecutionEvent = {
+          event:
+            finalStatus === ExecutionStatus.SUCCESS
+              ? 'execution.completed'
+              : 'execution.failed',
+          executionId,
+          workflowId: version.workflowId,
+          workflowVersionId: version.id,
+          status: finalStatus,
+          finishedAt: finishedAt.toISOString(),
+          durationMs: finishedAt.getTime() - startedAt.getTime(),
+          ts: finishedAt.toISOString(),
+        };
+        await publishExecutionEventSafely(this.eventPublisher, event);
+        try {
+          await this.notifications?.create({
+            userId: version.workflowOwnerId,
+            idempotencyKey: `execution:${executionId}:terminal`,
+            type:
+              finalStatus === ExecutionStatus.SUCCESS
+                ? NotificationType.WORKFLOW_SUCCEEDED
+                : NotificationType.WORKFLOW_FAILED,
+            title:
+              finalStatus === ExecutionStatus.SUCCESS
+                ? 'Workflow completed successfully'
+                : 'Workflow execution failed',
+            body:
+              finalStatus === ExecutionStatus.SUCCESS
+                ? 'Your workflow run completed successfully.'
+                : 'A workflow run failed. Open the workflow to review its execution.',
+            targetId: version.workflowId,
+          });
+        } catch (error) {
+          this.logger.error(
+            `Could not create notification for execution ${executionId}`,
+            error instanceof Error ? error.stack : undefined,
+          );
+        }
       }
     }
     return finalStatus;
@@ -166,6 +185,8 @@ export class WorkflowEngine {
     executionId: string,
     version: WorkflowVersionForExecution,
     triggerItems: Item[],
+    resume?: WaitSnapshot,
+    leaseToken?: string,
   ): Promise<ExecutionStatus> {
     const { order, incoming } = this.plan(version.definition);
     const definition = version.definition as WorkflowDefinition;
@@ -173,11 +194,38 @@ export class WorkflowEngine {
     const names = buildNodeNameIndex(definition.nodes);
     const configSchemas = await this.loadConfigSchemas(definition.nodes);
 
-    const runs: NodeRun[] = [];
+    const runs: NodeRun[] = resume?.runs ?? [];
+    const groups = resume?.groups ?? [];
     // Items per output of the nodes that ran; nodes that were skipped are absent.
     const produced = new Map<string, ProducedNodeOutputs>();
 
-    for (const nodeId of order) {
+    if (resume) {
+      if (
+        order[resume.next - 1] !== resume.nodeId ||
+        groups.length !== runs.length
+      )
+        throw new Error('Trạng thái chờ không khớp phiên bản.');
+      runs.forEach((run, i) => {
+        let offset = 0;
+        const outputs = new Map<string, Item[]>();
+        for (const [name, count] of groups[i]) {
+          outputs.set(name, run.output.slice(offset, offset + count));
+          offset += count;
+        }
+        if (offset !== run.output.length)
+          throw new Error('Dữ liệu cổng không hợp lệ.');
+        produced.set(run.nodeId, {
+          outputs,
+          offsets: computeOutputOffsets(outputs),
+        });
+      });
+    }
+    for (
+      let position = resume?.next ?? 0;
+      position < order.length;
+      position++
+    ) {
+      const nodeId = order[position];
       const node = nodes.get(nodeId)!;
       const configSchema = configSchemas.get(node.data?.key);
       const edges = incoming.get(nodeId) ?? [];
@@ -198,6 +246,7 @@ export class WorkflowEngine {
         continue;
       }
 
+      if (leaseToken) await this.waits?.heartbeat(executionId, leaseToken);
       const outputDefs = resolveOutputs(configSchema, extractNodeConfig(node));
       const result = await this.runner.run({
         node,
@@ -228,6 +277,38 @@ export class WorkflowEngine {
         inputSources: edges.length > 0 ? inputSources : undefined,
         output: result.output,
       });
+      groups.push(
+        [...result.outputs].map(([name, list]) => [name, list.length]),
+      );
+      if (node.data.key === WAIT_KEY) {
+        const now = Date.now();
+        const when = wakeTime(node.data.config, now);
+        if (when.getTime() <= now) continue;
+        if (!this.waits) throw new Error('Chưa cấu hình lưu trạng thái chờ.');
+        const job = await this.waits.pause(executionId, version.id, when, {
+          nodeId,
+          next: position + 1,
+          runs,
+          groups,
+        });
+        await publishExecutionEventSafely(this.eventPublisher, {
+          event: 'execution.waiting',
+          executionId,
+          workflowId: version.workflowId,
+          workflowVersionId: version.id,
+          status: ExecutionStatus.WAITING,
+          wakeAt: when.toISOString(),
+          ts: new Date().toISOString(),
+        });
+        void this.queue
+          ?.enqueue(job)
+          .catch(() =>
+            this.logger.warn(
+              'Không đặt được lịch. Sẽ quét lại lượt chờ đến hạn.',
+            ),
+          );
+        return ExecutionStatus.WAITING;
+      }
     }
     return ExecutionStatus.SUCCESS;
   }
@@ -276,7 +357,13 @@ function collectNodeInputs(
     const offset = upstream.offsets.get(key) ?? 0;
     sent.forEach((item, index) => {
       items.push(item);
-      inputSources.push({ nodeId: edge.source, index: offset + index });
+      inputSources.push({
+        nodeId: edge.source,
+        index: offset + index,
+        ...(edge.targetHandle === 'left' || edge.targetHandle === 'right'
+          ? { targetHandle: edge.targetHandle }
+          : {}),
+      });
     });
     activated = true;
   }

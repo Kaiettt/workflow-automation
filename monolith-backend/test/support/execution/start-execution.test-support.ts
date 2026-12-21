@@ -28,6 +28,11 @@ import {
   LlmProvider,
 } from '@app/execution/application/ports/llm-provider.port';
 import { LlmProviderRegistry } from '@app/execution/application/services/llm-provider.registry';
+import {
+  MergeByKeyExecutor,
+  SplitOutExecutor,
+  RemoveDuplicatesExecutor,
+} from '@app/execution/application/executors/list-executors';
 import { ManualTriggerExecutor } from '@app/execution/application/executors/manual-trigger-executor';
 import { GoogleSheetReadRowsExecutor } from '@app/execution/application/executors/google-sheet-read-rows-executor';
 import { FilterExecutor } from '@app/execution/application/executors/filter-executor';
@@ -141,6 +146,7 @@ export class MemoryExecutionRepository extends ExecutionRepository {
       return Promise.resolve({
         connectorKey: this.connectorKey,
         secret: {
+          scope: 'https://www.googleapis.com/auth/spreadsheets',
           refresh_token: 'test-refresh-token',
           access_token: 'test-access-token',
         },
@@ -375,6 +381,8 @@ export function chain<T extends { id: string }>(nodes: T[]) {
 
 export interface BuildOptions {
   rows?: Row[];
+  append?: jest.Mock;
+  batchUpdate?: jest.Mock;
   send?: jest.Mock;
   connectorKey?: string;
   llmReplies?: LlmReply[];
@@ -413,9 +421,14 @@ export function build(definition: unknown, options: BuildOptions = {}) {
     repository,
     [
       new ManualTriggerExecutor(),
+      new MergeByKeyExecutor(),
+      new SplitOutExecutor(),
+      new RemoveDuplicatesExecutor(),
       new GoogleSheetReadRowsExecutor(() => ({
         spreadsheets: {
           values: {
+            append: options.append,
+            batchUpdate: options.batchUpdate,
             get: jest.fn().mockResolvedValue({
               data: { values: options.rows ?? CUSTOMERS },
             }),

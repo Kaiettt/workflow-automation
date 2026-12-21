@@ -6,6 +6,7 @@ const statusLabels = new Map<string, string>([
   ['EXPIRED', 'Đã hết hạn'],
   ['FAILED', 'Thất bại'],
   ['PENDING', 'Đang chờ'],
+  ['WAITING', 'Đang chờ'],
   ['QUEUED', 'Đang xếp hàng'],
   ['RUNNING', 'Đang chạy'],
   ['SKIPPED', 'Đã bỏ qua'],

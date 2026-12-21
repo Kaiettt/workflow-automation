@@ -122,6 +122,26 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
     ],
   },
 
+  'control.wait': {
+    description: 'Giữ nguyên dữ liệu và thứ tự từng mục khi tiếp tục.',
+    data: { orderId: 'DH01' },
+    shortcuts: [],
+  },
+  'data.mergeByKey': {
+    description: 'Đơn hàng kèm thông tin khách hàng đã ghép theo mã.',
+    data: { orderId: 'DH01', customerId: 'KH01', customer: { id: 'KH01', name: 'An' } },
+    shortcuts: [{ label: 'Tên khách', field: 'customer.name', description: 'Tên từ danh sách bên Phải', example: 'An' }],
+  },
+  'data.splitOut': {
+    description: 'Mỗi dòng sản phẩm tạo một mục.',
+    data: { orderId: 'A', line: { lineId: 1 } },
+    shortcuts: [{ label: 'Mã dòng', field: 'line.lineId', description: 'Mã dòng sản phẩm', example: '1' }],
+  },
+  'data.removeDuplicates': {
+    description: 'Mục đầu tiên của mỗi nhóm khóa.',
+    data: { orderId: 'A', line: { lineId: 1 } },
+    shortcuts: [],
+  },
   'data.aggregate': {
     description: 'Gộp tất cả mục đầu vào thành một mảng.',
     data: {
@@ -190,19 +210,11 @@ export const NODE_SAMPLE_OUTPUTS: Record<string, NodeOutputSample> = {
   },
 
   'integration.google_sheet.readRows': {
-    description: 'Dữ liệu đọc từ Google Sheets. Mỗi hàng trở thành một mục riêng.',
-    data: {
-      row_number: 2,
-      'Full name': 'John Doe',
-      Email: 'john.doe@example.com',
-      'Phone number': '0912345678',
-      'Status': 'Pending',
-    },
+    description: 'Mỗi hàng tạo một mục theo tiêu đề cột. Dùng Tìm hàng nếu cần số hàng để cập nhật.',
+    data: { 'Họ tên': 'Nguyễn An', Email: 'an@example.com' },
     shortcuts: [
-      { label: 'Cột họ và tên', field: '["Full name"]', description: 'Tên cột có dấu cách', example: 'John Doe' },
-      { label: 'Cột email', field: 'Email', description: 'Cột email người nhận', example: 'john.doe@example.com' },
-      { label: 'Cột số điện thoại', field: '["Phone number"]', description: 'Cột số điện thoại', example: '0912345678' },
-      { label: 'Số hàng', field: 'row_number', description: 'Vị trí hàng trong Google Sheets', example: '2' },
+      { label: 'Họ tên', field: '["Họ tên"]', description: 'Cột có khoảng trắng', example: 'Nguyễn An' },
+      { label: 'Email', field: 'Email', description: 'Địa chỉ người nhận', example: 'an@example.com' },
     ],
   },
 

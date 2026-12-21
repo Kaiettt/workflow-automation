@@ -6,7 +6,8 @@ import type {
 
 type Status = AdminExecutionStatus | AdminExecutionNodeLog["status"];
 const labels: Record<Status, string> = {
-  QUEUED: "Đang chờ",
+  QUEUED: "Trong hàng đợi",
+  WAITING: "Đang chờ",
   RUNNING: "Đang chạy",
   SUCCESS: "Thành công",
   FAILED: "Thất bại",

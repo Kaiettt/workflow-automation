@@ -1,3 +1,4 @@
+import { SubscriptionProvisioningService } from '@app/subscription';
 // Real HTTP, Postgres, Redis and BullMQ worker: a webhook workflow that loads
 // the conversation of a sender and saves each turn, so the second message of
 // the same sender finds the first one, and another sender does not.
@@ -90,6 +91,9 @@ describe('Chat memory (e2e)', () => {
         name: 'Memory E2E User',
       },
     });
+    await app
+      .get(SubscriptionProvisioningService)
+      .allocateDefaultFreeSubscription(ownerId);
   });
 
   afterAll(async () => {

@@ -7,7 +7,24 @@ import {
 } from '../../domain/constants/execution.constants';
 import { Item } from '../../domain/models/item';
 
+import { applySheetsOperation } from './sheets-operations';
+const scalar = z.union([z.string(), z.number().finite(), z.boolean()]);
 const ConfigSchema = z.object({
+  operation: z.enum(['read', 'find', 'append', 'update']).optional(),
+  keyColumn: z.string().optional(),
+  keyValue: scalar.optional(),
+  rowNumber: z.coerce.number().int().min(2).optional(),
+  columns: z
+    .union([
+      z.array(z.object({ name: z.string().min(1), value: scalar })),
+      z.record(z.string(), scalar),
+    ])
+    .optional(),
+  outputField: z
+    .string()
+    .regex(/^[a-zA-Z_][a-zA-Z_0-9]*$/)
+    .optional(),
+  replaceResult: z.boolean().optional(),
   credential_id: z.string().min(1),
   spreadsheet_id: z.string().min(1),
   sheet_name: z.string().min(1),
@@ -30,6 +47,14 @@ const CredentialSchema = z
 export interface GoogleSheetsClient {
   spreadsheets: {
     values: {
+      append?: (
+        params: Record<string, unknown>,
+        options: { retry: boolean },
+      ) => Promise<{ data: { updates?: { updatedRange?: string } } }>;
+      batchUpdate?: (
+        params: Record<string, unknown>,
+        options: { retry: boolean },
+      ) => Promise<unknown>;
       get: (params: {
         spreadsheetId: string;
         range: string;
@@ -79,12 +104,26 @@ export class GoogleSheetReadRowsExecutor implements IOnceExecutor<GoogleSheetRea
   }
 
   // The sheet is a source node: it ignores incoming items and emits one item per row.
+  resolveEach(raw: Record<string, unknown>) {
+    return raw.operation !== undefined && raw.operation !== 'read';
+  }
   async execute(params: {
     config: GoogleSheetReadRowsConfig;
+    reportProgress?: (progress: Record<string, unknown>) => Promise<void>;
+    configs?: GoogleSheetReadRowsConfig[];
     items: Item[];
     credential: unknown;
   }): Promise<Item[]> {
     const googleCredential = this.parseCredential(params.credential);
+    if (params.config.operation && params.config.operation !== 'read') {
+      return applySheetsOperation(
+        this.sheetsClientFactory(googleCredential).spreadsheets.values,
+        params.items,
+        params.configs ?? params.items.map(() => params.config),
+        googleCredential.scope,
+        params.reportProgress,
+      );
+    }
     try {
       const sheets = this.sheetsClientFactory(googleCredential);
       const response = await sheets.spreadsheets.values.get({

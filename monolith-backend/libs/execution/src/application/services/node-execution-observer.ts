@@ -64,6 +64,21 @@ export class NodeExecutionObserver {
     @Optional() private readonly eventPublisher?: ExecutionEventPublisher,
   ) {}
 
+  async saveProgress(
+    params: NodeRunParams,
+    startedAt: Date,
+    output: Record<string, unknown>,
+  ) {
+    await this.repository.saveNodeLog(params.executionId, {
+      nodeId: params.node.id,
+      nodeKey: params.node.data.key,
+      status: ExecutionStatus.RUNNING,
+      input: params.items,
+      output,
+      startedAt,
+      finishedAt: null,
+    });
+  }
   async notifyStarted(params: NodeRunParams, startedAt: Date): Promise<void> {
     const { node, items } = params;
     await this.repository.saveNodeLog(params.executionId, {

@@ -42,6 +42,7 @@ export interface ExecutionHistoryQuery {
 }
 
 export interface ExecutionHistoryItem {
+  wakeAt?: Date | null;
   id: string;
   workflowId: string;
   workflowVersionId: string;
@@ -65,7 +66,9 @@ export interface NodeLogRecord {
   status:
     | Exclude<
         ExecutionStatus,
-        ExecutionStatus.QUEUED | ExecutionStatus.CANCELLED
+        | ExecutionStatus.QUEUED
+        | ExecutionStatus.CANCELLED
+        | ExecutionStatus.WAITING
       >
     | 'SKIPPED'
     | 'TIMEOUT';
@@ -96,6 +99,7 @@ export interface ExecutionResultNodeLog {
 }
 
 export interface ExecutionResultRecord {
+  wakeAt?: Date | null;
   id: string;
   workflowId: string;
   workflowVersionId: string;

@@ -14,11 +14,16 @@ export class GoogleOauthController {
 
   @Get('auth')
   @UseGuards(JwtAuthGuard)
-  async auth(@Req() req: Request & { user?: { id?: string } }) {
+  async auth(
+    @Req() req: Request & { user?: { id?: string } },
+    @Query('sheetsWrite') sheetsWrite?: string,
+  ) {
     const userId = req.user?.id || 'unknown';
 
     const url = String(
-      await this.queryBus.execute(new GetGoogleAuthUrlQuery(userId)),
+      await this.queryBus.execute(
+        new GetGoogleAuthUrlQuery(userId, sheetsWrite === 'true'),
+      ),
     );
 
     return { url };

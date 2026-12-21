@@ -13,29 +13,40 @@ export class OnceExecutionStrategy {
     executor: IOnceExecutor,
     rawConfig: Record<string, unknown>,
     params: NodeRunParams,
+    reportProgress?: (progress: Record<string, unknown>) => Promise<void>,
   ): Promise<Map<string, Item[]>> {
     const secret = await this.configResolver.resolveCredential(
       executor,
       rawConfig,
       params.credentialOwnerId,
     );
-    const currentItem = params.items[0] ?? { json: {} };
-    const config = this.configResolver.resolveItemConfig(
-      executor,
-      rawConfig,
-      params.configSchema,
-      {
-        runs: params.runs,
-        names: params.names,
-        currentItem,
-        currentIndex: 0,
-        currentSources: params.inputSources,
-      },
-    );
-
+    const resolve = (currentItem: Item, currentIndex: number) =>
+      this.configResolver.resolveItemConfig(
+        executor,
+        rawConfig,
+        params.configSchema,
+        {
+          runs: params.runs,
+          names: params.names,
+          currentItem,
+          currentIndex,
+          currentSources: params.inputSources,
+        },
+      );
+    const configs = executor.resolveEach?.(rawConfig)
+      ? params.items.map(resolve)
+      : undefined;
+    if (configs?.length === 0) return new Map([[MAIN_OUTPUT, []]]);
+    const config = configs
+      ? configs[0]
+      : resolve(params.items[0] ?? { json: {} }, 0);
     const output = await executor.execute({
       config,
+      ...(configs ? { configs, reportProgress } : {}),
       items: params.items,
+      ...(params.inputSources?.some((source) => source.targetHandle)
+        ? { inputSources: params.inputSources }
+        : {}),
       credential: secret,
     });
 

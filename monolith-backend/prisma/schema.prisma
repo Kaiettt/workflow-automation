@@ -264,6 +264,7 @@ enum TriggerType {
 }
 
 enum ExecutionStatus {
+  WAITING
   QUEUED // chờ trong queue (webhook), chưa node nào chạy
   RUNNING
   SUCCESS
@@ -293,7 +294,11 @@ model Execution {
   queuedAt           DateTime  @default(now()) @map("queued_at") @db.Timestamptz
   startedAt          DateTime? @map("started_at") @db.Timestamptz
   finishedAt         DateTime? @map("finished_at") @db.Timestamptz
-  durationMs         Int?      @map("duration_ms") // FR-EM-02, tính sẵn khi finish
+  wakeAt             DateTime? @map("wake_at") @db.Timestamptz
+  waitToken          String?   @map("wait_token") @db.Uuid
+  waitState          String?   @map("wait_state")
+  resumeLease        DateTime? @map("resume_lease") @db.Timestamptz
+  durationMs         Float?    @map("duration_ms") // FR-EM-02, tính sẵn khi finish
   context            Json? // Biến môi trường hoặc context đầu vào của execution
   errorCode          String?   @map("error_code") @db.VarChar(100)
   cancellationReason String?   @map("cancellation_reason") @db.VarChar(100)
@@ -306,6 +311,7 @@ model Execution {
   @@index([queuedAt(sort: Desc), id(sort: Desc)])
   @@index([status, queuedAt(sort: Desc), id(sort: Desc)])
   @@index([status])
+  @@index([status, wakeAt])
   @@map("executions")
 }
 

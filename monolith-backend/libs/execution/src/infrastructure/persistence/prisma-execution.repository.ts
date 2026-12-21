@@ -186,9 +186,13 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     durationMs: number,
   ): Promise<void> {
     await this.prisma.execution.update({
-      where: { id },
+      where: { id, status: ExecutionStatus.RUNNING },
       data: {
         status: status,
+        waitToken: null,
+        waitState: null,
+        wakeAt: null,
+        resumeLease: null,
         finishedAt,
         durationMs,
         errorCode:
@@ -228,6 +232,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     await this.prisma.execution.updateMany({
       where: {
         id,
+        waitToken: null,
         status: { in: [ExecutionStatus.QUEUED, ExecutionStatus.RUNNING] },
       },
       data: {
@@ -242,6 +247,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
     const { count } = await this.prisma.execution.updateMany({
       where: {
         status: ExecutionStatus.RUNNING,
+        waitToken: null,
         triggerType: TriggerType.MANUAL,
         startedAt: { lt: startedBefore },
       },
@@ -294,6 +300,7 @@ export class PrismaExecutionRepository implements ExecutionRepository {
         triggerType: true,
         status: true,
         queuedAt: true,
+        wakeAt: true,
         startedAt: true,
         finishedAt: true,
         durationMs: true,
@@ -329,6 +336,7 @@ function mapExecutionResult(row: ExecutionWithLogsRow): ExecutionResultRecord {
     startedAt: row.startedAt,
     finishedAt: row.finishedAt,
     durationMs: row.durationMs,
+    wakeAt: row.wakeAt,
     nodeLogs: row.nodeLogs.map((log) => ({
       id: log.id,
       nodeId: log.nodeId,

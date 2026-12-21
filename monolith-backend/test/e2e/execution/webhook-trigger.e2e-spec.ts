@@ -176,7 +176,7 @@ describe('Webhook trigger (e2e)', () => {
 
     // Publishing while active keeps the URL and switches to the new version.
     const v2 = await publish(workflowId, 'low');
-    expect(v2.activation).toEqual({ active: true });
+    expect(v2.activation).toEqual({ active: true, versionId: v2.versionId });
     expect(await webhookPath(workflowId)).toBe(path);
     const second = await request(server())
       .post(path)

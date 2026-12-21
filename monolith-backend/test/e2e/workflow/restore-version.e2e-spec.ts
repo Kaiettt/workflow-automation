@@ -67,7 +67,11 @@ describe('Workflow Version Restore (e2e)', () => {
     const v1Definition = {
       nodes: [
         { id: 'trigger-1', type: 'trigger.manual', data: { name: 'Manual' } },
-        { id: 'action-1', type: 'action.slack', data: { name: 'Slack V1' } },
+        {
+          id: 'action-1',
+          type: 'data.aggregate',
+          data: { name: 'Aggregate V1', config: {} },
+        },
       ],
       edges: [{ id: 'e1', source: 'trigger-1', target: 'action-1' }],
     };
@@ -90,8 +94,16 @@ describe('Workflow Version Restore (e2e)', () => {
     const v2Definition = {
       nodes: [
         { id: 'trigger-1', type: 'trigger.manual', data: { name: 'Manual' } },
-        { id: 'action-1', type: 'action.slack', data: { name: 'Slack V1' } },
-        { id: 'action-2', type: 'action.email', data: { name: 'Email V2' } },
+        {
+          id: 'action-1',
+          type: 'data.aggregate',
+          data: { name: 'Aggregate V1', config: {} },
+        },
+        {
+          id: 'action-2',
+          type: 'data.aggregate',
+          data: { name: 'Aggregate V2', config: {} },
+        },
       ],
       edges: [
         { id: 'e1', source: 'trigger-1', target: 'action-1' },
@@ -163,7 +175,7 @@ describe('Workflow Version Restore (e2e)', () => {
 
     expect(draftAfterOverwrite.body.data.definition.nodes).toHaveLength(2);
     expect(draftAfterOverwrite.body.data.definition.nodes[1].data.name).toBe(
-      'Slack V1',
+      'Aggregate V1',
     );
 
     // 7. Test Strategy 2: PUBLISH_THEN_RESTORE
@@ -176,11 +188,14 @@ describe('Workflow Version Restore (e2e)', () => {
             ...v2Definition.nodes,
             {
               id: 'action-auto-pub',
-              type: 'action.log',
-              data: { name: 'To be published v3' },
+              type: 'data.aggregate',
+              data: { name: 'To be published v3', config: {} },
             },
           ],
-          edges: v2Definition.edges,
+          edges: [
+            ...v2Definition.edges,
+            { id: 'e3', source: 'action-2', target: 'action-auto-pub' },
+          ],
         },
       })
       .expect(200);

@@ -106,3 +106,10 @@ describe('BaseNode named outputs', () => {
     );
   });
 });
+
+it('shows distinct left and right inputs for merge', () => {
+  const { container } = render(<BaseNode id="merge" data={{ name: 'Hợp nhất', key: 'data.mergeByKey', config: {} }} />);
+  expect(screen.getByTestId('left').textContent).toBe('Trái');
+  expect(screen.getByTestId('right').textContent).toBe('Phải');
+  expect(container.querySelector('[data-testid="left-target"]')).toBeNull();
+});

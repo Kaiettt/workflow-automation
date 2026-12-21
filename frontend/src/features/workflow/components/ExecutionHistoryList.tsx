@@ -38,6 +38,9 @@ export function ExecutionHistoryList({
                 >
                   <span className="flex flex-col items-start">
                     <span className="font-mono text-xs">{execution.id}</span>
+                    {execution.status === 'WAITING' && execution.wakeAt && (
+                      <time dateTime={execution.wakeAt}>Tiếp tục lúc {new Date(execution.wakeAt).toLocaleString('vi-VN')}</time>
+                    )}
                     {timestamp && (
                       <time
                         dateTime={timestamp}

@@ -1,3 +1,4 @@
+import { MERGE_KEY, validMergeInputs } from '@app/shared/utils/merge-inputs';
 import { MAIN_OUTPUT } from '@app/shared/utils/node-outputs';
 
 export interface WorkflowNode {
@@ -9,6 +10,7 @@ export interface WorkflowNode {
 export interface WorkflowEdge {
   source: string;
   target: string;
+  targetHandle?: string | null;
   sourceHandle?: string | null;
   [key: string]: unknown;
 }
@@ -75,6 +77,13 @@ export function buildGraphPlan(definition: unknown): GraphPlan {
     involved.add(edge.target);
   }
 
+  for (const node of graph.nodes) {
+    if (
+      node.data?.key === MERGE_KEY &&
+      !validMergeInputs(incoming.get(node.id) ?? [])
+    )
+      throw new Error('Hợp nhất cần đúng một dây vào mỗi cổng Trái và Phải.');
+  }
   const starts = [...involved].filter((id) => !incoming.has(id));
   if (starts.length === 0)
     throw new Error('Workflow edges must not contain a cycle');

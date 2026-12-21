@@ -1,6 +1,7 @@
 export enum ExecutionStatus {
   // Waiting in the queue (webhook); no node has run yet.
   QUEUED = 'QUEUED',
+  WAITING = 'WAITING',
   RUNNING = 'RUNNING',
   SUCCESS = 'SUCCESS',
   FAILED = 'FAILED',
@@ -43,6 +44,9 @@ export const NodeKeys = {
   LOGIC_SWITCH: 'logic.switch',
   DATA_SET: 'data.set',
   MEMORY_CHAT: 'memory.chat',
+  MERGE_BY_KEY: 'data.mergeByKey',
+  SPLIT_OUT: 'data.splitOut',
+  REMOVE_DUPLICATES: 'data.removeDuplicates',
   DATA_AGGREGATE: 'data.aggregate',
   AI_LLM_GENERATE: 'ai.llm.generate',
 } as const;

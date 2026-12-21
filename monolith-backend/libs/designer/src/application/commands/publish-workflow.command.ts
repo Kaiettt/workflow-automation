@@ -6,6 +6,7 @@ import {
   ICommandHandler,
   QueryBus,
 } from '@nestjs/cqrs';
+import { CheckSheetsWriteQuery } from '@app/integrations/application/queries/check-sheets-write.query';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { WorkflowDraftRepository } from '../../domain/repositories/workflow-draft.repository';
 import { WorkflowRepository } from '../../domain/repositories/workflow.repository';
@@ -86,6 +87,36 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
     );
     const issues = [...validationReport.issues, ...triggerIssues];
 
+    for (const node of (draft.definition.nodes ?? []) as Array<{
+      id: string;
+      data?: { key?: string; config?: Record<string, unknown> };
+    }>) {
+      const config = node.data?.config;
+      if (
+        node.data?.key !== 'integration.google_sheet.readRows' ||
+        !config ||
+        (config.operation !== 'append' && config.operation !== 'update')
+      )
+        continue;
+      if (
+        typeof config.credential_id === 'string' &&
+        config.credential_id &&
+        !(await this.queryBus.execute<CheckSheetsWriteQuery, boolean>(
+          new CheckSheetsWriteQuery(
+            config.credential_id,
+            existingWorkflow.ownerId,
+          ),
+        ))
+      ) {
+        issues.push({
+          code: 'SHEETS_WRITE_ACCESS_REQUIRED',
+          severity: 'error',
+          nodeId: node.id,
+          field: 'credential_id',
+          message: 'Hãy kết nối Google có quyền ghi bảng tính.',
+        });
+      }
+    }
     if (issues.length > 0) {
       await this.saveValidationErrors(draft, issues);
       throw new BadRequestException({

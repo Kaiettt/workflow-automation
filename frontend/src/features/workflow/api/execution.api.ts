@@ -19,6 +19,10 @@ export const executionApi = {
     return res.data.data;
   },
 
+  cancelWait: async (id: string): Promise<void> => {
+    await apiClient.post('/api/executions/' + encodeURIComponent(id) + '/cancel-wait');
+  },
+
   getExecution: async (executionId: string): Promise<ExecutionResult> => {
     const res = await apiClient.get<{ data: ExecutionResult }>(
       `/api/executions/${executionId}`,
