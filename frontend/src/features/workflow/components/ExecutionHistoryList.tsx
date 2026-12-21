@@ -26,7 +26,7 @@ export function ExecutionHistoryList({
           {executions.map((execution) => {
             const timestamp = execution.queuedAt ?? execution.startedAt;
             return (
-              <li key={execution.id}>
+              <li key={execution.id} className="min-w-0 max-w-full">
                 <Button
                   type="button"
                   variant={selectedId === execution.id ? 'secondary' : 'outline'}
@@ -34,10 +34,10 @@ export function ExecutionHistoryList({
                   aria-label={`Lượt chạy ${execution.id}, ${statusText(execution.status)}`}
                   aria-pressed={selectedId === execution.id}
                   onClick={() => onSelect(execution.id)}
-                  className="h-auto justify-between gap-3 py-2"
+                  className="h-auto max-w-full justify-between gap-3 py-2 text-left whitespace-normal"
                 >
-                  <span className="flex flex-col items-start">
-                    <span className="font-mono text-xs">{execution.id}</span>
+                  <span className="flex min-w-0 flex-col items-start">
+                    <span className="wrap-anywhere font-mono text-xs">{execution.id}</span>
                     {execution.status === 'WAITING' && execution.wakeAt && (
                       <time dateTime={execution.wakeAt}>Tiếp tục lúc {new Date(execution.wakeAt).toLocaleString('vi-VN')}</time>
                     )}
