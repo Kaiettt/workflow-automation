@@ -4,12 +4,14 @@ import { Badge } from '@/components/ui/badge';
 import { NODE_SAMPLE_OUTPUTS } from '../utils/nodeSampleOutputs';
 
 interface NodeOutputInspectorProps {
+  config?: Record<string, unknown>;
   nodeKey: string;
   nodeName: string;
   liveOutput?: Record<string, unknown> | null;
 }
 
 export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
+  config,
   nodeKey,
   nodeName,
   liveOutput,
@@ -17,7 +19,16 @@ export const NodeOutputInspector: React.FC<NodeOutputInspectorProps> = ({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [copyMode, setCopyMode] = useState<'relative' | 'absolute'>('relative');
 
-  const sampleInfo = NODE_SAMPLE_OUTPUTS[nodeKey];
+  const operation = config?.operation;
+  const field = String(config?.outputField || 'sheets');
+  const finding = operation === 'find';
+  const sampleInfo = nodeKey === 'integration.google_sheet.readRows' && operation && operation !== 'read'
+    ? {
+        description: finding ? 'Kết quả khi tìm được khách hàng.' : 'Hàng đã ghi thành công.',
+        data: { customerId: 'KH01', [field]: finding ? { found: true, rowNumber: 5, row: { id: 'KH01' } } : { operation, rowNumber: 5 } },
+        shortcuts: [{ label: 'Số hàng', field: field + '.rowNumber', description: 'Vị trí trong bảng', example: '5' }],
+      }
+    : NODE_SAMPLE_OUTPUTS[nodeKey];
   const displayData = liveOutput || sampleInfo?.data || {};
   const isLive = Boolean(liveOutput);
 

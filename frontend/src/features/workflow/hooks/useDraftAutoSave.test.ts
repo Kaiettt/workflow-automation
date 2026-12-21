@@ -26,6 +26,19 @@ describe('useDraftAutoSave', () => {
   const sampleNodes: Node[] = [{ id: 'n1', position: { x: 0, y: 0 }, data: {} }];
   const sampleEdges: Edge[] = [];
 
+  it('M04 preserves merge ports when saving a draft', async () => {
+    const { rerender } = renderHook(
+      ({ edges }) => useDraftAutoSave({ workflowId: 'wf-1', nodes: sampleNodes, edges, loading: false, debounceMs: 50 }),
+      { initialProps: { edges: sampleEdges } },
+    );
+    const edges = ['right', 'left'].map((port) => ({
+      id: port, source: 'source-' + port, target: 'merge', targetHandle: port,
+    }));
+    rerender({ edges });
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(JSON.stringify(mockMutateAsync.mock.calls[0])).toContain(JSON.stringify(edges));
+  });
+
   it('does not trigger save on initial load', () => {
     renderHook(() =>
       useDraftAutoSave({

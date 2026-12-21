@@ -8,6 +8,10 @@ import { StartExecutionHandler } from './application/commands/start-execution/st
 import { EnqueueExecutionHandler } from './application/commands/enqueue-execution/enqueue-execution.command';
 import { GetExecutionHandler } from './application/queries/get-execution/get-execution.query';
 import { ListExecutionsHandler } from './application/queries/list-executions/list-executions.query';
+import { WaitStore } from './application/ports/wait-store';
+import { PrismaWaitStore } from './infrastructure/persistence/prisma-wait-store';
+import { WaitExecutor } from './application/executors/wait-executor';
+import { CancelWaitHandler } from './application/commands/cancel-wait.command';
 import { WorkflowEngine } from './application/services/workflow-engine';
 import { ExecutionStarter } from './application/services/execution-starter';
 import { ExecutionQueuePort } from './application/ports/execution-queue.port';
@@ -49,6 +53,11 @@ import { ChatMemoryExecutor } from './application/executors/chat-memory-executor
 import { ChatMemoryPort } from './application/ports/chat-memory.port';
 import { RedisChatMemory } from './infrastructure/memory/redis-chat-memory';
 import { GmailSendExecutor } from './application/executors/gmail-send-executor';
+import {
+  MergeByKeyExecutor,
+  SplitOutExecutor,
+  RemoveDuplicatesExecutor,
+} from './application/executors/list-executors';
 import { AggregateExecutor } from './application/executors/aggregate-executor';
 import {
   LlmGenerateExecutor,
@@ -156,6 +165,10 @@ import { BullMqRedisReadiness } from './infrastructure/queue/bullmq-redis-readin
         setFieldsExecutor,
         chatMemoryExecutor,
         gmailSendExecutor,
+        new WaitExecutor(),
+        new MergeByKeyExecutor(),
+        new SplitOutExecutor(),
+        new RemoveDuplicatesExecutor(),
         aggregateExecutor,
         llmGenerateExecutor,
         // Nodes of integration packages (webhook, messenger…).
@@ -186,6 +199,8 @@ import { BullMqRedisReadiness } from './infrastructure/queue/bullmq-redis-readin
     OnceExecutionStrategy,
     PerItemExecutionStrategy,
     NodeRunner,
+    CancelWaitHandler,
+    { provide: WaitStore, useClass: PrismaWaitStore },
     WorkflowEngine,
     { provide: ExecutionQueuePort, useClass: BullMqExecutionQueue },
     { provide: RedisReadinessPort, useClass: BullMqRedisReadiness },

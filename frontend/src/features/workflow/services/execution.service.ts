@@ -42,6 +42,8 @@ export const executionService = {
     }
   },
 
+  cancelWait: (id: string) => executionApi.cancelWait(id),
+
   getExecution: (executionId: string): Promise<ExecutionResult> =>
     executionApi.getExecution(executionId),
 

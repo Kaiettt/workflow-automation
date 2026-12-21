@@ -29,8 +29,8 @@ export const credentialApi = {
     return res.data.data;
   },
 
-  getGoogleOAuthUrl: async (): Promise<string | undefined> => {
-    const res = await apiClient.get<{ url?: string }>('/api/integrations/google/auth');
+  getGoogleOAuthUrl: async (write = false): Promise<string | undefined> => {
+    const res = await apiClient.get<{ url?: string }>('/api/integrations/google/auth' + (write ? '?sheetsWrite=true' : ''));
     return res.data.url;
   },
 };

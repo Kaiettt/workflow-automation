@@ -1,5 +1,6 @@
 export const executionStatuses = [
   "QUEUED",
+  "WAITING",
   "RUNNING",
   "SUCCESS",
   "FAILED",

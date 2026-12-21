@@ -1,5 +1,6 @@
 export type ExecutionEventType =
   | 'execution.queued'
+  | 'execution.waiting'
   | 'execution.started'
   | 'node.started'
   | 'node.completed'
@@ -18,6 +19,7 @@ export interface ExecutionEvent {
   nodeId?: string;
   nodeKey?: string;
   status?: string;
+  wakeAt?: string;
   startedAt?: string | null;
   finishedAt?: string | null;
   durationMs?: number | null;

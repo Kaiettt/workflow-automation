@@ -5,6 +5,8 @@ import {
   HttpException,
   Optional,
 } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { OauthStateStore } from '../../application/ports/oauth-state.store';
 import { google } from 'googleapis';
 import { EncryptionUtil } from '@app/shared/utils/encryption.util';
 import { ConnectorCredentialRepository } from '@app/connector/domain/repositories/connector-credential.repository';
@@ -22,6 +24,7 @@ export class GoogleOauthService {
     private connectorRepo: ConnectorRepository,
     @Optional() private policyPort?: ConnectorPolicyPort,
     @Optional() private prisma?: PrismaService,
+    @Optional() private states?: OauthStateStore,
   ) {
     this.oauth2Client = new google.auth.OAuth2(
       process.env['google-Client-Id'],
@@ -40,20 +43,23 @@ export class GoogleOauthService {
     return connector.id;
   }
 
-  async getAuthUrl(userId: string): Promise<string> {
+  async getAuthUrl(userId: string, write = false): Promise<string> {
     const connectorId = await this.getGoogleConnectorId();
     if (this.policyPort) {
       await this.policyPort.assertCanCreateCredential(connectorId);
     }
 
     const scopes = [
-      'https://www.googleapis.com/auth/spreadsheets.readonly',
+      write
+        ? 'https://www.googleapis.com/auth/spreadsheets'
+        : 'https://www.googleapis.com/auth/spreadsheets.readonly',
       'https://www.googleapis.com/auth/gmail.send',
     ];
 
-    // Using state to pass the userId securely could be done by signing it,
-    // but for MVP we encode the userId directly.
-    const state = Buffer.from(JSON.stringify({ userId })).toString('base64');
+    if (!this.states)
+      throw new BadRequestException('Không thể tạo phiên kết nối Google.');
+    const state = randomUUID();
+    await this.states.save('google:' + state, userId, 600);
 
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
     return this.oauth2Client.generateAuthUrl({
@@ -66,21 +72,11 @@ export class GoogleOauthService {
 
   async handleCallback(code: string, state: string): Promise<string> {
     try {
-      const decodedState: unknown = JSON.parse(
-        Buffer.from(state, 'base64').toString('utf8'),
-      );
-
-      if (
-        typeof decodedState !== 'object' ||
-        decodedState === null ||
-        !('userId' in decodedState) ||
-        typeof decodedState.userId !== 'string' ||
-        !decodedState.userId
-      ) {
-        throw new BadRequestException('Invalid state: missing userId');
-      }
-
-      const userId = decodedState.userId;
+      const userId = await this.states?.take('google:' + state);
+      if (!userId)
+        throw new BadRequestException(
+          'Phiên kết nối Google không hợp lệ hoặc đã hết hạn.',
+        );
 
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
       const { tokens } = await this.oauth2Client.getToken(code);

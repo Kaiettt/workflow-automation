@@ -1,5 +1,5 @@
 export type NodeExecutionStatus = 'RUNNING' | 'SUCCESS' | 'FAILED' | 'SKIPPED' | 'TIMEOUT';
-export type ExecutionStatus = 'QUEUED' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
+export type ExecutionStatus = 'QUEUED' | 'WAITING' | 'RUNNING' | 'SUCCESS' | 'FAILED' | 'CANCELLED';
 
 export interface NodeLogRecord {
   id?: string;
@@ -21,6 +21,7 @@ export interface ExecutionResult {
   triggerType?: 'MANUAL' | 'WEBHOOK';
   status: ExecutionStatus | string;
   queuedAt?: string;
+  wakeAt?: string | null;
   startedAt: string | null;
   finishedAt?: string | null;
   durationMs?: number | null;
