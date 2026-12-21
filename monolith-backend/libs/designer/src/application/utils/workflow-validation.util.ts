@@ -1,3 +1,5 @@
+import { WAIT_KEY, parseWait } from '@app/shared/utils/wait-config';
+import { MERGE_KEY, validMergeInputs } from '@app/shared/utils/merge-inputs';
 import { resolveOutputs } from '@app/shared/utils/node-outputs';
 import { parseScheduleConfig } from '@app/shared/utils/schedule-config';
 
@@ -191,6 +193,21 @@ function validateNodesConfiguration(
     issues.push(
       ...validateRequiredFields(node, key ?? node.id, nodeType, config),
     );
+    if (key === WAIT_KEY) {
+      try {
+        parseWait(config);
+      } catch (error) {
+        issues.push({
+          code: 'INVALID_WAIT',
+          severity: 'error',
+          nodeId: node.id,
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Cấu hình Chờ không hợp lệ.',
+        });
+      }
+    }
     if (key === 'trigger.schedule') {
       issues.push(...validateScheduleNode(node.id, config));
     }
@@ -219,9 +236,59 @@ function validateRequiredFields(
     : [];
 
   const issues: PublishValidationIssue[] = [];
+  if (nodeLabel === 'integration.google_sheet.readRows') {
+    const op = config.operation ?? 'read';
+    if (op === 'find' || op === 'update')
+      requiredFields.push('keyColumn', 'keyValue');
+    if (op === 'update') requiredFields.push('rowNumber');
+    if (op === 'append' || op === 'update') {
+      requiredFields.push('columns');
+      if (Array.isArray(config.columns) && config.columns.length) {
+        const names = new Set<string>();
+        for (const entry of config.columns as unknown[]) {
+          if (
+            !entry ||
+            typeof entry !== 'object' ||
+            !('name' in entry) ||
+            typeof entry.name !== 'string' ||
+            !entry.name.trim() ||
+            names.has(entry.name) ||
+            !('value' in entry) ||
+            entry.value == null ||
+            (op === 'update' && entry.name === config.keyColumn)
+          ) {
+            issues.push({
+              code: 'INVALID_SHEETS_COLUMNS',
+              severity: 'error',
+              nodeId: node.id,
+              field: 'columns',
+              message:
+                'Mỗi cột cần tên duy nhất và giá trị. Không sửa cột khóa khi cập nhật.',
+            });
+            break;
+          }
+          names.add(entry.name);
+        }
+      }
+    }
+    if (
+      typeof op !== 'string' ||
+      !['read', 'find', 'append', 'update'].includes(op)
+    )
+      issues.push({
+        code: 'REQUIRED_FIELD_MISSING',
+        severity: 'error',
+        nodeId: node.id,
+        field: 'operation',
+        message: 'Thao tác Google Sheets không hợp lệ.',
+      });
+  }
   for (const field of requiredFields) {
     const value = config[field];
     const isMissing =
+      (nodeLabel === 'integration.google_sheet.readRows' &&
+        Array.isArray(value) &&
+        !value.length) ||
       value === undefined ||
       value === null ||
       (typeof value === 'string' && value.trim().length === 0);
@@ -307,6 +374,21 @@ function validateGraphShape(
   );
 
   return [
+    ...nodes
+      .filter(
+        (node) =>
+          getNodeKey(node) === MERGE_KEY &&
+          !validMergeInputs(
+            validEdges.filter((edge) => edge.target === node.id),
+          ),
+      )
+      .map((node) => ({
+        code: 'INVALID_MERGE_INPUTS',
+        severity: 'error' as const,
+        nodeId: node.id,
+        message:
+          'Hợp nhất cần đúng một dây vào cổng Trái và một dây vào cổng Phải.',
+      })),
     ...validateStartAndCycles(validEdges),
     ...validateEdgeOutputHandles(nodes, validEdges, nodeTypesByKey),
   ];

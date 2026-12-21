@@ -4,6 +4,7 @@ export interface Item {
   json: ItemJson;
   // Index of the input item that produced this item; assigned by the engine for per_item nodes.
   pairedItem?: number;
+  matchedSource?: { nodeId: string; index: number };
 }
 
 // An item sent to one named output of a node (IF: "true" / "false", Switch:

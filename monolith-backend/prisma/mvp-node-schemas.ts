@@ -69,18 +69,89 @@ export const SCHEDULE_TRIGGER_CONFIG_SCHEMA = {
 export const GOOGLE_SHEET_READ_ROWS_CONFIG_SCHEMA = {
   type: 'object',
   required: ['credential_id', 'spreadsheet_id', 'sheet_name'],
-  'x-propertyOrder': ['credential_id', 'spreadsheet_id', 'sheet_name'],
+  'x-propertyOrder': [
+    'operation',
+    'credential_id',
+    'spreadsheet_id',
+    'sheet_name',
+    'keyColumn',
+    'keyValue',
+    'rowNumber',
+    'columns',
+    'outputField',
+    'replaceResult',
+  ],
   properties: {
+    operation: {
+      type: 'string',
+      title: 'Thao tác',
+      enum: ['read', 'find', 'append', 'update'],
+      'x-enumLabels': {
+        read: 'Đọc hàng',
+        find: 'Tìm hàng',
+        append: 'Thêm hàng',
+        update: 'Cập nhật hàng',
+      },
+      default: 'read',
+    },
+    keyColumn: {
+      type: 'string',
+      title: 'Tên cột khóa',
+      'x-hideWhen': { field: 'operation', in: ['read', 'append'] },
+    },
+    keyValue: {
+      type: 'string',
+      title: 'Giá trị khóa',
+      'x-allowExpression': true,
+      'x-hideWhen': { field: 'operation', in: ['read', 'append'] },
+    },
+    rowNumber: {
+      type: 'string',
+      title: 'Số hàng',
+      'x-allowExpression': true,
+      'x-placeholder': '{{$json.sheets.rowNumber}}',
+      'x-hideWhen': { field: 'operation', in: ['read', 'find', 'append'] },
+    },
+    columns: {
+      type: 'array',
+      title: 'Các cột cần ghi',
+      'x-hideWhen': { field: 'operation', in: ['read', 'find'] },
+      items: {
+        type: 'object',
+        'x-propertyOrder': ['name', 'value'],
+        properties: {
+          name: { type: 'string', title: 'Tên cột' },
+          value: {
+            type: 'string',
+            title: 'Giá trị',
+            'x-allowExpression': true,
+          },
+        },
+      },
+    },
+    outputField: {
+      type: 'string',
+      title: 'Trường kết quả',
+      default: 'sheets',
+      'x-hideWhen': { field: 'operation', in: ['read'] },
+    },
+    replaceResult: {
+      type: 'boolean',
+      title: 'Cho phép thay kết quả tìm trước đó',
+      default: false,
+      'x-hideWhen': { field: 'operation', in: ['read', 'find'] },
+    },
+
     credential_id: { type: 'string', 'x-connectorKey': 'google' },
     spreadsheet_id: {
       type: 'string',
-      title: 'Spreadsheet ID',
+      title: 'Mã bảng tính',
       'x-placeholder': 'e.g. 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms',
       description: 'Chuỗi ID nằm giữa /d/ và /edit trong link Google Sheet',
     },
     sheet_name: {
       type: 'string',
-      title: 'Sheet Name',
+      title: 'Tên trang tính',
       'x-placeholder': 'e.g. Sheet1 hoặc Trang tính1',
       description: 'Tên tab trang tính trong bảng Google Sheet',
     },
@@ -97,7 +168,8 @@ export const FILTER_CONFIG_SCHEMA = {
       type: 'string',
       title: 'Field Path',
       'x-placeholder': 'e.g. status hoặc customer.age',
-      description: 'Đường dẫn trường trong item (chỉ gõ tên trường, không dùng {{}})',
+      description:
+        'Đường dẫn trường trong item (chỉ gõ tên trường, không dùng {{}})',
     },
     operator: { type: 'string', enum: ['equals', 'not_equals', 'contains'] },
     value: { type: 'string', 'x-allowExpression': true },
@@ -354,7 +426,8 @@ export const GMAIL_SEND_CONFIG_SCHEMA = {
       title: 'Body',
       'x-allowExpression': true,
       'x-multiline': true,
-      'x-placeholder': 'e.g. Xin chào {{$json.name}},\n\nĐơn hàng của bạn đã sẵn sàng...',
+      'x-placeholder':
+        'e.g. Xin chào {{$json.name}},\n\nĐơn hàng của bạn đã sẵn sàng...',
       description: 'Nội dung email (hỗ trợ văn bản nhiều dòng và biểu thức)',
     },
   },
@@ -414,7 +487,8 @@ export const LLM_GENERATE_CONFIG_SCHEMA = {
       title: 'System prompt',
       'x-allowExpression': true,
       'x-multiline': true,
-      'x-placeholder': 'e.g. Bạn là trợ lý tư vấn chuyên nghiệp, trả lời ngắn gọn...',
+      'x-placeholder':
+        'e.g. Bạn là trợ lý tư vấn chuyên nghiệp, trả lời ngắn gọn...',
       description: 'Chỉ dẫn vai trò hoặc quy tắc xử lý cho AI',
     },
     history: {

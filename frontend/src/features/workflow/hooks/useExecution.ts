@@ -25,6 +25,10 @@ export function useExecution(
     },
     enabled: Boolean(executionId),
     refetchInterval: (query) => {
+      if (query.state.data?.status === 'WAITING') {
+        const due = Date.parse(query.state.data.wakeAt ?? '');
+        return Number.isFinite(due) ? Math.max(2000, Math.min(30000, due - Date.now())) : 15000;
+      }
       if (!pollingEnabled) return false;
 
       if (

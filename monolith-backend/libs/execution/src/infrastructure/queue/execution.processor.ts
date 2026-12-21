@@ -1,4 +1,12 @@
-import { Inject, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { WaitStore } from '../../application/ports/wait-store';
+import { ExecutionQueuePort } from '../../application/ports/execution-queue.port';
+import {
+  Inject,
+  Logger,
+  OnApplicationBootstrap,
+  Optional,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
@@ -20,7 +28,7 @@ const DEFAULT_STALE_MINUTES = 15;
 @Processor(EXECUTION_QUEUE, { maxStalledCount: 0 })
 export class ExecutionProcessor
   extends WorkerHost
-  implements OnApplicationBootstrap
+  implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly logger = new Logger(ExecutionProcessor.name);
 
@@ -28,16 +36,80 @@ export class ExecutionProcessor
     private readonly repository: ExecutionRepository,
     @Inject(WorkflowEngine) private readonly engine: WorkflowEngine,
     private readonly eventPublisher?: ExecutionEventPublisher,
+    @Optional() private readonly waits?: WaitStore,
+    @Optional() private readonly queue?: ExecutionQueuePort,
   ) {
     super();
   }
 
+  private timer?: ReturnType<typeof setInterval>;
+  private scanning = false;
+  onModuleDestroy() {
+    if (this.timer) clearInterval(this.timer);
+  }
+  async recoverWaits() {
+    if (!this.waits || !this.queue || this.scanning) return;
+    this.scanning = true;
+    try {
+      for (const job of await this.waits.due()) await this.queue.enqueue(job);
+    } catch {
+      this.logger.warn('Chưa thể khôi phục các lượt chờ. Sẽ thử lại.');
+    } finally {
+      this.scanning = false;
+    }
+  }
+  private async resume(id: string, token: string) {
+    const waits = this.waits;
+    if (!waits) throw new Error('Chưa cấu hình lưu trạng thái chờ.');
+    const claim = await waits.claim(id, token);
+    if (!claim)
+      return (
+        (await this.repository.findExecutionResult(id))?.status ??
+        ExecutionStatus.FAILED
+      );
+    const renewal = setInterval(() => {
+      void waits
+        .heartbeat(id, token)
+        .catch(() => this.logger.warn('Không gia hạn được lượt đang chạy.'));
+    }, 30000);
+    try {
+      const version = await this.repository.findVersion(claim.versionId);
+      if (!version) throw new Error('Không tìm thấy phiên bản đã chạy.');
+      await publishExecutionEventSafely(this.eventPublisher, {
+        event: 'execution.started',
+        executionId: id,
+        status: ExecutionStatus.RUNNING,
+        workflowId: version.workflowId,
+        workflowVersionId: version.id,
+        startedAt: claim.startedAt.toISOString(),
+        ts: new Date().toISOString(),
+      });
+      return await this.engine.run(
+        id,
+        version,
+        [],
+        claim.startedAt,
+        claim.snapshot,
+        token,
+      );
+    } catch {
+      await waits.failClaim(id, token);
+      return ExecutionStatus.FAILED;
+    } finally {
+      clearInterval(renewal);
+    }
+  }
   async onApplicationBootstrap(): Promise<void> {
     this.worker.concurrency = positiveInt(
       process.env['EXECUTION_CONCURRENCY'],
       DEFAULT_CONCURRENCY,
     );
 
+    if (this.waits && this.queue) {
+      void this.recoverWaits();
+      this.timer = setInterval(() => void this.recoverWaits(), 15000);
+      this.timer.unref();
+    }
     // Manual runs left RUNNING by a process that died will never finish.
     const staleMinutes = positiveInt(
       process.env['EXECUTION_STALE_MINUTES'],
@@ -53,6 +125,7 @@ export class ExecutionProcessor
 
   async process(job: Job<QueuedExecutionJob>): Promise<ExecutionStatus> {
     const { executionId, workflowVersionId, triggerItems } = job.data;
+    if (job.data.waitToken) return this.resume(executionId, job.data.waitToken);
     const startedAt = new Date();
 
     // Only a QUEUED run starts; anything else already failed or is taken.
@@ -123,6 +196,7 @@ export class ExecutionProcessor
     const executionId = job?.data?.executionId;
     if (!executionId) return;
     try {
+      if (job?.data.waitToken) return;
       await this.repository.failUnfinishedExecution(executionId, new Date());
     } catch (error) {
       this.logger.error(

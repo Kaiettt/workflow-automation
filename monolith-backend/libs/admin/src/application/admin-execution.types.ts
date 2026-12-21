@@ -1,5 +1,6 @@
 export const ADMIN_EXECUTION_STATUSES = [
   'QUEUED',
+  'WAITING',
   'RUNNING',
   'SUCCESS',
   'FAILED',

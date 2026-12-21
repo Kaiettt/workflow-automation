@@ -117,7 +117,15 @@ export class NodeRunner {
 
       const outputs =
         executor.runMode === 'once'
-          ? await this.onceStrategy.execute(executor, rawConfig, params)
+          ? !executor.resolveEach?.(rawConfig)
+            ? await this.onceStrategy.execute(executor, rawConfig, params)
+            : await this.onceStrategy.execute(
+                executor,
+                rawConfig,
+                params,
+                (progress) =>
+                  this.observer.saveProgress(params, startedAt, progress),
+              )
           : await this.perItemStrategy.execute(executor, rawConfig, params);
 
       return await this.observer.notifyCompleted(

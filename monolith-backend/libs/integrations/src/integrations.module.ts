@@ -13,7 +13,12 @@ import { NodeOptionsController } from './node-options.controller';
 import { OauthStateStore } from './application/ports/oauth-state.store';
 import { RedisOauthStateStore } from './infrastructure/services/redis-oauth-state.store';
 
-const Handlers = [GetGoogleAuthUrlHandler, HandleGoogleCallbackHandler];
+import { CheckSheetsWriteHandler } from './application/queries/check-sheets-write.query';
+const Handlers = [
+  CheckSheetsWriteHandler,
+  GetGoogleAuthUrlHandler,
+  HandleGoogleCallbackHandler,
+];
 
 @Module({
   imports: [CqrsModule, ConnectorModule, AppsModule, AuthModule],

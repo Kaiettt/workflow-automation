@@ -1,3 +1,4 @@
+import { SubscriptionProvisioningService } from '@app/subscription';
 // Real HTTP, Postgres, Redis and BullMQ worker: a workflow with a Switch is
 // saved with its output connections, published and run; only the branch the
 // message matches runs, the other ones are logged as skipped.
@@ -119,6 +120,9 @@ describe('Branching workflow (e2e)', () => {
         name: 'Branching E2E User',
       },
     });
+    await app
+      .get(SubscriptionProvisioningService)
+      .allocateDefaultFreeSubscription(ownerId);
   });
 
   afterAll(async () => {

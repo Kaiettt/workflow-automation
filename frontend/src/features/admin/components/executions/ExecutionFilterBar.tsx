@@ -87,7 +87,7 @@ export function ExecutionFilterBar({
             <option value="">Tất cả trạng thái</option>
             {executionStatuses.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {status === 'WAITING' ? 'Đang chờ' : status}
               </option>
             ))}
           </select>

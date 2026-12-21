@@ -67,13 +67,13 @@ export function ListField({ id, label, nodeKey, itemSchema, rows, onChange }: Li
             onClick={() => onChange(rows.filter((_, i) => i !== index))}
           >
             <Trash2 className="size-3.5" />
-            Xóa {unit}
+            {nodeKey === 'integration.google_sheet.readRows' ? 'Xóa cột' : 'Xóa ' + unit}
           </Button>
         </div>
       ))}
       <Button type="button" variant="outline" size="sm" className="w-full" onClick={addRow}>
         <Plus className="size-3.5" />
-        Thêm {unit}
+        {nodeKey === 'integration.google_sheet.readRows' ? 'Thêm cột' : 'Thêm ' + unit}
       </Button>
     </div>
   );

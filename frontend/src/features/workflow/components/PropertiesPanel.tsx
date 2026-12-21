@@ -94,6 +94,8 @@ function SelectedNodeProperties({
   const [localConfig, setLocalConfig] = useState<Record<string, unknown>>(
     () => (selectedNode.data?.config as Record<string, unknown>) || {},
   );
+  const sheets = nodeType.key === 'integration.google_sheet.readRows';
+  const writing = sheets && ['append', 'update'].includes(String(localConfig.operation));
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [oauthConnecting, setOauthConnecting] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -110,10 +112,16 @@ function SelectedNodeProperties({
           delete newConfig[dependent];
         }
       }
+      if (sheets && key === 'operation' && value !== localConfig.operation) {
+        for (const name of ['keyColumn', 'keyValue', 'columns', 'rowNumber', 'replaceResult']) delete newConfig[name];
+      }
+      if (nodeType.key === 'control.wait' && key === 'mode') {
+        delete newConfig[value === 'until' ? 'durationSeconds' : 'until'];
+      }
       setLocalConfig(newConfig);
       onNodeDataChange(selectedNode.id, { ...selectedNode.data, config: newConfig });
     },
-    [selectedNode, localConfig, nodeType, onNodeDataChange],
+    [selectedNode, localConfig, nodeType, onNodeDataChange, sheets],
   );
 
   useEffect(() => {
@@ -139,7 +147,7 @@ function SelectedNodeProperties({
     setOauthError(null);
     setOauthConnecting(true);
     try {
-      const url = await credentialService.getGoogleOAuthUrl();
+      const url = await credentialService.getGoogleOAuthUrl(writing);
       if (url) {
         window.open(url, 'OAuth', 'width=500,height=600');
       }
@@ -156,6 +164,16 @@ function SelectedNodeProperties({
     }
   };
 
+  const operation = localConfig.operation ?? 'read';
+  const isLookup = operation === 'find' || operation === 'update';
+  const missing = sheets ? [
+    ...(isLookup ? ['keyColumn', 'keyValue'] : []),
+    ...(operation === 'update' ? ['rowNumber'] : []),
+    ...(writing ? ['columns'] : []),
+  ].filter((key) => {
+    const value = localConfig[key];
+    return value == null || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && !value.length);
+  }) : [];
   const fields = orderedProperties(nodeType.configSchema).filter(
     ([key]) => key !== 'input_schema' && key !== 'output_schema',
   );
@@ -166,6 +184,7 @@ function SelectedNodeProperties({
 
   return (
     <aside className={PANEL_CLASS}>
+      {writing && <p className="bg-amber-50 p-3 text-sm text-amber-900">Cần quyền ghi Google Sheets. Nếu kết nối chỉ có quyền đọc, hãy kết nối lại. Sau bước Tìm hàng, chọn thay kết quả cũ hoặc đổi tên trường kết quả.</p>}
       {nodeType.isExecutionAllowed === false && (
         <p role="status" className="bg-amber-50 p-3 text-sm text-amber-900">
           Loại bước này đã bị tạm ngưng thực thi. Bạn vẫn có thể chỉnh sửa cấu hình.
@@ -229,18 +248,20 @@ function SelectedNodeProperties({
             <div className="text-sm text-gray-500 italic">Bước này không cần cấu hình.</div>
           ) : (
             fields.map(([key, schema]) => (
+              <div key={key} className="contents">
               <ConfigField
-                key={key}
                 nodeKey={nodeType.key}
                 fieldKey={key}
                 schema={schema}
-                config={localConfig}
+                config={sheets ? { operation: 'read', ...localConfig } : localConfig}
                 needsCredential={needsCredential}
                 onChange={handleConfigChange}
                 onConnectOAuth={() => void handleConnect()}
                 oauthConnecting={oauthConnecting}
                 oauthError={oauthError}
               />
+              {missing.includes(key) && <p className="text-xs text-amber-700">{String(schema.title ?? key)} là trường bắt buộc.</p>}
+              </div>
             ))
           )}
           {webhook && (
@@ -253,7 +274,7 @@ function SelectedNodeProperties({
           )}
         </TabsContent>
         <TabsContent value="output" className="mt-3 min-h-0 flex-1 overflow-y-auto p-1">
-          <NodeOutputInspector nodeKey={nodeType.key} nodeName={nodeName} />
+          <NodeOutputInspector config={localConfig} nodeKey={nodeType.key} nodeName={nodeName} />
         </TabsContent>
       </Tabs>
 

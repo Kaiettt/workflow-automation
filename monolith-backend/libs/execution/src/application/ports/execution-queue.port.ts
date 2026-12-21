@@ -1,6 +1,8 @@
 import { Item } from '../../domain/models/item';
 
 export interface QueuedExecutionJob {
+  waitToken?: string;
+  wakeAt?: string;
   executionId: string;
   workflowVersionId: string;
   triggerItems: Item[];

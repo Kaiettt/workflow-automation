@@ -36,6 +36,15 @@ export class BullMqExecutionQueue implements ExecutionQueuePort {
   constructor(@InjectQueue(EXECUTION_QUEUE) private readonly queue: Queue) {}
 
   async enqueue(job: QueuedExecutionJob): Promise<void> {
+    if (job.waitToken && job.wakeAt) {
+      await this.queue.add('resume', job, {
+        jobId: 'resume-' + job.executionId + '-' + job.waitToken,
+        delay: Math.max(0, Date.parse(job.wakeAt) - Date.now()),
+        removeOnComplete: true,
+        removeOnFail: true,
+      });
+      return;
+    }
     await this.queue.add('run', job, { jobId: job.executionId });
   }
 }
