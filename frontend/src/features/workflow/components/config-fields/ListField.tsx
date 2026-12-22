@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { FieldLabel } from './FieldLabel';
+import { RequiredFieldContext } from './field-required';
 import { getDefaultConfig, orderedProperties } from '../../utils/node-config';
 import type { PropertySchema } from '../../utils/node-config';
 import { ConfigField } from './ConfigField';
@@ -24,6 +25,7 @@ function newRowId(): string {
 // A list of objects (conditions, rules, fields), one bordered group per row.
 export function ListField({ id, label, nodeKey, itemSchema, rows, onChange }: ListFieldProps) {
   const fields = orderedProperties(itemSchema);
+  const required = Array.isArray(itemSchema.required) ? itemSchema.required : [];
   const unit = label.toLocaleLowerCase('vi');
 
   const addRow = () => {
@@ -44,20 +46,21 @@ export function ListField({ id, label, nodeKey, itemSchema, rows, onChange }: Li
 
   return (
     <div className="space-y-2" id={id}>
-      <Label className="capitalize">{label}</Label>
+      <FieldLabel label={label} />
       {rows.map((row, index) => (
         <div key={index} className="space-y-3 rounded-lg border border-gray-200 p-3">
           {fields.map(([key, schema]) => (
-            <ConfigField
-              key={key}
-              idPrefix={`${id}-${index}-`}
-              nodeKey={nodeKey}
-              fieldKey={key}
-              schema={schema}
-              config={row}
-              onChange={(fieldKey, value) => updateRow(index, fieldKey, value)}
-              onConnectOAuth={() => undefined}
-            />
+            <RequiredFieldContext key={key} value={required.includes(key)}>
+              <ConfigField
+                idPrefix={`${id}-${index}-`}
+                nodeKey={nodeKey}
+                fieldKey={key}
+                schema={schema}
+                config={row}
+                onChange={(fieldKey, value) => updateRow(index, fieldKey, value)}
+                onConnectOAuth={() => undefined}
+              />
+            </RequiredFieldContext>
           ))}
           <Button
             type="button"

@@ -7,10 +7,15 @@ import {
   QueryBus,
 } from '@nestjs/cqrs';
 import { CheckSheetsWriteQuery } from '@app/integrations/application/queries/check-sheets-write.query';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { WorkflowDraftRepository } from '../../domain/repositories/workflow-draft.repository';
 import { WorkflowRepository } from '../../domain/repositories/workflow.repository';
 import { WorkflowVersionRepository } from '../../domain/repositories/workflow-version.repository';
+import { WorkflowVersionConflictError } from '../../domain/repositories/workflow-version-conflict.error';
 import { WorkflowVersion } from '../../domain/entities/workflow-version.entity';
 import { WorkflowDraft } from '../../domain/entities/workflow-draft.entity';
 import { GetNodeConfigSchemasQuery } from '@app/node-library/application/queries/get-node-config-schemas.query';
@@ -145,11 +150,16 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
       publishedById,
     });
 
-    await this.workflowVersionRepo.save(newVersion);
-
-    // Update workflow current version
-    existingWorkflow.currentVersionId = newVersion.id;
-    await this.workflowRepo.update(existingWorkflow);
+    try {
+      await this.workflowVersionRepo.saveAsCurrent(newVersion);
+    } catch (error) {
+      if (error instanceof WorkflowVersionConflictError) {
+        throw new ConflictException(
+          'Quy trình vừa được phát hành trong yêu cầu khác. Vui lòng thử lại.',
+        );
+      }
+      throw error;
+    }
 
     this.eventBus.publish(
       new WorkflowPublishedEvent(workflowId, newVersion.id, draft.definition),

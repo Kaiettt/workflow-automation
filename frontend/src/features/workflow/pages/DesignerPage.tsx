@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useNodesState, useEdgesState, useReactFlow, ReactFlowProvider } from '@xyflow/react';
-import type { Node, Edge } from '@xyflow/react';
+import type { Node, Edge, Viewport } from '@xyflow/react';
 import { DesignerLayout } from '../components/DesignerLayout';
 import { VersionHistoryDialog } from '../components/VersionHistoryDialog';
 import { useDesignerStore } from '../store/designer.store';
@@ -30,6 +30,12 @@ interface DesignerPageProps {
 }
 
 const VALIDATION_NODE_CLASS = 'workflow-validation-error';
+
+function readViewport(value: Viewport | undefined): Viewport | undefined {
+  if (value && Number.isFinite(value.x) && Number.isFinite(value.y) && Number.isFinite(value.zoom) && value.zoom > 0) {
+    return value;
+  }
+}
 
 function formatPublishActivationWarning(
   versionNumber: number,
@@ -79,21 +85,21 @@ function updateValidationHighlights(
   return changed ? updatedNodes : nodes;
 }
 
-function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: DesignerPageProps) {
-  const { workflowId: paramWorkflowId } = useParams<{ workflowId: string }>();
+function DesignerPageInner({ workflowId, onBack: propOnBack }: DesignerPageProps & { workflowId: string }) {
   const navigate = useNavigate();
-  const workflowId = propWorkflowId || paramWorkflowId || '';
   const onBack = propOnBack || (() => navigate('/workflows'));
 
-  const { setCenter, getNode } = useReactFlow();
+  const { setCenter, getNode, setViewport: moveViewport } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [viewport, setViewport] = useState<Viewport>();
+  const [hydrated, setHydrated] = useState(false);
 
   // React Query hooks for server state
   const { data: draft, isLoading: isDraftLoading } = useWorkflowDraft(workflowId);
   const { data: nodeTypes, isLoading: isNodeTypesLoading, error: nodeTypesError, refetch: refetchNodeTypes } = useDesignerNodeCatalog([...(draft?.definition?.nodes ?? []), ...nodes]);
-  const loading = isDraftLoading || isNodeTypesLoading || Boolean(nodeTypesError);
+  const loading = isDraftLoading || Boolean(draft && !hydrated) || isNodeTypesLoading || Boolean(nodeTypesError);
 
   const { publishWorkflowMutation } = useWorkflowMutations();
   const isPublishing = publishWorkflowMutation.isPending;
@@ -101,10 +107,11 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
   const setValidationIssues = useDesignerStore((state) => state.setValidationIssues);
   const setNodeTypes = useDesignerStore((state) => state.setNodeTypes);
 
-  const { isSaving, forceSave } = useDraftAutoSave({
+  const { isSaving, forceSave, hasUnsavedChanges, saveFailed } = useDraftAutoSave({
     workflowId,
     nodes,
     edges,
+    viewport,
     loading,
     debounceMs: 2000,
   });
@@ -120,12 +127,13 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
   const [publishSuccessInfo, setPublishSuccessInfo] = useState<PublishSuccessInfo | null>(null);
   const [pendingTemplate, setPendingTemplate] = useState<WorkflowTemplate | null>(null);
   const [applyingTemplate, setApplyingTemplate] = useState(false);
-  const hydratedWorkflowIdRef = useRef<string | null>(null);
+  const draftActionRef = useRef(false);
+  const [draftActionPending, setDraftActionPending] = useState(false);
 
   // Synchronize initial draft definition into React Flow state once per workflowId
   useEffect(() => {
-    if (!draft || hydratedWorkflowIdRef.current === workflowId) return;
-    hydratedWorkflowIdRef.current = workflowId;
+    if (!draft || hydrated) return;
+    setHydrated(true);
 
     if (draft.definition) {
       const rawNodes = (draft.definition.nodes || []) as Node[];
@@ -135,6 +143,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
       }));
       setNodes(safeNodes);
       setEdges(draft.definition.edges || []);
+      setViewport(readViewport(draft.definition.viewport));
     }
     if (draft.validationErrors) {
       const issues = draft.validationErrors.issues ?? [];
@@ -145,7 +154,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
       setValidationIssues(issues);
       setNodes((currentNodes) => updateValidationHighlights(currentNodes, issues));
     }
-  }, [draft, workflowId, setNodes, setEdges, setValidationIssues]);
+  }, [draft, hydrated, setNodes, setEdges, setValidationIssues]);
 
   // Synchronize node types definition into designer store
   useEffect(() => {
@@ -175,12 +184,28 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
     });
   }, [setNodes, setEdges]);
 
-  const handlePublish = async () => {
+  const runAfterSave = async (action: () => void | Promise<void>, saveRequired: boolean) => {
+    if (draftActionRef.current || applyingTemplate) return;
+    draftActionRef.current = true;
+    setDraftActionPending(true);
+    try {
+      if (saveRequired) {
+        try {
+          await forceSave();
+        } catch {
+          return; // The save failure is shown alongside the canvas.
+        }
+      }
+      await action();
+    } finally {
+      draftActionRef.current = false;
+      setDraftActionPending(false);
+    }
+  };
+
+  const handlePublish = () => runAfterSave(async () => {
     setPublishValidation(null);
     setValidationDialogOpen(false);
-
-    // Ensure latest changes are saved first
-    await forceSave();
 
     try {
       const published = await publishWorkflowMutation.mutateAsync(workflowId);
@@ -219,7 +244,12 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         setValidationDialogOpen(true);
       }
     }
+  }, true);
+
+  const leaveDesigner = (navigateAway: () => void) => {
+    void runAfterSave(navigateAway, hasUnsavedChanges || isSaving || saveFailed);
   };
+  const viewVersions = () => leaveDesigner(() => navigate(`/workflows/${workflowId}/versions`));
 
   const handleFocusNode = useCallback(
     (nodeId: string) => {
@@ -238,8 +268,8 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
   );
 
   const handleRestoreSuccess = useCallback(
-    (definition: { nodes?: Node[]; edges?: Edge[] } | unknown) => {
-      const def = definition as { nodes?: Node[]; edges?: Edge[] };
+    (definition: unknown) => {
+      const def = definition as { nodes?: Node[]; edges?: Edge[]; viewport?: Viewport } | null;
       if (def?.nodes) {
         const safeNodes = def.nodes.map((n, idx) => ({
           ...n,
@@ -248,12 +278,15 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         setNodes(safeNodes);
       }
       if (def?.edges) setEdges(def.edges);
+      const restoredViewport = readViewport(def?.viewport) ?? { x: 0, y: 0, zoom: 1 };
+      setViewport(restoredViewport);
+      void moveViewport(restoredViewport);
       setPublishValidation(null);
       setValidationDialogOpen(false);
       useDesignerStore.getState().setValidationIssues([]);
       setNodes((currentNodes) => updateValidationHighlights(currentNodes, []));
     },
-    [setNodes, setEdges],
+    [setNodes, setEdges, moveViewport],
   );
 
   const applyTemplate = useCallback(
@@ -267,6 +300,9 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         useDesignerStore.getState().setSelectedNodeId(null);
         await forceSave(nextNodes, nextEdges);
         setPendingTemplate(null);
+        return true;
+      } catch {
+        return false; // Keep the canvas and let the user retry saving.
       } finally {
         setApplyingTemplate(false);
       }
@@ -280,8 +316,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         setPendingTemplate(template);
         return false;
       }
-      await applyTemplate(template);
-      return true;
+      return applyTemplate(template);
     },
     [applyTemplate, nodes.length],
   );
@@ -314,17 +349,22 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         workflowId={workflowId}
         nodes={nodes}
         edges={edges}
+        viewport={viewport}
+        onViewportChange={setViewport}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         setNodes={setNodes}
         setEdges={setEdges}
         onNodeDataChange={handleNodeDataChange}
-        onBack={onBack}
+        onBack={() => leaveDesigner(onBack)}
         isSaving={isSaving}
+        saveFailed={saveFailed}
+        hasUnsavedChanges={hasUnsavedChanges}
+        draftActionPending={draftActionPending}
         onPublish={handlePublish}
         isPublishing={isPublishing}
         onOpenHistory={() => setHistoryOpen(true)}
-        onViewVersions={() => navigate(`/workflows/${workflowId}/versions`)}
+        onViewVersions={viewVersions}
         validationIssuesCount={
           publishValidation
             ? Math.max(publishValidation.issues.length, publishValidation.message ? 1 : 0)
@@ -345,7 +385,7 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
         onClose={() => setPublishSuccessInfo(null)}
         onViewVersions={() => {
           setPublishSuccessInfo(null);
-          navigate(`/workflows/${workflowId}/versions`);
+          viewVersions();
         }}
       />
 
@@ -362,9 +402,11 @@ function DesignerPageInner({ workflowId: propWorkflowId, onBack: propOnBack }: D
 }
 
 export function DesignerPage(props: DesignerPageProps) {
+  const params = useParams<{ workflowId: string }>();
+  const workflowId = props.workflowId || params.workflowId || '';
   return (
-    <ReactFlowProvider>
-      <DesignerPageInner {...props} />
+    <ReactFlowProvider key={workflowId}>
+      <DesignerPageInner {...props} workflowId={workflowId} />
     </ReactFlowProvider>
   );
 }

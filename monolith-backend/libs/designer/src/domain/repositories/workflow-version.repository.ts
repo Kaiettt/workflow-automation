@@ -6,5 +6,5 @@ export abstract class WorkflowVersionRepository {
   abstract findLatestByWorkflowId(
     workflowId: string,
   ): Promise<WorkflowVersion | null>;
-  abstract save(version: WorkflowVersion): Promise<void>;
+  abstract saveAsCurrent(version: WorkflowVersion): Promise<void>;
 }

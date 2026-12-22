@@ -1,6 +1,7 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { randomUUID } from 'node:crypto';
 import { UserRepository } from '../../domain/repositories/user.repository';
 import { RefreshTokenRepository } from '../../domain/repositories/refresh-token.repository';
 import { TokenResponseDto } from '../dtos/auth-result.dto';
@@ -75,15 +76,21 @@ export class RefreshTokenHandler implements ICommandHandler<
 
     const newRefreshToken = this.jwtService.sign(
       { sub: user.id, type: 'refresh', sessionVersion: user.sessionVersion },
-      { expiresIn: '7d' },
+      { expiresIn: '7d', jwtid: randomUUID() },
     );
 
     const sevenDaysInSeconds = 7 * 24 * 60 * 60;
-    await this.refreshTokenRepository.save(
-      user.id!,
+    const rotated = await this.refreshTokenRepository.rotate(
+      userId,
+      command.refreshToken,
       newRefreshToken,
       sevenDaysInSeconds,
     );
+    if (!rotated) {
+      throw new UnauthorizedException(
+        'Refresh token has been revoked or expired',
+      );
+    }
 
     return {
       accessToken: newAccessToken,

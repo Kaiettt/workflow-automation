@@ -54,6 +54,23 @@ export class RedisRefreshTokenRepository
     return storedToken === token;
   }
 
+  async rotate(
+    userId: string,
+    current: string,
+    replacement: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const updated = await this.redis.eval(
+      "if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end redis.call('set', KEYS[1], ARGV[2], 'EX', ARGV[3]) return 1",
+      1,
+      this.getKey(userId),
+      current,
+      replacement,
+      ttlSeconds,
+    );
+    return updated === 1;
+  }
+
   async revoke(userId: string): Promise<void> {
     const key = this.getKey(userId);
     await this.redis.del(key);

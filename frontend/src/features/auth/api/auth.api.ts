@@ -119,6 +119,10 @@ export const authApi = {
     }
   },
 
+  logout: async (): Promise<void> => {
+    await apiClient.post('/api/auth/logout', undefined, { timeout: 5000 });
+  },
+
   getMe: async (signal?: AbortSignal): Promise<{ success: boolean; data: User }> => {
     try {
       const res = await apiClient.get<{ success: boolean; data: User }>('/api/auth/me', { signal });

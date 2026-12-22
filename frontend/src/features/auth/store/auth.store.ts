@@ -6,6 +6,7 @@ interface AuthState {
   refreshToken: string | null;
   user: User | null;
   isAuthenticated: boolean;
+  sessionGeneration: number;
   login: (token: string, refreshToken: string, user: User) => void;
   setTokens: (token: string, refreshToken: string) => void;
   logout: () => void;
@@ -47,6 +48,7 @@ const getInitialState = (): {
 
 export const useAuthStore = create<AuthState>((set) => ({
   ...getInitialState(),
+  sessionGeneration: 0,
   updateUser: (user: User) => {
     localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
     set({ user });
@@ -56,12 +58,13 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.setItem(STORAGE_KEY_TOKEN, token);
     localStorage.setItem(STORAGE_KEY_REFRESH_TOKEN, refreshToken);
     localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(user));
-    set({
+    set((state) => ({
       token,
       refreshToken,
       user,
       isAuthenticated: true,
-    });
+      sessionGeneration: state.sessionGeneration + 1,
+    }));
   },
 
   setTokens: (token: string, refreshToken: string) => {
@@ -77,11 +80,12 @@ export const useAuthStore = create<AuthState>((set) => ({
     localStorage.removeItem(STORAGE_KEY_TOKEN);
     localStorage.removeItem(STORAGE_KEY_REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEY_USER);
-    set({
+    set((state) => ({
       token: null,
       refreshToken: null,
       user: null,
       isAuthenticated: false,
-    });
+      sessionGeneration: state.sessionGeneration + 1,
+    }));
   },
 }));

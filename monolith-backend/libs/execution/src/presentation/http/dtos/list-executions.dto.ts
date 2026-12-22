@@ -1,5 +1,14 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Max,
+  Min,
+} from 'class-validator';
+import { ExecutionStatus } from '../../../domain/constants/execution.constants';
 
 export class ListExecutionsDto {
   @IsUUID()
@@ -12,6 +21,18 @@ export class ListExecutionsDto {
   @IsOptional()
   @IsUUID()
   cursor?: string;
+
+  @IsOptional()
+  @IsEnum(ExecutionStatus)
+  status?: ExecutionStatus;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  from?: string;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  to?: string;
 
   @IsOptional()
   @Type(() => Number)

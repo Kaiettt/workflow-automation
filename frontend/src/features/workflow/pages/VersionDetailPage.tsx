@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNodesState, useEdgesState } from '@xyflow/react';
 import type { Node, Edge } from '@xyflow/react';
@@ -17,6 +17,8 @@ import { useWorkflowVersion } from '../hooks/useWorkflowVersions';
 import { useNodeTypes } from '../hooks/useWorkflowDraft';
 import { useExecutionMonitor } from '../hooks/useExecutionMonitor';
 import { ExecutionHistoryList } from '../components/ExecutionHistoryList';
+import { ExecutionHistoryFilterBar } from '../components/ExecutionHistoryFilterBar';
+import type { ExecutionHistoryFilters } from '../types/execution.types';
 import { mapExecutionNodeStates } from '../utils/execution-view.util';
 import { triggerService } from '../services/trigger.service';
 import type { ExecutionCanvasNodeData } from '../components/canvas/ExecutionCanvasNode';
@@ -47,6 +49,7 @@ export const VersionDetailPage: React.FC = () => {
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node<ExecutionCanvasNodeData>>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [historyFilters, setHistoryFilters] = useState<ExecutionHistoryFilters>();
 
   const {
     selectedExecutionId,
@@ -54,6 +57,8 @@ export const VersionDetailPage: React.FC = () => {
     executionResult,
     executionError,
     executionHistory,
+    executionHistoryError,
+    retryExecutionHistory,
     streamState,
     isPending,
     startExecutionError,
@@ -61,6 +66,7 @@ export const VersionDetailPage: React.FC = () => {
   } = useExecutionMonitor({
     workflowId,
     versionId,
+    historyFilters,
   });
 
   const definition = useMemo(() => {
@@ -190,6 +196,16 @@ export const VersionDetailPage: React.FC = () => {
               </Alert>
             )}
 
+            <ExecutionHistoryFilterBar onApply={setHistoryFilters} />
+            {executionHistoryError && (
+              <Alert variant="destructive" role="alert">
+                <AlertCircle className="size-4" />
+                <AlertTitle>Không tải được lịch sử lượt chạy.</AlertTitle>
+                <AlertDescription>
+                  <Button variant="outline" size="sm" onClick={retryExecutionHistory}>Tải lại lịch sử</Button>
+                </AlertDescription>
+              </Alert>
+            )}
             {executionHistory && (
               <ExecutionHistoryList
                 executions={executionHistory}
@@ -199,7 +215,7 @@ export const VersionDetailPage: React.FC = () => {
             )}
 
             {executionResult && (
-              <ExecutionResultStats executionResult={executionResult} />
+              <ExecutionResultStats key={executionResult.id} executionResult={executionResult} />
             )}
 
             <VersionCanvas

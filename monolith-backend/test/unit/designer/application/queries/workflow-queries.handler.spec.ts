@@ -33,7 +33,7 @@ describe('Workflow Queries Handlers', () => {
       findById: jest.fn(),
       findByWorkflowId: jest.fn(),
       findLatestByWorkflowId: jest.fn(),
-      save: jest.fn(),
+      saveAsCurrent: jest.fn(),
     };
   });
 

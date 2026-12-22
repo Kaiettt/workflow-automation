@@ -36,7 +36,7 @@ export function Sidebar() {
     nodes: nodeTypes.filter(
       (node) => {
         const description = node.description ?? '';
-        const terms = [node.displayName, description, nodeCatalogText(node.displayName), nodeCatalogText(description)];
+        const terms = [CATEGORY_LABELS[category], category, node.displayName, description, nodeCatalogText(node.displayName), nodeCatalogText(description)];
         return node.isCatalogVisible !== false && node.category === category &&
           terms.some((term) => term.toLocaleLowerCase('vi').includes(search));
       },

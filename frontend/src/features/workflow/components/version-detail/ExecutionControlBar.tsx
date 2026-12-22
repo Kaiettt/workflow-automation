@@ -50,7 +50,7 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
-        <Badge
+        {hasSelectedExecution && <Badge
           variant={
             streamState === 'connected'
               ? 'default'
@@ -65,7 +65,7 @@ export const ExecutionControlBar: React.FC<ExecutionControlBarProps> = ({
             : streamState === 'reconnecting'
               ? 'Đang kết nối lại'
               : 'Đã mất kết nối'}
-        </Badge>
+        </Badge>}
         {hasScheduleTrigger && (
           <Badge variant="secondary" className="gap-1.5 text-xs font-medium">
             <Clock className="size-3.5" />

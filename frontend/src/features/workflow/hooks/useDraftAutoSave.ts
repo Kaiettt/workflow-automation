@@ -1,5 +1,5 @@
-import { useEffect, useRef, useCallback } from 'react';
-import type { Node, Edge } from '@xyflow/react';
+import { useEffect, useRef, useCallback, useState } from 'react';
+import type { Node, Edge, Viewport } from '@xyflow/react';
 import { useDesignerStore } from '../store/designer.store';
 import { useWorkflowMutations } from './useWorkflowMutations';
 
@@ -7,25 +7,42 @@ export interface UseDraftAutoSaveOptions {
   workflowId: string;
   nodes: Node[];
   edges: Edge[];
+  viewport?: Viewport;
   loading?: boolean;
   debounceMs?: number;
+}
+
+const DEFAULT_VIEWPORT: Viewport = { x: 0, y: 0, zoom: 1 };
+
+interface DraftSnapshot {
+  nodes: Node[];
+  edges: Edge[];
+  viewport: Viewport;
+}
+
+function isSameSnapshot(a: DraftSnapshot | null, b: DraftSnapshot): boolean {
+  return a?.nodes === b.nodes && a.edges === b.edges && a.viewport === b.viewport;
 }
 
 export function useDraftAutoSave({
   workflowId,
   nodes,
   edges,
+  viewport = DEFAULT_VIEWPORT,
   loading = false,
   debounceMs = 2000,
 }: UseDraftAutoSaveOptions) {
   const { saveDraftMutation } = useWorkflowMutations();
   const setIsSaving = useDesignerStore((state) => state.setIsSaving);
   const isSaving = useDesignerStore((state) => state.isSaving);
+  const [lastSaved, setLastSaved] = useState<DraftSnapshot | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFirstLoad = useRef(true);
   const inFlightSaveRef = useRef<Promise<void> | null>(null);
-  const pendingSnapshotRef = useRef<{ nodes: Node[]; edges: Edge[] } | null>(null);
+  const savingSnapshotRef = useRef<DraftSnapshot | null>(null);
+  const pendingSnapshotRef = useRef<DraftSnapshot | null>(null);
   const mutateAsyncRef = useRef(saveDraftMutation.mutateAsync);
 
   useEffect(() => {
@@ -35,48 +52,51 @@ export function useDraftAutoSave({
   const saveDraft = useCallback(
     async (currentNodes: Node[], currentEdges: Edge[]) => {
       if (!workflowId) return;
+      const snapshot = { nodes: currentNodes, edges: currentEdges, viewport };
 
       if (inFlightSaveRef.current) {
-        pendingSnapshotRef.current = { nodes: currentNodes, edges: currentEdges };
+        if (!isSameSnapshot(pendingSnapshotRef.current ?? savingSnapshotRef.current, snapshot)) {
+          pendingSnapshotRef.current = snapshot;
+        }
         await inFlightSaveRef.current;
         return;
       }
 
-      const runSave = async (initialNodes: Node[], initialEdges: Edge[]) => {
+      const runSave = async (initialSnapshot: DraftSnapshot) => {
         setIsSaving(true);
-        let nextNodes = initialNodes;
-        let nextEdges = initialEdges;
+        let definition = initialSnapshot;
 
         try {
           while (true) {
+            savingSnapshotRef.current = definition;
             try {
-              const definition = {
-                nodes: nextNodes,
-                edges: nextEdges,
-                viewport: { x: 0, y: 0, zoom: 1 },
-              };
               await mutateAsyncRef.current({ id: workflowId, definition });
+              setLastSaved(definition);
+              setSaveFailed(false);
             } catch (error) {
-              console.error('Failed to save draft', error);
+              if (!pendingSnapshotRef.current) {
+                setSaveFailed(true);
+                throw error;
+              }
             }
 
             const queued = pendingSnapshotRef.current;
             if (!queued) break;
             pendingSnapshotRef.current = null;
-            nextNodes = queued.nodes;
-            nextEdges = queued.edges;
+            definition = queued;
           }
         } finally {
           inFlightSaveRef.current = null;
+          savingSnapshotRef.current = null;
           setIsSaving(false);
         }
       };
 
-      const promise = runSave(currentNodes, currentEdges);
+      const promise = runSave(snapshot);
       inFlightSaveRef.current = promise;
       await promise;
     },
-    [workflowId, setIsSaving],
+    [workflowId, setIsSaving, viewport],
   );
 
   const forceSave = useCallback(
@@ -94,6 +114,7 @@ export function useDraftAutoSave({
     if (loading) return;
     if (isFirstLoad.current) {
       isFirstLoad.current = false;
+      setLastSaved({ nodes, edges, viewport });
       return;
     }
 
@@ -102,7 +123,9 @@ export function useDraftAutoSave({
     }
 
     saveTimeoutRef.current = setTimeout(() => {
-      void saveDraft(nodes, edges);
+      saveTimeoutRef.current = null;
+      // saveDraft already exposes failed autosaves to the designer.
+      void saveDraft(nodes, edges).catch(() => undefined);
     }, debounceMs);
 
     return () => {
@@ -110,10 +133,12 @@ export function useDraftAutoSave({
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [nodes, edges, loading, debounceMs, saveDraft]);
+  }, [nodes, edges, viewport, loading, debounceMs, saveDraft]);
 
   return {
     isSaving,
+    saveFailed,
+    hasUnsavedChanges: lastSaved !== null && !isSameSnapshot(lastSaved, { nodes, edges, viewport }),
     forceSave,
     saveDraft,
   };
