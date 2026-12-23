@@ -550,7 +550,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
     draftRepo.drafts.set(workflowId, draft);
 
     await expect(
-      handler.execute(new PublishWorkflowCommand(workworkflowId, userId)),
+      handler.execute(new PublishWorkflowCommand(workflowId, userId)),
     ).rejects.toThrow(BadRequestException);
 
     expect(draft.validationErrors?.issues).toContainEqual(
@@ -621,7 +621,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
     draftRepo.drafts.set(workflowId, draft);
 
     await expect(
-      handler.execute(new PublishWorkflowCommand(workworkflowId, userId)),
+      handler.execute(new PublishWorkflowCommand(workflowId, userId)),
     ).rejects.toThrow(BadRequestException);
 
     expect(draft.validationErrors?.issues).toContainEqual(
