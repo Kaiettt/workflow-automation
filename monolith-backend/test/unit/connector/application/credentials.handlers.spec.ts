@@ -98,6 +98,38 @@ class MemoryCredentialRepository extends ConnectorCredentialRepository {
       ),
     );
   }
+
+  findStoredById(credentialId: string) {
+    const row = this.rows.find((item) => item.id === credentialId);
+    if (!row) return Promise.resolve(null);
+    return Promise.resolve({
+      id: row.id as string,
+      connectorId: row.connectorId,
+      ownerId: row.ownerId,
+      name: row.name,
+      connectorKey: 'google',
+      encryptedSecret: row.encryptedSecret,
+    });
+  }
+
+  updateSecret(credentialId: string, encryptedSecret: string): Promise<void> {
+    const row = this.rows.find((item) => item.id === credentialId);
+    if (row) {
+      const index = this.rows.indexOf(row);
+      this.rows[index] = new ConnectorCredential(
+        row.id,
+        row.connectorId,
+        row.ownerId,
+        row.name,
+        encryptedSecret,
+        row.lastTestedAt,
+        row.lastTestStatus,
+        row.createdAt,
+        row.updatedAt,
+      );
+    }
+    return Promise.resolve();
+  }
 }
 
 describe('credential handlers', () => {

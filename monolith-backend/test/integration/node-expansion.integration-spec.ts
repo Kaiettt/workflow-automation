@@ -4,7 +4,8 @@ import {
   CheckSheetsWriteHandler,
   CheckSheetsWriteQuery,
 } from '@app/integrations/application/queries/check-sheets-write.query';
-import { PrismaService } from '@app/database';
+import { CredentialVault } from '@app/connector/application/credential-vault';
+import { ConnectorCredentialRepository } from '@app/connector/domain/repositories/connector-credential.repository';
 import { EncryptionUtil } from '@app/shared/utils/encryption.util';
 
 it('G01 seeds twice with stable keys and preserves the existing Sheets definition', async () => {
@@ -43,16 +44,28 @@ it('G04 checks actual scope on the owner Google credential at publish', async ()
   const key = 'a'.repeat(64);
   process.env.ENCRYPTION_KEY = key;
   try {
-    const findFirst = jest.fn();
-    const handler = new CheckSheetsWriteHandler({
-      connectorCredential: { findFirst },
-    } as unknown as PrismaService);
+    const findStoredById = jest.fn();
+    const credentialRepository = {
+      findStoredById,
+      save: jest.fn(),
+      create: jest.fn(),
+      findByOwnerAndConnector: jest.fn(),
+      updateSecret: jest.fn(),
+    } as unknown as ConnectorCredentialRepository;
+    const handler = new CheckSheetsWriteHandler(
+      new CredentialVault(credentialRepository),
+    );
     const query = new CheckSheetsWriteQuery(
       '33333333-3333-3333-3333-333333333331',
       'owner',
     );
     for (const suffix of ['.readonly', '']) {
-      findFirst.mockResolvedValueOnce({
+      findStoredById.mockResolvedValueOnce({
+        id: query.credentialId,
+        connectorId: 'google-connector',
+        ownerId: 'owner',
+        name: 'Google credential',
+        connectorKey: 'google',
         encryptedSecret: EncryptionUtil.encrypt(
           JSON.stringify({
             scope: 'https://www.googleapis.com/auth/spreadsheets' + suffix,
@@ -62,15 +75,23 @@ it('G04 checks actual scope on the owner Google credential at publish', async ()
       });
       expect(await handler.execute(query)).toBe(suffix === '');
     }
-    expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          ownerId: 'owner',
-          connector: { key: 'google' },
-          id: query.credentialId,
-        },
-      }),
-    );
+
+    findStoredById.mockResolvedValueOnce({
+      id: query.credentialId,
+      connectorId: 'google-connector',
+      ownerId: 'another-owner',
+      name: 'Google credential',
+      connectorKey: 'google',
+      encryptedSecret: EncryptionUtil.encrypt(
+        JSON.stringify({
+          scope: 'https://www.googleapis.com/auth/spreadsheets',
+        }),
+        key,
+      ),
+    });
+    expect(await handler.execute(query)).toBe(false);
+
+    expect(findStoredById).toHaveBeenCalledWith(query.credentialId);
   } finally {
     if (original === undefined) delete process.env.ENCRYPTION_KEY;
     else process.env.ENCRYPTION_KEY = original;

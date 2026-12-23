@@ -125,6 +125,9 @@ class InMemoryWorkflowVersionRepo extends WorkflowVersionRepository {
     return list.length > 0 ? list[list.length - 1] : null;
   });
   findByWorkflowIdAndVersionNumber = jest.fn();
+  restoreVersion = jest.fn(async () => ({
+    draftUpdatedAt: new Date(),
+  }));
 }
 
 describe('PublishWorkflowHandler (TDD)', () => {
@@ -445,7 +448,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
     );
     draftRepo.drafts.set(
       workflowId,
-      WorkflowDraft.create(workflowId, validDefinition),
+      WorkflowDraft.create(workworkflowId, validDefinition),
     );
     const catalog = queryBus.execute.getMockImplementation() as (
       query: unknown,
@@ -547,7 +550,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
     draftRepo.drafts.set(workflowId, draft);
 
     await expect(
-      handler.execute(new PublishWorkflowCommand(workflowId, userId)),
+      handler.execute(new PublishWorkflowCommand(workworkflowId, userId)),
     ).rejects.toThrow(BadRequestException);
 
     expect(draft.validationErrors?.issues).toContainEqual(
