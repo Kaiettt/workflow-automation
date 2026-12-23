@@ -448,7 +448,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
     );
     draftRepo.drafts.set(
       workflowId,
-      WorkflowDraft.create(workworkflowId, validDefinition),
+      WorkflowDraft.create(workflowId, validDefinition),
     );
     const catalog = queryBus.execute.getMockImplementation() as (
       query: unknown,
@@ -621,7 +621,7 @@ describe('PublishWorkflowHandler (TDD)', () => {
     draftRepo.drafts.set(workflowId, draft);
 
     await expect(
-      handler.execute(new PublishWorkflowCommand(workflowId, userId)),
+      handler.execute(new PublishWorkflowCommand(workworkflowId, userId)),
     ).rejects.toThrow(BadRequestException);
 
     expect(draft.validationErrors?.issues).toContainEqual(
