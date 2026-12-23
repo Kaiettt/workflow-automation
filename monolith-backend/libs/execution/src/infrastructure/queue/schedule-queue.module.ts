@@ -49,61 +49,81 @@ export class BullMqScheduleRegistrar implements ScheduleRegistrar {
     versionId: string,
     nodes: ScheduleNodeSpec[],
   ): Promise<void> {
-    const prefix = `schedule:${workflowId}:`;
-
-    // Remove all existing schedulers for this workflow first so switching a
-    // node between interval (`every`) and cron (`pattern`) starts cleanly.
-    const existing = await this.queue.getJobSchedulers(0, -1);
-    for (const item of existing) {
-      if (item.key.startsWith(prefix)) {
-        await this.queue.removeJobScheduler(item.key);
-      }
-    }
+    await this.removeWorkflowSchedules(workflowId);
 
     for (const node of nodes) {
-      const parsed = parseScheduleConfig(node.config);
-      if (!parsed.ok) {
-        throw new Error(parsed.errors.map((e) => e.message).join('; '));
-      }
-
-      const repeatOpts =
-        parsed.value.mode === 'interval'
-          ? { every: parsed.value.everyMs }
-          : {
-              pattern: parsed.value.cronExpression,
-              tz: parsed.value.timezone,
-            };
-
-      const job = await this.queue.upsertJobScheduler(
-        schedulerKey(workflowId, node.id),
-        repeatOpts,
-        {
-          name: 'tick',
-          data: {
-            workflowId,
-            versionId,
-            nodeId: node.id,
-            mode: parsed.value.mode,
-            timezone: parsed.value.timezone,
-          },
-        },
-      );
-      const nextAt = job?.timestamp
-        ? new Date(job.timestamp + (job.delay ?? 0)).toISOString()
-        : 'unknown';
-      this.logger.log(
-        `Registered scheduler ${schedulerKey(workflowId, node.id)} (${JSON.stringify(repeatOpts)}, nextRunAt=${nextAt})`,
-      );
+      const schedule = this.parseSchedule(node);
+      await this.upsertNodeSchedule(workflowId, versionId, node, schedule);
     }
   }
 
   async removeWorkflowSchedules(workflowId: string): Promise<void> {
-    const prefix = `schedule:${workflowId}:`;
-    const existing = await this.queue.getJobSchedulers(0, -1);
-    for (const item of existing) {
-      if (item.key.startsWith(prefix)) {
-        await this.queue.removeJobScheduler(item.key);
+    const prefix = this.workflowSchedulerPrefix(workflowId);
+    const schedulers = await this.queue.getJobSchedulers(0, -1);
+
+    for (const scheduler of schedulers) {
+      if (scheduler.key.startsWith(prefix)) {
+        await this.queue.removeJobScheduler(scheduler.key);
       }
     }
+  }
+
+  private parseSchedule(node: ScheduleNodeSpec): {
+    mode: ScheduleMode;
+    timezone: string;
+    repeatOptions: { every: number } | { pattern: string; tz: string };
+  } {
+    const parsed = parseScheduleConfig(node.config);
+    if (!parsed.ok) {
+      throw new Error(parsed.errors.map((error) => error.message).join('; '));
+    }
+
+    const schedule = parsed.value;
+    return {
+      mode: schedule.mode,
+      timezone: schedule.timezone,
+      repeatOptions:
+        schedule.mode === 'interval'
+          ? { every: schedule.everyMs ?? 0 }
+          : { pattern: schedule.cronExpression ?? '', tz: schedule.timezone },
+    };
+  }
+
+  private async upsertNodeSchedule(
+    workflowId: string,
+    versionId: string,
+    node: ScheduleNodeSpec,
+    schedule: {
+      mode: ScheduleMode;
+      timezone: string;
+      repeatOptions: { every: number } | { pattern: string; tz: string };
+    },
+  ): Promise<void> {
+    const key = schedulerKey(workflowId, node.id);
+    const job = await this.queue.upsertJobScheduler(
+      key,
+      schedule.repeatOptions,
+      {
+        name: 'tick',
+        data: {
+          workflowId,
+          versionId,
+          nodeId: node.id,
+          mode: schedule.mode,
+          timezone: schedule.timezone,
+        },
+      },
+    );
+
+    const nextRunAt = job?.timestamp
+      ? new Date(job.timestamp + (job.delay ?? 0)).toISOString()
+      : 'unknown';
+    this.logger.log(
+      `Registered scheduler ${key} (${JSON.stringify(schedule.repeatOptions)}, nextRunAt=${nextRunAt})`,
+    );
+  }
+
+  private workflowSchedulerPrefix(workflowId: string): string {
+    return `schedule:${workflowId}:`;
   }
 }

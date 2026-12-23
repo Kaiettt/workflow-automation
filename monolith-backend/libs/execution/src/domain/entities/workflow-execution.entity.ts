@@ -44,30 +44,50 @@ export interface GraphPlan {
 // draws them), so the order is rebuilt from the graph: one start node, no
 // cycles; a node may fan out to several nodes and several nodes may join.
 export function buildGraphPlan(definition: unknown): GraphPlan {
-  if (!definition || typeof definition !== 'object')
-    throw new Error('Workflow definition is invalid');
-  const graph = definition as Partial<WorkflowDefinition>;
-  if (!Array.isArray(graph.edges) || graph.edges.length === 0)
-    throw new Error('Workflow definition must contain a non-empty edge chain');
-  if (!Array.isArray(graph.nodes))
-    throw new Error('Workflow definition must contain nodes');
+  const graph = readWorkflowDefinition(definition);
+  const graphNodes = buildGraphNodes(graph);
 
-  const nodeIds = new Set(graph.nodes.map((node) => node.id));
+  validateMergeInputs(graph.nodes, graphNodes.incoming);
+
+  const startNodeId = findStartNode(graphNodes.incoming, graphNodes.involved);
+  const order = buildTopologicalOrder(
+    startNodeId,
+    graphNodes.outgoing,
+    graphNodes.incoming,
+    graphNodes.involved,
+  );
+
+  return { order, incoming: graphNodes.incoming };
+}
+
+function readWorkflowDefinition(definition: unknown): WorkflowDefinition {
+  if (!definition || typeof definition !== 'object') {
+    throw new Error('Workflow definition is invalid');
+  }
+
+  const graph = definition as Partial<WorkflowDefinition>;
+  if (!Array.isArray(graph.edges) || graph.edges.length === 0) {
+    throw new Error('Workflow definition must contain a non-empty edge chain');
+  }
+  if (!Array.isArray(graph.nodes)) {
+    throw new Error('Workflow definition must contain nodes');
+  }
+  return graph as WorkflowDefinition;
+}
+
+function buildGraphNodes(definition: WorkflowDefinition): {
+  incoming: Map<string, WorkflowEdge[]>;
+  outgoing: Map<string, string[]>;
+  involved: Set<string>;
+} {
+  const nodeIds = new Set(definition.nodes.map((node) => node.id));
   const incoming = new Map<string, WorkflowEdge[]>();
   const outgoing = new Map<string, string[]>();
   const involved = new Set<string>();
-  for (const edge of graph.edges) {
-    if (
-      !edge ||
-      typeof edge.source !== 'string' ||
-      typeof edge.target !== 'string'
-    ) {
-      throw new Error('Workflow edges must connect two nodes');
-    }
-    for (const id of [edge.source, edge.target]) {
-      if (!nodeIds.has(id))
-        throw new Error(`Workflow edge references missing node: ${id}`);
-    }
+
+  for (const edge of definition.edges) {
+    validateEdgeNodes(edge, nodeIds);
+
     incoming.set(edge.target, [...(incoming.get(edge.target) ?? []), edge]);
     outgoing.set(edge.source, [
       ...(outgoing.get(edge.source) ?? []),
@@ -77,34 +97,83 @@ export function buildGraphPlan(definition: unknown): GraphPlan {
     involved.add(edge.target);
   }
 
-  for (const node of graph.nodes) {
+  return { incoming, outgoing, involved };
+}
+
+function validateEdgeNodes(
+  edge: WorkflowEdge,
+  nodeIds: ReadonlySet<string>,
+): void {
+  if (
+    !edge ||
+    typeof edge.source !== 'string' ||
+    typeof edge.target !== 'string'
+  ) {
+    throw new Error('Workflow edges must connect two nodes');
+  }
+
+  for (const nodeId of [edge.source, edge.target]) {
+    if (!nodeIds.has(nodeId)) {
+      throw new Error(`Workflow edge references missing node: ${nodeId}`);
+    }
+  }
+}
+
+function validateMergeInputs(
+  nodes: readonly WorkflowNode[],
+  incoming: ReadonlyMap<string, readonly WorkflowEdge[]>,
+): void {
+  for (const node of nodes) {
     if (
       node.data?.key === MERGE_KEY &&
       !validMergeInputs(incoming.get(node.id) ?? [])
-    )
+    ) {
       throw new Error('Hợp nhất cần đúng một dây vào mỗi cổng Trái và Phải.');
-  }
-  const starts = [...involved].filter((id) => !incoming.has(id));
-  if (starts.length === 0)
-    throw new Error('Workflow edges must not contain a cycle');
-  if (starts.length > 1)
-    throw new Error('Workflow must have exactly one start node');
-
-  const waiting = new Map(
-    [...incoming].map(([id, edges]) => [id, edges.length]),
-  );
-  const order: string[] = [];
-  const ready = [starts[0]];
-  while (ready.length > 0) {
-    const id = ready.shift()!;
-    order.push(id);
-    for (const target of outgoing.get(id) ?? []) {
-      const left = (waiting.get(target) ?? 0) - 1;
-      waiting.set(target, left);
-      if (left === 0) ready.push(target);
     }
   }
-  if (order.length !== involved.size)
+}
+
+function findStartNode(
+  incoming: ReadonlyMap<string, readonly WorkflowEdge[]>,
+  involved: ReadonlySet<string>,
+): string {
+  const startNodes = [...involved].filter((nodeId) => !incoming.has(nodeId));
+
+  if (startNodes.length === 0) {
     throw new Error('Workflow edges must not contain a cycle');
-  return { order, incoming };
+  }
+  if (startNodes.length > 1) {
+    throw new Error('Workflow must have exactly one start node');
+  }
+  return startNodes[0];
+}
+
+function buildTopologicalOrder(
+  startNodeId: string,
+  outgoing: ReadonlyMap<string, readonly string[]>,
+  incoming: ReadonlyMap<string, readonly WorkflowEdge[]>,
+  involved: ReadonlySet<string>,
+): string[] {
+  const remainingIncomingCount = new Map(
+    [...incoming].map(([nodeId, edges]) => [nodeId, edges.length]),
+  );
+  const order: string[] = [];
+  const ready = [startNodeId];
+
+  while (ready.length > 0) {
+    const nodeId = ready.shift();
+    if (!nodeId) break;
+
+    order.push(nodeId);
+    for (const targetNodeId of outgoing.get(nodeId) ?? []) {
+      const remaining = (remainingIncomingCount.get(targetNodeId) ?? 0) - 1;
+      remainingIncomingCount.set(targetNodeId, remaining);
+      if (remaining === 0) ready.push(targetNodeId);
+    }
+  }
+
+  if (order.length !== involved.size) {
+    throw new Error('Workflow edges must not contain a cycle');
+  }
+  return order;
 }

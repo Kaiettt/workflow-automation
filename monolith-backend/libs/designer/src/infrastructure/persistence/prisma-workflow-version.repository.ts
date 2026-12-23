@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { WorkflowVersionRepository } from '../../domain/repositories/workflow-version.repository';
+import {
+  RestoreWorkflowVersionInput,
+  RestoreWorkflowVersionResult,
+  WorkflowVersionRepository,
+} from '../../domain/repositories/workflow-version.repository';
 import { WorkflowVersion } from '../../domain/entities/workflow-version.entity';
 import { PrismaService } from '@app/database/prisma/prisma.service';
 import { WorkflowVersionMapper } from './mappers/workflow-version.mapper';
@@ -72,5 +76,77 @@ export class PrismaWorkflowVersionRepository implements WorkflowVersionRepositor
       }
       throw error;
     }
+  }
+
+  async restoreVersion(
+    input: RestoreWorkflowVersionInput,
+  ): Promise<RestoreWorkflowVersionResult> {
+    return this.prisma.$transaction(async (tx) => {
+      let newPublishedVersionNumber: number | undefined;
+      let newPublishedVersionId: string | undefined;
+      let backupWorkflowId: string | undefined;
+
+      if (input.publishCurrentDraft && input.currentDefinition !== null) {
+        const maxVersion = await tx.workflowVersion.aggregate({
+          where: { workflowId: input.workflowId },
+          _max: { versionNumber: true },
+        });
+        const nextVersionNumber = (maxVersion._max.versionNumber ?? 0) + 1;
+        const published = await tx.workflowVersion.create({
+          data: {
+            workflowId: input.workflowId,
+            versionNumber: nextVersionNumber,
+            definition: input.currentDefinition as Prisma.InputJsonValue,
+            publishedById: input.userId,
+          },
+        });
+        newPublishedVersionNumber = published.versionNumber;
+        newPublishedVersionId = published.id;
+
+        await tx.workflow.update({
+          where: { id: input.workflowId },
+          data: { currentVersionId: published.id },
+        });
+      }
+
+      if (input.createBackup && input.currentDefinition !== null) {
+        const backup = await tx.workflow.create({
+          data: {
+            name:
+              input.backupWorkflowName ||
+              `[Backup] ${input.workflowName} - ${new Date().toISOString()}`,
+            ownerId: input.ownerId,
+            status: 'DRAFT',
+            draft: {
+              create: {
+                definition: input.currentDefinition as Prisma.InputJsonValue,
+              },
+            },
+          },
+        });
+        backupWorkflowId = backup.id;
+      }
+
+      const updatedDraft = await tx.workflowDraft.upsert({
+        where: { workflowId: input.workflowId },
+        update: {
+          definition: input.targetVersion.definition as Prisma.InputJsonValue,
+          validationErrors: Prisma.JsonNull,
+          updatedAt: new Date(),
+        },
+        create: {
+          workflowId: input.workflowId,
+          definition: input.targetVersion.definition as Prisma.InputJsonValue,
+          updatedAt: new Date(),
+        },
+      });
+
+      return {
+        newPublishedVersionNumber,
+        newPublishedVersionId,
+        backupWorkflowId,
+        draftUpdatedAt: updatedDraft.updatedAt,
+      };
+    });
   }
 }

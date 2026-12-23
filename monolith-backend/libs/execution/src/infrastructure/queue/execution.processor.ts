@@ -11,6 +11,7 @@ import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { ExecutionRepository } from '../../domain/repositories/execution.repository';
 import { ExecutionStatus } from '../../domain/constants/execution.constants';
+import { WorkflowVersionForExecution } from '../../domain/models/execution.types';
 import { QueuedExecutionJob } from '../../application/ports/execution-queue.port';
 import { WorkflowEngine } from '../../application/services/workflow-engine';
 import {
@@ -125,53 +126,85 @@ export class ExecutionProcessor
 
   async process(job: Job<QueuedExecutionJob>): Promise<ExecutionStatus> {
     const { executionId, workflowVersionId, triggerItems } = job.data;
-    if (job.data.waitToken) return this.resume(executionId, job.data.waitToken);
-    const startedAt = new Date();
+    if (job.data.waitToken) {
+      return this.resume(executionId, job.data.waitToken);
+    }
 
-    // Only a QUEUED run starts; anything else already failed or is taken.
-    if (!(await this.repository.claimQueuedExecution(executionId, startedAt))) {
-      const current = await this.repository.findExecutionResult(executionId);
-      if (
-        current &&
-        typeof current === 'object' &&
-        'status' in current &&
-        current.status === ExecutionStatus.CANCELLED
-      ) {
-        await publishExecutionEventSafely(this.eventPublisher, {
-          event: 'execution.cancelled',
-          executionId,
-          status: ExecutionStatus.CANCELLED,
-          finishedAt: startedAt.toISOString(),
-          ts: startedAt.toISOString(),
-        });
-        return ExecutionStatus.CANCELLED;
-      }
-      this.logger.warn(`Execution ${executionId} is not queued any more`);
-      return ExecutionStatus.FAILED;
+    const startedAt = new Date();
+    if (!(await this.claimQueuedExecution(executionId, startedAt))) {
+      return this.handleExecutionNotClaimed(executionId, startedAt);
     }
 
     const version = await this.repository.findVersion(workflowVersionId);
     if (!version) {
-      await this.repository.finishExecution(
-        executionId,
-        ExecutionStatus.FAILED,
-        new Date(),
-        Date.now() - startedAt.getTime(),
-      );
+      await this.markMissingVersionFailed(executionId, startedAt);
       return ExecutionStatus.FAILED;
     }
 
-    try {
+    return this.runQueuedExecution(
+      executionId,
+      version,
+      triggerItems,
+      startedAt,
+    );
+  }
+
+  private async claimQueuedExecution(
+    executionId: string,
+    startedAt: Date,
+  ): Promise<boolean> {
+    return this.repository.claimQueuedExecution(executionId, startedAt);
+  }
+
+  private async handleExecutionNotClaimed(
+    executionId: string,
+    startedAt: Date,
+  ): Promise<ExecutionStatus> {
+    const current = await this.repository.findExecutionResult(executionId);
+    if (current?.status === ExecutionStatus.CANCELLED) {
       await publishExecutionEventSafely(this.eventPublisher, {
-        event: 'execution.started',
+        event: 'execution.cancelled',
         executionId,
-        workflowId: version.workflowId,
-        workflowVersionId: version.id,
-        status: ExecutionStatus.RUNNING,
-        startedAt: startedAt.toISOString(),
+        status: ExecutionStatus.CANCELLED,
+        finishedAt: startedAt.toISOString(),
         ts: startedAt.toISOString(),
       });
+      return ExecutionStatus.CANCELLED;
+    }
 
+    this.logger.warn(`Execution ${executionId} is not queued any more`);
+    return ExecutionStatus.FAILED;
+  }
+
+  private async markMissingVersionFailed(
+    executionId: string,
+    startedAt: Date,
+  ): Promise<void> {
+    await this.repository.finishExecution(
+      executionId,
+      ExecutionStatus.FAILED,
+      new Date(),
+      Date.now() - startedAt.getTime(),
+    );
+  }
+
+  private async runQueuedExecution(
+    executionId: string,
+    version: WorkflowVersionForExecution,
+    triggerItems: Job<QueuedExecutionJob>['data']['triggerItems'],
+    startedAt: Date,
+  ): Promise<ExecutionStatus> {
+    await publishExecutionEventSafely(this.eventPublisher, {
+      event: 'execution.started',
+      executionId,
+      workflowId: version.workflowId,
+      workflowVersionId: version.id,
+      status: ExecutionStatus.RUNNING,
+      startedAt: startedAt.toISOString(),
+      ts: startedAt.toISOString(),
+    });
+
+    try {
       return await this.engine.run(
         executionId,
         version,
@@ -179,7 +212,6 @@ export class ExecutionProcessor
         startedAt,
       );
     } catch (error) {
-      // engine.run already stored FAILED; keep the reason in the server log.
       this.logger.error(
         `Execution ${executionId} crashed: ${
           error instanceof Error ? error.message : String(error)

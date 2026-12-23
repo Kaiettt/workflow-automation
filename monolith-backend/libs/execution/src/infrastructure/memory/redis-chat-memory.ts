@@ -35,17 +35,21 @@ export class RedisChatMemory implements ChatMemoryPort, OnModuleDestroy {
       -limit,
       -1,
     );
-    return rows.flatMap((row) => {
-      try {
-        const message = JSON.parse(row) as Partial<ChatMessage>;
-        return (message.role === 'user' || message.role === 'assistant') &&
-          typeof message.content === 'string'
-          ? [{ role: message.role, content: message.content }]
-          : [];
-      } catch {
+    return rows.flatMap((row) => this.deserializeMessage(row));
+  }
+
+  private deserializeMessage(row: string): ChatMessage[] {
+    try {
+      const message = JSON.parse(row) as Partial<ChatMessage>;
+      if (
+        (message.role !== 'user' && message.role !== 'assistant') ||
+        typeof message.content !== 'string'
+      )
         return [];
-      }
-    });
+      return [{ role: message.role, content: message.content }];
+    } catch {
+      return [];
+    }
   }
 
   async append(

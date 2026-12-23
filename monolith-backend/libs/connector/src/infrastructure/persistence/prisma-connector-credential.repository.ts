@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@app/database';
-import { ConnectorCredentialRepository } from '../../domain/repositories/connector-credential.repository';
+import {
+  ConnectorCredentialRepository,
+  StoredConnectorCredentialRecord,
+} from '../../domain/repositories/connector-credential.repository';
 import { ConnectorCredential } from '../../domain/entities/connector-credential.entity';
 import { ConnectorCredentialMapper } from './mappers/connector-credential.mapper';
 
@@ -20,7 +23,7 @@ export class PrismaConnectorCredentialRepository implements ConnectorCredentialR
   async create(credential: ConnectorCredential): Promise<ConnectorCredential> {
     const data = ConnectorCredentialMapper.toPersistence(credential);
     const created = await this.prisma.connectorCredential.create({
-      data: data,
+      data,
     });
     return ConnectorCredentialMapper.toDomain(created);
   }
@@ -34,5 +37,34 @@ export class PrismaConnectorCredentialRepository implements ConnectorCredentialR
       orderBy: { createdAt: 'desc' },
     });
     return rows.map((row) => ConnectorCredentialMapper.toDomain(row));
+  }
+
+  async findStoredById(
+    credentialId: string,
+  ): Promise<StoredConnectorCredentialRecord | null> {
+    const row = await this.prisma.connectorCredential.findUnique({
+      where: { id: credentialId },
+      include: { connector: { select: { key: true } } },
+    });
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      connectorId: row.connectorId,
+      ownerId: row.ownerId,
+      name: row.name,
+      connectorKey: row.connector.key,
+      encryptedSecret: row.encryptedSecret,
+    };
+  }
+
+  async updateSecret(
+    credentialId: string,
+    encryptedSecret: string,
+  ): Promise<void> {
+    await this.prisma.connectorCredential.update({
+      where: { id: credentialId },
+      data: { encryptedSecret },
+    });
   }
 }

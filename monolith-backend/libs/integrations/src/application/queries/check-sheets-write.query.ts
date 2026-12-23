@@ -1,7 +1,6 @@
 import { hasGoogleSheetsWriteScope } from '@app/shared/utils/google-oauth-scopes';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { PrismaService } from '@app/database';
-import { EncryptionUtil } from '@app/shared/utils/encryption.util';
+import { CredentialVault } from '@app/connector/application/credential-vault';
 export class CheckSheetsWriteQuery {
   constructor(
     readonly credentialId: string,
@@ -10,30 +9,19 @@ export class CheckSheetsWriteQuery {
 }
 @QueryHandler(CheckSheetsWriteQuery)
 export class CheckSheetsWriteHandler implements IQueryHandler<CheckSheetsWriteQuery> {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly credentialVault: CredentialVault) {}
+
   async execute({
     credentialId,
     ownerId,
   }: CheckSheetsWriteQuery): Promise<boolean> {
-    const key = process.env.ENCRYPTION_KEY;
-    if (
-      !key ||
-      !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(credentialId)
-    )
-      return false;
-    const row = await this.prisma.connectorCredential.findFirst({
-      where: { id: credentialId, ownerId, connector: { key: 'google' } },
-      select: { encryptedSecret: true },
-    });
-    if (!row) return false;
-    const secret: unknown = JSON.parse(
-      EncryptionUtil.decrypt(row.encryptedSecret, key),
+    const credential = await this.credentialVault.findOwned(
+      credentialId,
+      ownerId,
     );
-    return (
-      !!secret &&
-      typeof secret === 'object' &&
-      'scope' in secret &&
-      hasGoogleSheetsWriteScope(secret.scope)
-    );
+    if (!credential || credential.connectorKey !== 'google') return false;
+
+    const secret = credential.secret;
+    return 'scope' in secret && hasGoogleSheetsWriteScope(secret.scope);
   }
 }

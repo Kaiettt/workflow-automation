@@ -97,36 +97,18 @@ export class NodeRunner {
     await this.observer.notifyStarted(params, startedAt);
 
     try {
-      if (
-        this.nodeTypePolicy &&
-        !(await this.nodeTypePolicy.isExecutionAllowed(params.node.data.key))
-      ) {
-        throw new NodeTypeDisabledError(params.node.data.key);
-      }
-      const executor = this.executors.get(params.node.data?.key);
-      if (!executor) {
-        throw new Error(
-          `No executor registered for node key: ${String(params.node.data?.key)}`,
-        );
-      }
-
+      await this.ensureNodeTypeAllowed(params);
+      const executor = this.getExecutor(params);
       const rawConfig = this.configResolver.applyDefaults(
         params.node.data?.config,
         params.configSchema,
       );
-
-      const outputs =
-        executor.runMode === 'once'
-          ? !executor.resolveEach?.(rawConfig)
-            ? await this.onceStrategy.execute(executor, rawConfig, params)
-            : await this.onceStrategy.execute(
-                executor,
-                rawConfig,
-                params,
-                (progress) =>
-                  this.observer.saveProgress(params, startedAt, progress),
-              )
-          : await this.perItemStrategy.execute(executor, rawConfig, params);
+      const outputs = await this.executeWithStrategy(
+        executor,
+        rawConfig,
+        params,
+        startedAt,
+      );
 
       return await this.observer.notifyCompleted(
         params,
@@ -142,5 +124,49 @@ export class NodeRunner {
         new Date(),
       );
     }
+  }
+
+  private async ensureNodeTypeAllowed(params: NodeRunParams): Promise<void> {
+    if (
+      this.nodeTypePolicy &&
+      !(await this.nodeTypePolicy.isExecutionAllowed(params.node.data.key))
+    ) {
+      throw new NodeTypeDisabledError(params.node.data.key);
+    }
+  }
+
+  private getExecutor(params: NodeRunParams): INodeExecutor {
+    const executor = this.executors.get(params.node.data?.key);
+    if (!executor) {
+      throw new Error(
+        `No executor registered for node key: ${String(params.node.data?.key)}`,
+      );
+    }
+    return executor;
+  }
+
+  private async executeWithStrategy(
+    executor: INodeExecutor,
+    rawConfig: Record<string, unknown>,
+    params: NodeRunParams,
+    startedAt: Date,
+  ): Promise<Map<string, Item[]>> {
+    if (executor.runMode === 'once') {
+      const reportProgress = executor.resolveEach?.(rawConfig)
+        ? (progress: Record<string, unknown>) =>
+            this.observer.saveProgress(params, startedAt, progress)
+        : undefined;
+      if (reportProgress) {
+        return this.onceStrategy.execute(
+          executor,
+          rawConfig,
+          params,
+          reportProgress,
+        );
+      }
+      return this.onceStrategy.execute(executor, rawConfig, params);
+    }
+
+    return this.perItemStrategy.execute(executor, rawConfig, params);
   }
 }

@@ -10,6 +10,16 @@ import {
 
 const READ_PAGE_SIZE = 20;
 
+const NOTIFICATION_RECORD_SELECT = {
+  id: true,
+  type: true,
+  title: true,
+  body: true,
+  targetId: true,
+  readAt: true,
+  createdAt: true,
+} as const;
+
 @Injectable()
 export class PrismaNotificationRepository implements NotificationRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -18,51 +28,47 @@ export class PrismaNotificationRepository implements NotificationRepository {
     input: NotificationInput,
   ): Promise<{ notification: NotificationRecord; created: boolean }> {
     try {
-      const notification = await this.prisma.notification.create({
-        data: {
-          userId: input.userId,
-          idempotencyKey: input.idempotencyKey,
-          type: input.type,
-          title: input.title,
-          body: input.body,
-          targetId: input.targetId,
-        },
-        select: {
-          id: true,
-          type: true,
-          title: true,
-          body: true,
-          targetId: true,
-          readAt: true,
-          createdAt: true,
-        },
-      });
+      const notification = await this.createNotification(input);
       return { notification, created: true };
     } catch (error) {
-      if (
-        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-        error.code !== 'P2002'
-      )
-        throw error;
-      const notification = await this.prisma.notification.findUniqueOrThrow({
-        where: {
-          userId_idempotencyKey: {
-            userId: input.userId,
-            idempotencyKey: input.idempotencyKey,
-          },
-        },
-        select: {
-          id: true,
-          type: true,
-          title: true,
-          body: true,
-          targetId: true,
-          readAt: true,
-          createdAt: true,
-        },
-      });
+      if (!this.isUniqueConstraintConflict(error)) throw error;
+
+      const notification = await this.findByIdempotencyKey(input);
       return { notification, created: false };
     }
+  }
+
+  private createNotification(input: NotificationInput) {
+    return this.prisma.notification.create({
+      data: {
+        userId: input.userId,
+        idempotencyKey: input.idempotencyKey,
+        type: input.type,
+        title: input.title,
+        body: input.body,
+        targetId: input.targetId,
+      },
+      select: NOTIFICATION_RECORD_SELECT,
+    });
+  }
+
+  private isUniqueConstraintConflict(error: unknown): boolean {
+    return (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    );
+  }
+
+  private findByIdempotencyKey(input: NotificationInput) {
+    return this.prisma.notification.findUniqueOrThrow({
+      where: {
+        userId_idempotencyKey: {
+          userId: input.userId,
+          idempotencyKey: input.idempotencyKey,
+        },
+      },
+      select: NOTIFICATION_RECORD_SELECT,
+    });
   }
 
   async listInitial(userId: string): Promise<NotificationPage> {
@@ -70,30 +76,14 @@ export class PrismaNotificationRepository implements NotificationRepository {
       this.prisma.notification.findMany({
         where: { userId, readAt: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        select: {
-          id: true,
-          type: true,
-          title: true,
-          body: true,
-          targetId: true,
-          readAt: true,
-          createdAt: true,
-        },
+        select: NOTIFICATION_RECORD_SELECT,
       }),
       this.prisma.notification.count({ where: { userId, readAt: null } }),
       this.prisma.notification.findMany({
         where: { userId, readAt: { not: null } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: READ_PAGE_SIZE + 1,
-        select: {
-          id: true,
-          type: true,
-          title: true,
-          body: true,
-          targetId: true,
-          readAt: true,
-          createdAt: true,
-        },
+        select: NOTIFICATION_RECORD_SELECT,
       }),
     ]);
     const hasMore = read.length > READ_PAGE_SIZE;
@@ -123,15 +113,7 @@ export class PrismaNotificationRepository implements NotificationRepository {
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: READ_PAGE_SIZE + 1,
-      select: {
-        id: true,
-        type: true,
-        title: true,
-        body: true,
-        targetId: true,
-        readAt: true,
-        createdAt: true,
-      },
+      select: NOTIFICATION_RECORD_SELECT,
     });
     const hasMore = rows.length > READ_PAGE_SIZE;
     const items = rows.slice(0, READ_PAGE_SIZE);
@@ -152,15 +134,7 @@ export class PrismaNotificationRepository implements NotificationRepository {
     if (result.count === 0) return null;
     return this.prisma.notification.findFirst({
       where: { id, userId },
-      select: {
-        id: true,
-        type: true,
-        title: true,
-        body: true,
-        targetId: true,
-        readAt: true,
-        createdAt: true,
-      },
+      select: NOTIFICATION_RECORD_SELECT,
     });
   }
 

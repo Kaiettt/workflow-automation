@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/database';
+import { Inject, Injectable } from '@nestjs/common';
 import { EncryptionUtil } from '@app/shared/utils/encryption.util';
+import { ConnectorCredentialRepository } from '../domain/repositories/connector-credential.repository';
 
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -18,7 +18,10 @@ export interface StoredCredential {
 // webhooks, OAuth2, dynamic options). Secrets never leave the server.
 @Injectable()
 export class CredentialVault {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(ConnectorCredentialRepository)
+    private readonly credentialRepository: ConnectorCredentialRepository,
+  ) {}
 
   // The credential if it exists and belongs to `ownerId`, else null.
   async findOwned(
@@ -34,17 +37,14 @@ export class CredentialVault {
     if (typeof credentialId !== 'string' || !UUID_PATTERN.test(credentialId)) {
       return null;
     }
-    const row = await this.prisma.connectorCredential.findUnique({
-      where: { id: credentialId },
-      include: { connector: { select: { key: true } } },
-    });
+    const row = await this.credentialRepository.findStoredById(credentialId);
     if (!row) return null;
     return {
       id: row.id,
       connectorId: row.connectorId,
       ownerId: row.ownerId,
       name: row.name,
-      connectorKey: row.connector.key,
+      connectorKey: row.connectorKey,
       secret: JSON.parse(
         EncryptionUtil.decrypt(row.encryptedSecret, encryptionKey()),
       ) as Record<string, unknown>,
@@ -55,15 +55,10 @@ export class CredentialVault {
     credentialId: string,
     secret: Record<string, unknown>,
   ): Promise<void> {
-    await this.prisma.connectorCredential.update({
-      where: { id: credentialId },
-      data: {
-        encryptedSecret: EncryptionUtil.encrypt(
-          JSON.stringify(secret),
-          encryptionKey(),
-        ),
-      },
-    });
+    await this.credentialRepository.updateSecret(
+      credentialId,
+      EncryptionUtil.encrypt(JSON.stringify(secret), encryptionKey()),
+    );
   }
 }
 
