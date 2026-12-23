@@ -10,6 +10,7 @@ import {
   ConnectorPolicyPort,
   ConnectorPolicySnapshot,
 } from '../../application/ports/connector-policy.port';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class PrismaConnectorPolicyRepository extends ConnectorPolicyPort {
@@ -51,82 +52,147 @@ export class PrismaConnectorPolicyRepository extends ConnectorPolicyPort {
   async changePolicy(
     params: ChangeConnectorPolicyParams,
   ): Promise<ConnectorPolicySnapshot> {
-    const reason = params.reason?.trim();
-    if (!reason || reason.length < 5 || reason.length > 500) {
-      throw new BadRequestException('Reason must contain 5–500 characters');
-    }
+    const reason = this.validateReason(params.reason);
 
     return this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(7261102)::text`;
+      await this.acquirePolicyLock(tx);
 
-      const connector = await tx.connector.findUnique({
-        where: { id: params.connectorId },
-      });
-      if (!connector) {
-        throw new NotFoundException('Connector not found');
+      await this.assertConnectorExists(tx, params.connectorId);
+      const current = await this.getCurrentPolicy(tx, params.connectorId);
+      this.assertRevisionMatches(current, params.expectedRevision);
+
+      if (current.allowNewCredentials === params.allowNewCredentials) {
+        return current;
       }
 
-      const current = await tx.connectorPolicy.findUnique({
-        where: { connectorId: params.connectorId },
-      });
+      const updated = await this.persistPolicyChange(
+        tx,
+        params.connectorId,
+        params.allowNewCredentials,
+        current.revision,
+      );
+      await this.createPolicyAudit(tx, params, reason, current, updated);
 
-      const currentAllow = current ? current.allowNewCredentials : true;
-      const currentRevision = current ? current.revision : 0;
-
-      if (currentRevision !== params.expectedRevision) {
-        throw new ConflictException({
-          code: 'STALE_REVISION',
-          message: 'Policy changed; reload before continuing',
-        });
-      }
-
-      if (currentAllow === params.allowNewCredentials) {
-        return {
-          connectorId: params.connectorId,
-          allowNewCredentials: currentAllow,
-          revision: currentRevision,
-          updatedAt: current?.updatedAt ?? new Date(),
-        };
-      }
-
-      const updated = await tx.connectorPolicy.upsert({
-        where: { connectorId: params.connectorId },
-        create: {
-          connectorId: params.connectorId,
-          allowNewCredentials: params.allowNewCredentials,
-          revision: currentRevision + 1,
-        },
-        update: {
-          allowNewCredentials: params.allowNewCredentials,
-          revision: currentRevision + 1,
-        },
-      });
-
-      await tx.adminAuditEvent.create({
-        data: {
-          actorType: 'ADMIN',
-          actorId: params.adminId,
-          targetType: 'CONNECTOR',
-          targetId: params.connectorId,
-          action: 'CONNECTOR_POLICY_CHANGED',
-          reason,
-          before: {
-            allowNewCredentials: currentAllow,
-            revision: currentRevision,
-          },
-          after: {
-            allowNewCredentials: params.allowNewCredentials,
-            revision: updated.revision,
-          },
-        },
-      });
-
-      return {
-        connectorId: updated.connectorId,
-        allowNewCredentials: updated.allowNewCredentials,
-        revision: updated.revision,
-        updatedAt: updated.updatedAt,
-      };
+      return this.toSnapshot(updated);
     });
+  }
+
+  private validateReason(reason: string | undefined): string {
+    const normalizedReason = reason?.trim();
+    if (
+      !normalizedReason ||
+      normalizedReason.length < 5 ||
+      normalizedReason.length > 500
+    ) {
+      throw new BadRequestException('Reason must contain 5–500 characters');
+    }
+    return normalizedReason;
+  }
+
+  private async acquirePolicyLock(tx: Prisma.TransactionClient): Promise<void> {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(7261102)::text`;
+  }
+
+  private async assertConnectorExists(
+    tx: Prisma.TransactionClient,
+    connectorId: string,
+  ): Promise<void> {
+    const connector = await tx.connector.findUnique({
+      where: { id: connectorId },
+    });
+    if (!connector) {
+      throw new NotFoundException('Connector not found');
+    }
+  }
+
+  private async getCurrentPolicy(
+    tx: Prisma.TransactionClient,
+    connectorId: string,
+  ): Promise<ConnectorPolicySnapshot> {
+    const policy = await tx.connectorPolicy.findUnique({
+      where: { connectorId },
+    });
+
+    return policy
+      ? this.toSnapshot(policy)
+      : {
+          connectorId,
+          allowNewCredentials: true,
+          revision: 0,
+          updatedAt: new Date(),
+        };
+  }
+
+  private assertRevisionMatches(
+    current: ConnectorPolicySnapshot,
+    expectedRevision: number,
+  ): void {
+    if (current.revision !== expectedRevision) {
+      throw new ConflictException({
+        code: 'STALE_REVISION',
+        message: 'Policy changed; reload before continuing',
+      });
+    }
+  }
+
+  private persistPolicyChange(
+    tx: Prisma.TransactionClient,
+    connectorId: string,
+    allowNewCredentials: boolean,
+    currentRevision: number,
+  ) {
+    const revision = currentRevision + 1;
+    const data = { allowNewCredentials, revision };
+
+    return tx.connectorPolicy.upsert({
+      where: { connectorId },
+      create: { connectorId, ...data },
+      update: data,
+    });
+  }
+
+  private async createPolicyAudit(
+    tx: Prisma.TransactionClient,
+    params: ChangeConnectorPolicyParams,
+    reason: string,
+    current: ConnectorPolicySnapshot,
+    updated: {
+      connectorId: string;
+      allowNewCredentials: boolean;
+      revision: number;
+    },
+  ): Promise<void> {
+    await tx.adminAuditEvent.create({
+      data: {
+        actorType: 'ADMIN',
+        actorId: params.adminId,
+        targetType: 'CONNECTOR',
+        targetId: params.connectorId,
+        action: 'CONNECTOR_POLICY_CHANGED',
+        reason,
+        before: {
+          allowNewCredentials: current.allowNewCredentials,
+          revision: current.revision,
+        },
+        after: {
+          allowNewCredentials: updated.allowNewCredentials,
+          revision: updated.revision,
+        },
+      },
+    });
+  }
+
+  private toSnapshot(policy: {
+    connectorId: string;
+    allowNewCredentials: boolean;
+    revision: number;
+    updatedAt: Date;
+  }): ConnectorPolicySnapshot {
+    return {
+      connectorId: policy.connectorId,
+      allowNewCredentials: policy.allowNewCredentials,
+      revision: policy.revision,
+      updatedAt: policy.updatedAt,
+    };
   }
 }

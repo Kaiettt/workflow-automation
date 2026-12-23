@@ -17,36 +17,51 @@ export class VNPaySigner {
     receivedHash: string,
     hashSecret: string,
   ): boolean {
-    const filtered: Record<string, string | number> = {};
-    for (const [key, value] of Object.entries(params)) {
-      if (
-        key !== 'vnp_SecureHash' &&
-        key !== 'vnp_SecureHashType' &&
-        value !== null &&
-        value !== undefined &&
-        value !== ''
-      ) {
-        filtered[key] = value;
-      }
-    }
+    const filtered = this.filterSignatureParams(params);
     const calculatedHash = this.sign(filtered, hashSecret);
     return calculatedHash.toLowerCase() === (receivedHash || '').toLowerCase();
   }
 
+  private static filterSignatureParams(
+    params: Record<string, string | number>,
+  ): Record<string, string | number> {
+    return Object.fromEntries(
+      Object.entries(params).filter(
+        ([key, value]) =>
+          key !== 'vnp_SecureHash' &&
+          key !== 'vnp_SecureHashType' &&
+          value !== null &&
+          value !== undefined &&
+          value !== '',
+      ),
+    );
+  }
+
   static buildCanonicalQuery(params: Record<string, string | number>): string {
-    const sortedKeys = Object.keys(params)
+    const sortedKeys = this.getCanonicalKeys(params);
+    const parts = sortedKeys.map((key) =>
+      this.encodeQueryParameter(key, params[key]),
+    );
+    return parts.join('&');
+  }
+
+  private static getCanonicalKeys(
+    params: Record<string, string | number>,
+  ): string[] {
+    return Object.keys(params)
       .filter(
-        (k) =>
-          params[k] !== null && params[k] !== undefined && params[k] !== '',
+        (key) =>
+          params[key] !== null &&
+          params[key] !== undefined &&
+          params[key] !== '',
       )
       .sort();
+  }
 
-    const parts = sortedKeys.map((key) => {
-      const encodedKey = encodeURIComponent(key);
-      const encodedValue = encodeURIComponent(String(params[key]));
-      return `${encodedKey}=${encodedValue}`;
-    });
-
-    return parts.join('&');
+  private static encodeQueryParameter(
+    key: string,
+    value: string | number,
+  ): string {
+    return `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`;
   }
 }

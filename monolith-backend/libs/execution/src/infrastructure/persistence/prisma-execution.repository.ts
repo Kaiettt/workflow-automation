@@ -131,7 +131,22 @@ export class PrismaExecutionRepository implements ExecutionRepository {
   }
 
   async saveNodeLog(executionId: string, log: NodeLogRecord): Promise<void> {
-    const data = {
+    const data = this.buildNodeLogWriteData(log);
+
+    try {
+      await this.upsertNodeLog(executionId, log.nodeId, data);
+    } catch (error) {
+      await this.saveNodeLogWithoutUniqueConstraint(
+        executionId,
+        log.nodeId,
+        data,
+        error,
+      );
+    }
+  }
+
+  private buildNodeLogWriteData(log: NodeLogRecord) {
+    return {
       nodeKey: log.nodeKey,
       status: log.status,
       input: jsonValue(log.input),
@@ -147,36 +162,46 @@ export class PrismaExecutionRepository implements ExecutionRepository {
         ? log.finishedAt.getTime() - log.startedAt.getTime()
         : null,
     };
+  }
 
-    try {
-      await this.prisma.executionNodeLog.upsert({
-        where: { executionId_nodeId: { executionId, nodeId: log.nodeId } },
-        create: { executionId, nodeId: log.nodeId, ...data },
-        update: data,
-      });
-    } catch (error) {
-      // Fallback only if the database has not yet applied the unique constraint migration (Postgres 42P10)
-      const isMissingConstraint =
-        error instanceof Error && /42P10|ON CONFLICT/i.test(error.message);
-      if (!isMissingConstraint) {
-        throw error;
-      }
-      const existing = await this.prisma.executionNodeLog.findFirst({
-        where: { executionId, nodeId: log.nodeId },
-        select: { id: true },
-      });
+  private async upsertNodeLog(
+    executionId: string,
+    nodeId: string,
+    data: ReturnType<PrismaExecutionRepository['buildNodeLogWriteData']>,
+  ): Promise<void> {
+    await this.prisma.executionNodeLog.upsert({
+      where: { executionId_nodeId: { executionId, nodeId } },
+      create: { executionId, nodeId, ...data },
+      update: data,
+    });
+  }
 
-      if (existing) {
-        await this.prisma.executionNodeLog.update({
-          where: { id: existing.id },
-          data,
-        });
-      } else {
-        await this.prisma.executionNodeLog.create({
-          data: { executionId, nodeId: log.nodeId, ...data },
-        });
-      }
+  private async saveNodeLogWithoutUniqueConstraint(
+    executionId: string,
+    nodeId: string,
+    data: ReturnType<PrismaExecutionRepository['buildNodeLogWriteData']>,
+    error: unknown,
+  ): Promise<void> {
+    const isMissingConstraint =
+      error instanceof Error && /42P10|ON CONFLICT/i.test(error.message);
+    if (!isMissingConstraint) throw error;
+
+    const existing = await this.prisma.executionNodeLog.findFirst({
+      where: { executionId, nodeId },
+      select: { id: true },
+    });
+
+    if (existing) {
+      await this.prisma.executionNodeLog.update({
+        where: { id: existing.id },
+        data,
+      });
+      return;
     }
+
+    await this.prisma.executionNodeLog.create({
+      data: { executionId, nodeId, ...data },
+    });
   }
 
   async finishExecution(

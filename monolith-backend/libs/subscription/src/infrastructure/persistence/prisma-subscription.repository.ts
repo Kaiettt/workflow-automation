@@ -111,21 +111,24 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     usageId: string,
     triggerType: 'MANUAL' | 'WEBHOOK' | 'SCHEDULE',
   ): Promise<SubscriptionUsageModel> {
-    const updateData: Record<string, { increment: number }> = {
-      usedQuota: { increment: 1 },
-    };
-    if (triggerType === 'MANUAL') {
-      updateData.manualUsage = { increment: 1 };
-    } else if (triggerType === 'WEBHOOK') {
-      updateData.webhookUsage = { increment: 1 };
-    } else if (triggerType === 'SCHEDULE') {
-      updateData.scheduleUsage = { increment: 1 };
-    }
-
     return this.prisma.subscriptionUsage.update({
       where: { id: usageId },
-      data: updateData,
+      data: this.buildUsageIncrement(triggerType),
     });
+  }
+
+  private buildUsageIncrement(
+    triggerType: 'MANUAL' | 'WEBHOOK' | 'SCHEDULE',
+  ): Record<string, { increment: number }> {
+    const increment = { usedQuota: { increment: 1 } };
+
+    if (triggerType === 'MANUAL') {
+      return { ...increment, manualUsage: { increment: 1 } };
+    }
+    if (triggerType === 'WEBHOOK') {
+      return { ...increment, webhookUsage: { increment: 1 } };
+    }
+    return { ...increment, scheduleUsage: { increment: 1 } };
   }
 
   async reserveQuota(
@@ -236,73 +239,118 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
     totalQuota: number;
   }): Promise<{ previousPlanId: string | null; planId: string }> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const alreadyApplied =
-          await tx.subscriptionPaymentFulfillment.findUnique({
-            where: { orderCode: input.orderCode },
-          });
-        if (alreadyApplied) {
-          return {
-            previousPlanId: alreadyApplied.previousPlanId,
-            planId: alreadyApplied.planId ?? input.planId,
-          };
-        }
-
-        const subscription = await tx.subscription.findUnique({
-          where: { userId: input.userId },
-        });
-        if (!subscription) {
-          throw new Error(`Subscription not found for user ${input.userId}`);
-        }
-
-        await tx.subscriptionPaymentFulfillment.create({
-          data: {
-            orderCode: input.orderCode,
-            previousPlanId: subscription.planId,
-            planId: input.planId,
-          },
-        });
-        await tx.subscription.update({
-          where: { id: subscription.id },
-          data: {
-            planId: input.planId,
-            status: SubscriptionStatus.ACTIVE,
-            currentPeriodStart: input.periodStart,
-            currentPeriodEnd: input.periodEnd,
-            nextPlanId: null,
-            autoRenew: true,
-          },
-        });
-        await tx.subscriptionUsage.create({
-          data: {
-            subscriptionId: subscription.id,
-            periodStart: input.periodStart,
-            periodEnd: input.periodEnd,
-            totalQuota: input.totalQuota,
-            usedQuota: 0,
-            manualUsage: 0,
-            webhookUsage: 0,
-            scheduleUsage: 0,
-          },
-        });
-        return { previousPlanId: subscription.planId, planId: input.planId };
-      });
+      return await this.prisma.$transaction((tx) =>
+        this.applyPaidPlanInTransaction(tx, input),
+      );
     } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        const fulfillment =
-          await this.prisma.subscriptionPaymentFulfillment.findUniqueOrThrow({
-            where: { orderCode: input.orderCode },
-          });
-        return {
-          previousPlanId: fulfillment.previousPlanId,
-          planId: fulfillment.planId ?? input.planId,
-        };
-      }
-      throw error;
+      return this.resolvePaidPlanConflict(error, input);
     }
+  }
+
+  private async applyPaidPlanInTransaction(
+    tx: Prisma.TransactionClient,
+    input: {
+      userId: string;
+      planId: string;
+      orderCode: string;
+      periodStart: Date;
+      periodEnd: Date;
+      totalQuota: number;
+    },
+  ): Promise<{ previousPlanId: string | null; planId: string }> {
+    const alreadyApplied = await tx.subscriptionPaymentFulfillment.findUnique({
+      where: { orderCode: input.orderCode },
+    });
+    if (alreadyApplied) {
+      return {
+        previousPlanId: alreadyApplied.previousPlanId,
+        planId: alreadyApplied.planId ?? input.planId,
+      };
+    }
+
+    const subscription = await tx.subscription.findUnique({
+      where: { userId: input.userId },
+    });
+    if (!subscription) {
+      throw new Error(`Subscription not found for user ${input.userId}`);
+    }
+
+    await this.createPaidPlanFulfillment(tx, subscription.planId, input);
+    await this.activatePaidPlan(tx, subscription.id, input);
+    await this.createPaidPlanUsage(tx, subscription.id, input);
+
+    return { previousPlanId: subscription.planId, planId: input.planId };
+  }
+
+  private createPaidPlanFulfillment(
+    tx: Prisma.TransactionClient,
+    previousPlanId: string,
+    input: { orderCode: string; planId: string },
+  ) {
+    return tx.subscriptionPaymentFulfillment.create({
+      data: {
+        orderCode: input.orderCode,
+        previousPlanId,
+        planId: input.planId,
+      },
+    });
+  }
+
+  private activatePaidPlan(
+    tx: Prisma.TransactionClient,
+    subscriptionId: string,
+    input: { planId: string; periodStart: Date; periodEnd: Date },
+  ) {
+    return tx.subscription.update({
+      where: { id: subscriptionId },
+      data: {
+        planId: input.planId,
+        status: SubscriptionStatus.ACTIVE,
+        currentPeriodStart: input.periodStart,
+        currentPeriodEnd: input.periodEnd,
+        nextPlanId: null,
+        autoRenew: true,
+      },
+    });
+  }
+
+  private createPaidPlanUsage(
+    tx: Prisma.TransactionClient,
+    subscriptionId: string,
+    input: { periodStart: Date; periodEnd: Date; totalQuota: number },
+  ) {
+    return tx.subscriptionUsage.create({
+      data: {
+        subscriptionId,
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        totalQuota: input.totalQuota,
+        usedQuota: 0,
+        manualUsage: 0,
+        webhookUsage: 0,
+        scheduleUsage: 0,
+      },
+    });
+  }
+
+  private async resolvePaidPlanConflict(
+    error: unknown,
+    input: { orderCode: string; planId: string },
+  ): Promise<{ previousPlanId: string | null; planId: string }> {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const fulfillment =
+        await this.prisma.subscriptionPaymentFulfillment.findUniqueOrThrow({
+          where: { orderCode: input.orderCode },
+        });
+      return {
+        previousPlanId: fulfillment.previousPlanId,
+        planId: fulfillment.planId ?? input.planId,
+      };
+    }
+    throw error;
   }
 
   async applyDueLifecycleTransitions(
