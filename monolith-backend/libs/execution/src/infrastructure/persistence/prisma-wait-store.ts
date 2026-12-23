@@ -8,7 +8,8 @@ import {
   ResumeClaim,
 } from '../../application/ports/wait-store';
 import { QueuedExecutionJob } from '../../application/ports/execution-queue.port';
-const clear = {
+const WAIT_LEASE_MS = 120_000;
+const CLEAR_WAIT_CHECKPOINT = {
   waitState: null,
   waitToken: null,
   wakeAt: null,
@@ -61,7 +62,7 @@ export class PrismaWaitStore implements WaitStore {
     await this.db.execution.updateMany({
       where: { status: 'RUNNING', resumeLease: { lt: now } },
       data: {
-        ...clear,
+        ...CLEAR_WAIT_CHECKPOINT,
         status: 'FAILED',
         finishedAt: now,
         errorCode: 'EXECUTION_WORKER_INTERRUPTED',
@@ -102,7 +103,7 @@ export class PrismaWaitStore implements WaitStore {
         data: {
           status: 'RUNNING',
           wakeAt: null,
-          resumeLease: new Date(now.getTime() + 120000),
+          resumeLease: new Date(now.getTime() + WAIT_LEASE_MS),
         },
       });
       if (!count) return null;
@@ -119,7 +120,7 @@ export class PrismaWaitStore implements WaitStore {
         await tx.execution.update({
           where: { id },
           data: {
-            ...clear,
+            ...CLEAR_WAIT_CHECKPOINT,
             status: 'CANCELLED',
             finishedAt: now,
             cancellationReason: 'OWNER_SUSPENDED',
@@ -142,7 +143,7 @@ export class PrismaWaitStore implements WaitStore {
         await tx.execution.update({
           where: { id },
           data: {
-            ...clear,
+            ...CLEAR_WAIT_CHECKPOINT,
             status: 'FAILED',
             finishedAt: now,
             errorCode: 'WAIT_CHECKPOINT_INVALID',
@@ -160,7 +161,7 @@ export class PrismaWaitStore implements WaitStore {
         status: 'RUNNING',
         resumeLease: { gt: new Date() },
       },
-      data: { resumeLease: new Date(Date.now() + 120000) },
+      data: { resumeLease: new Date(Date.now() + WAIT_LEASE_MS) },
     });
     if (!count) throw new Error('Lượt chạy đã hết quyền tiếp tục.');
   }
@@ -168,7 +169,7 @@ export class PrismaWaitStore implements WaitStore {
     await this.db.execution.updateMany({
       where: { id, waitToken: token, status: 'RUNNING' },
       data: {
-        ...clear,
+        ...CLEAR_WAIT_CHECKPOINT,
         status: 'FAILED',
         finishedAt: new Date(),
         errorCode: 'EXECUTION_WORKER_INTERRUPTED',
@@ -179,7 +180,7 @@ export class PrismaWaitStore implements WaitStore {
     const result = await this.db.execution.updateMany({
       where: { id, status: 'WAITING', workflow: { ownerId } },
       data: {
-        ...clear,
+        ...CLEAR_WAIT_CHECKPOINT,
         status: 'CANCELLED',
         finishedAt: new Date(),
         cancellationReason: 'USER_CANCELLED',

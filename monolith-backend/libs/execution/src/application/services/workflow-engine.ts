@@ -16,6 +16,7 @@ import {
   GraphPlan,
   MAIN_OUTPUT,
   WorkflowDefinition,
+  WorkflowNode,
 } from '../../domain/entities/workflow-execution.entity';
 import { resolveOutputs } from '@app/shared/utils/node-outputs';
 import { INodeExecutor } from '../../domain/entities/node-executor';
@@ -27,11 +28,10 @@ import {
 import { Item } from '../../domain/models/item';
 import { NodeCatalogPort } from '../ports/node-catalog.port';
 import {
-  ExecutionEvent,
   ExecutionEventPublisher,
   publishExecutionEventSafely,
 } from '../ports/execution-event-publisher.port';
-import { NodeRunner } from './node-runner';
+import { NodeRunner, NodeRunResult } from './node-runner';
 import { NodeExecutionObserver } from './node-execution-observer';
 
 export interface StartRunInput {
@@ -118,8 +118,6 @@ export class WorkflowEngine {
     resume?: WaitSnapshot,
     leaseToken?: string,
   ): Promise<ExecutionStatus> {
-    // Stays FAILED if anything unexpected throws (e.g. the database), so the
-    // execution is never left RUNNING.
     let finalStatus = ExecutionStatus.FAILED;
     try {
       finalStatus = await this.runNodes(
@@ -130,55 +128,92 @@ export class WorkflowEngine {
         leaseToken,
       );
     } finally {
-      if (finalStatus !== ExecutionStatus.WAITING) {
-        const finishedAt = new Date();
-        await this.repository.finishExecution(
-          executionId,
-          finalStatus,
-          finishedAt,
-          finishedAt.getTime() - startedAt.getTime(),
-        );
-        const event: ExecutionEvent = {
-          event:
-            finalStatus === ExecutionStatus.SUCCESS
-              ? 'execution.completed'
-              : 'execution.failed',
-          executionId,
-          workflowId: version.workflowId,
-          workflowVersionId: version.id,
-          status: finalStatus,
-          finishedAt: finishedAt.toISOString(),
-          durationMs: finishedAt.getTime() - startedAt.getTime(),
-          ts: finishedAt.toISOString(),
-        };
-        await publishExecutionEventSafely(this.eventPublisher, event);
-        try {
-          await this.notifications?.create({
-            userId: version.workflowOwnerId,
-            idempotencyKey: `execution:${executionId}:terminal`,
-            type:
-              finalStatus === ExecutionStatus.SUCCESS
-                ? NotificationType.WORKFLOW_SUCCEEDED
-                : NotificationType.WORKFLOW_FAILED,
-            title:
-              finalStatus === ExecutionStatus.SUCCESS
-                ? 'Workflow completed successfully'
-                : 'Workflow execution failed',
-            body:
-              finalStatus === ExecutionStatus.SUCCESS
-                ? 'Your workflow run completed successfully.'
-                : 'A workflow run failed. Open the workflow to review its execution.',
-            targetId: version.workflowId,
-          });
-        } catch (error) {
-          this.logger.error(
-            `Could not create notification for execution ${executionId}`,
-            error instanceof Error ? error.stack : undefined,
-          );
-        }
-      }
+      await this.finishRunIfTerminal(
+        executionId,
+        version,
+        finalStatus,
+        startedAt,
+      );
     }
     return finalStatus;
+  }
+
+  private async finishRunIfTerminal(
+    executionId: string,
+    version: WorkflowVersionForExecution,
+    finalStatus: ExecutionStatus,
+    startedAt: Date,
+  ): Promise<void> {
+    if (finalStatus === ExecutionStatus.WAITING) return;
+
+    const finishedAt = new Date();
+    await this.repository.finishExecution(
+      executionId,
+      finalStatus,
+      finishedAt,
+      finishedAt.getTime() - startedAt.getTime(),
+    );
+    await this.publishTerminalEvent(
+      executionId,
+      version,
+      finalStatus,
+      finishedAt,
+      startedAt,
+    );
+    await this.createTerminalNotification(executionId, version, finalStatus);
+  }
+
+  private async publishTerminalEvent(
+    executionId: string,
+    version: WorkflowVersionForExecution,
+    finalStatus: ExecutionStatus,
+    finishedAt: Date,
+    startedAt: Date,
+  ): Promise<void> {
+    await publishExecutionEventSafely(this.eventPublisher, {
+      event:
+        finalStatus === ExecutionStatus.SUCCESS
+          ? 'execution.completed'
+          : 'execution.failed',
+      executionId,
+      workflowId: version.workflowId,
+      workflowVersionId: version.id,
+      status: finalStatus,
+      finishedAt: finishedAt.toISOString(),
+      durationMs: finishedAt.getTime() - startedAt.getTime(),
+      ts: finishedAt.toISOString(),
+    });
+  }
+
+  private async createTerminalNotification(
+    executionId: string,
+    version: WorkflowVersionForExecution,
+    finalStatus: ExecutionStatus,
+  ): Promise<void> {
+    try {
+      await this.notifications?.create({
+        userId: version.workflowOwnerId,
+        idempotencyKey: `execution:${executionId}:terminal`,
+        type:
+          finalStatus === ExecutionStatus.SUCCESS
+            ? NotificationType.WORKFLOW_SUCCEEDED
+            : NotificationType.WORKFLOW_FAILED,
+        title:
+          finalStatus === ExecutionStatus.SUCCESS
+            ? 'Workflow completed successfully'
+            : 'Workflow execution failed',
+        body:
+          finalStatus === ExecutionStatus.SUCCESS
+            ? 'Your workflow run completed successfully.'
+            : 'A workflow run failed. Open the workflow to review its execution.',
+        targetId: version.workflowId,
+      });
+    } catch (error) {
+      this.logger.error(
+        `Could not create notification for execution ${executionId}`,
+        error instanceof Error ? error.stack : undefined,
+      );
+    }
   }
 
   private async runNodes(
@@ -200,25 +235,7 @@ export class WorkflowEngine {
     const produced = new Map<string, ProducedNodeOutputs>();
 
     if (resume) {
-      if (
-        order[resume.next - 1] !== resume.nodeId ||
-        groups.length !== runs.length
-      )
-        throw new Error('Trạng thái chờ không khớp phiên bản.');
-      runs.forEach((run, i) => {
-        let offset = 0;
-        const outputs = new Map<string, Item[]>();
-        for (const [name, count] of groups[i]) {
-          outputs.set(name, run.output.slice(offset, offset + count));
-          offset += count;
-        }
-        if (offset !== run.output.length)
-          throw new Error('Dữ liệu cổng không hợp lệ.');
-        produced.set(run.nodeId, {
-          outputs,
-          offsets: computeOutputOffsets(outputs),
-        });
-      });
+      this.restoreResumeState(order, resume, runs, groups, produced);
     }
     for (
       let position = resume?.next ?? 0;
@@ -266,47 +283,25 @@ export class WorkflowEngine {
         return ExecutionStatus.FAILED;
       }
 
-      produced.set(node.id, {
-        outputs: result.outputs,
-        offsets: computeOutputOffsets(result.outputs),
-      });
-      runs.push({
-        nodeId: node.id,
-        nodeName: typeof node.data.name === 'string' ? node.data.name : node.id,
-        input: items,
-        inputSources: edges.length > 0 ? inputSources : undefined,
-        output: result.output,
-      });
-      groups.push(
-        [...result.outputs].map(([name, list]) => [name, list.length]),
+      this.recordNodeResult(
+        node,
+        result,
+        items,
+        edges.length > 0 ? inputSources : undefined,
+        produced,
+        runs,
+        groups,
       );
-      if (node.data.key === WAIT_KEY) {
-        const now = Date.now();
-        const when = wakeTime(node.data.config, now);
-        if (when.getTime() <= now) continue;
-        if (!this.waits) throw new Error('Chưa cấu hình lưu trạng thái chờ.');
-        const job = await this.waits.pause(executionId, version.id, when, {
-          nodeId,
-          next: position + 1,
-          runs,
-          groups,
-        });
-        await publishExecutionEventSafely(this.eventPublisher, {
-          event: 'execution.waiting',
-          executionId,
-          workflowId: version.workflowId,
-          workflowVersionId: version.id,
-          status: ExecutionStatus.WAITING,
-          wakeAt: when.toISOString(),
-          ts: new Date().toISOString(),
-        });
-        void this.queue
-          ?.enqueue(job)
-          .catch(() =>
-            this.logger.warn(
-              'Không đặt được lịch. Sẽ quét lại lượt chờ đến hạn.',
-            ),
-          );
+
+      const waitStatus = await this.handleWaitNode(
+        executionId,
+        version,
+        node,
+        position,
+        runs,
+        groups,
+      );
+      if (waitStatus === ExecutionStatus.WAITING) {
         return ExecutionStatus.WAITING;
       }
     }
@@ -322,6 +317,98 @@ export class WorkflowEngine {
       .map((node) => node.data?.key)
       .filter((key): key is string => typeof key === 'string');
     return this.catalog.getConfigSchemas([...new Set(nodeKeys)]);
+  }
+
+  private restoreResumeState(
+    order: string[],
+    resume: WaitSnapshot,
+    runs: NodeRun[],
+    groups: Array<Array<[string, number]>>,
+    produced: Map<string, ProducedNodeOutputs>,
+  ): void {
+    if (
+      order[resume.next - 1] !== resume.nodeId ||
+      groups.length !== runs.length
+    ) {
+      throw new Error('Trạng thái chờ không khớp phiên bản.');
+    }
+
+    runs.forEach((run, index) => {
+      let offset = 0;
+      const outputs = new Map<string, Item[]>();
+      for (const [name, count] of groups[index]) {
+        outputs.set(name, run.output.slice(offset, offset + count));
+        offset += count;
+      }
+      if (offset !== run.output.length) {
+        throw new Error('Dữ liệu cổng không hợp lệ.');
+      }
+      produced.set(run.nodeId, {
+        outputs,
+        offsets: computeOutputOffsets(outputs),
+      });
+    });
+  }
+
+  private recordNodeResult(
+    node: WorkflowNode,
+    result: NodeRunResult,
+    items: Item[],
+    inputSources: ItemSource[] | undefined,
+    produced: Map<string, ProducedNodeOutputs>,
+    runs: NodeRun[],
+    groups: Array<[string, number][]>, // Changed line
+  ): void {
+    produced.set(node.id, {
+      outputs: result.outputs,
+      offsets: computeOutputOffsets(result.outputs),
+    });
+    runs.push({
+      nodeId: node.id,
+      nodeName: typeof node.data.name === 'string' ? node.data.name : node.id,
+      input: items,
+      inputSources,
+      output: result.output,
+    });
+    groups.push([...result.outputs].map(([name, list]) => [name, list.length]));
+  }
+
+  private async handleWaitNode(
+    executionId: string,
+    version: WorkflowVersionForExecution,
+    node: WorkflowNode,
+    position: number,
+    runs: NodeRun[],
+    groups: Array<[string, number][]>, // Changed line
+  ): Promise<ExecutionStatus | null> {
+    if (node.data.key !== WAIT_KEY) return null;
+
+    const now = Date.now();
+    const wakeAt = wakeTime(node.data.config, now);
+    if (wakeAt.getTime() <= now) return null;
+    if (!this.waits) throw new Error('Chưa cấu hình lưu trạng thái chờ.');
+
+    const job = await this.waits.pause(executionId, version.id, wakeAt, {
+      nodeId: node.id,
+      next: position + 1,
+      runs,
+      groups,
+    });
+    await publishExecutionEventSafely(this.eventPublisher, {
+      event: 'execution.waiting',
+      executionId,
+      workflowId: version.workflowId,
+      workflowVersionId: version.id,
+      status: ExecutionStatus.WAITING,
+      wakeAt: wakeAt.toISOString(),
+      ts: new Date().toISOString(),
+    });
+    void this.queue
+      ?.enqueue(job)
+      .catch(() =>
+        this.logger.warn('Không đặt được lịch. Sẽ quét lại lượt chờ đến hạn.'),
+      );
+    return ExecutionStatus.WAITING;
   }
 }
 

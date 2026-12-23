@@ -44,30 +44,48 @@ export class CreatePaymentOrderHandler implements ICommandHandler<
     command: CreatePaymentOrderCommand,
   ): Promise<CheckoutResultDto> {
     const plan = await this.planRepo.findByCode(command.planCode);
+    this.assertPaidPlan(plan, command.planCode);
+
+    const orderCode = this.createOrderCode();
+    const order = await this.createPendingOrder(command, plan!, orderCode);
+    const paymentUrl = this.createPaymentUrl(command, plan!, orderCode);
+
+    return {
+      orderId: order.id,
+      orderCode,
+      amountVnd: plan!.priceVnd,
+      paymentUrl,
+    };
+  }
+
+  private assertPaidPlan(
+    plan: Awaited<ReturnType<SubscriptionPlanRepository['findByCode']>>,
+    planCode: PlanCode,
+  ): void {
     if (!plan) {
-      throw new NotFoundException(`Plan ${command.planCode} not found`);
+      throw new NotFoundException(`Plan ${planCode} not found`);
     }
 
     if (plan.code === PlanCode.FREE || plan.priceVnd <= 0) {
       throw new BadRequestException('Cannot initiate checkout for Free plan');
     }
+  }
 
-    const now = new Date();
-    const pad = (n: number) => n.toString().padStart(2, '0');
-    const yyyy = now.getFullYear();
-    const MM = pad(now.getMonth() + 1);
-    const dd = pad(now.getDate());
-    const HH = pad(now.getHours());
-    const mm = pad(now.getMinutes());
-    const ss = pad(now.getSeconds());
-    const createDate = `${yyyy}${MM}${dd}${HH}${mm}${ss}`;
-
+  private createOrderCode(now = new Date()): string {
     const randomSuffix = Math.floor(Math.random() * 1000)
       .toString()
       .padStart(3, '0');
-    const orderCode = `${now.getTime()}${randomSuffix}`;
+    return `${now.getTime()}${randomSuffix}`;
+  }
 
-    const order = await this.paymentOrderRepo.create({
+  private createPendingOrder(
+    command: CreatePaymentOrderCommand,
+    plan: NonNullable<
+      Awaited<ReturnType<SubscriptionPlanRepository['findByCode']>>
+    >,
+    orderCode: string,
+  ) {
+    return this.paymentOrderRepo.create({
       orderCode,
       userId: command.userId,
       planId: plan.id,
@@ -75,13 +93,21 @@ export class CreatePaymentOrderHandler implements ICommandHandler<
       status: PaymentOrderStatus.PENDING,
       provider: PaymentProvider.VNPAY,
     });
+  }
 
+  private createPaymentUrl(
+    command: CreatePaymentOrderCommand,
+    plan: NonNullable<
+      Awaited<ReturnType<SubscriptionPlanRepository['findByCode']>>
+    >,
+    orderCode: string,
+  ): string {
+    const now = new Date();
     const tmnCode = process.env.VNPAY_TMN_CODE!;
     const hashSecret = process.env.VNPAY_HASH_SECRET!;
     const paymentUrlEndpoint = process.env.VNPAY_PAYMENT_URL!;
-    const returnUrl = process.env.VNPAY_RETURN_URL!;
 
-    const vnpParams: Record<string, string | number> = {
+    const params: Record<string, string | number> = {
       vnp_Version: '2.1.0',
       vnp_Command: 'pay',
       vnp_TmnCode: tmnCode,
@@ -91,20 +117,18 @@ export class CreatePaymentOrderHandler implements ICommandHandler<
       vnp_OrderInfo: `Thanh toan FlowPilot ${plan.name}`,
       vnp_OrderType: 'other',
       vnp_Locale: 'vn',
-      vnp_ReturnUrl: returnUrl,
+      vnp_ReturnUrl: process.env.VNPAY_RETURN_URL!,
       vnp_IpAddr: command.ipAddress || '127.0.0.1',
-      vnp_CreateDate: createDate,
+      vnp_CreateDate: this.formatCreateDate(now),
     };
 
-    const secureHash = VNPaySigner.sign(vnpParams, hashSecret);
-    const queryString = VNPaySigner.buildCanonicalQuery(vnpParams);
-    const paymentUrl = `${paymentUrlEndpoint}?${queryString}&vnp_SecureHash=${secureHash}`;
+    const secureHash = VNPaySigner.sign(params, hashSecret);
+    const queryString = VNPaySigner.buildCanonicalQuery(params);
+    return `${paymentUrlEndpoint}?${queryString}&vnp_SecureHash=${secureHash}`;
+  }
 
-    return {
-      orderId: order.id,
-      orderCode,
-      amountVnd: plan.priceVnd,
-      paymentUrl,
-    };
+  private formatCreateDate(now: Date): string {
+    const pad = (value: number) => value.toString().padStart(2, '0');
+    return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   }
 }

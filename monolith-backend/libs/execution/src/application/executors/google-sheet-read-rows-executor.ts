@@ -116,46 +116,66 @@ export class GoogleSheetReadRowsExecutor implements IOnceExecutor<GoogleSheetRea
   }): Promise<Item[]> {
     const googleCredential = this.parseCredential(params.credential);
     if (params.config.operation && params.config.operation !== 'read') {
-      return applySheetsOperation(
-        this.sheetsClientFactory(googleCredential).spreadsheets.values,
-        params.items,
-        params.configs ?? params.items.map(() => params.config),
-        googleCredential.scope,
-        params.reportProgress,
-      );
+      return this.executeSheetOperation(params, googleCredential);
     }
+    return this.executeRead(params.config, googleCredential);
+  }
+
+  private executeSheetOperation(
+    params: {
+      config: GoogleSheetReadRowsConfig;
+      reportProgress?: (progress: Record<string, unknown>) => Promise<void>;
+      configs?: GoogleSheetReadRowsConfig[];
+      items: Item[];
+      credential: unknown;
+    },
+    googleCredential: { refresh_token: string; scope?: unknown },
+  ): Promise<Item[]> {
+    return applySheetsOperation(
+      this.sheetsClientFactory(googleCredential).spreadsheets.values,
+      params.items,
+      params.configs ?? params.items.map(() => params.config),
+      googleCredential.scope,
+      params.reportProgress,
+    );
+  }
+
+  private async executeRead(
+    config: GoogleSheetReadRowsConfig,
+    googleCredential: { refresh_token: string },
+  ): Promise<Item[]> {
     try {
       const sheets = this.sheetsClientFactory(googleCredential);
       const response = await sheets.spreadsheets.values.get({
-        spreadsheetId: params.config.spreadsheet_id,
-        range: params.config.sheet_name,
+        spreadsheetId: config.spreadsheet_id,
+        range: config.sheet_name,
       });
 
-      const rows = response.data.values ?? [];
-
-      if (rows.length === 0) {
-        return [];
-      }
-
-      const [headerRow, ...dataRows] = rows;
-      const headers = headerRow.map((header) => String(header));
-
-      return dataRows.map((row) => {
-        const json: Record<string, unknown> = {};
-        headers.forEach((header, index) => {
-          json[header] = row[index] ?? '';
-        });
-        return { json };
-      });
+      return this.mapRowsToItems(response.data.values ?? []);
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Google Sheets read failed';
-      throw new Error(
-        message.replace(
-          /(access_token|refresh_token|token|Bearer [A-Za-z0-9._~+/=-]+)/gi,
-          '[REDACTED]',
-        ),
-      );
+      throw new Error(redactSheetsError(error));
     }
   }
+
+  private mapRowsToItems(rows: unknown[][]): Item[] {
+    if (rows.length === 0) return [];
+
+    const [headerRow, ...dataRows] = rows;
+    const headers = headerRow.map((header) => String(header));
+
+    return dataRows.map((row) => ({
+      json: Object.fromEntries(
+        headers.map((header, index) => [header, row[index] ?? '']),
+      ),
+    }));
+  }
+}
+
+function redactSheetsError(error: unknown): string {
+  const message =
+    error instanceof Error ? error.message : 'Google Sheets read failed';
+  return message.replace(
+    /(access_token|refresh_token|token|Bearer [A-Za-z0-9._~+/=-]+)/gi,
+    '[REDACTED]',
+  );
 }

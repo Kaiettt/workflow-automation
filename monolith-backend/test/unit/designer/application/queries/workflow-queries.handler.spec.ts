@@ -34,6 +34,7 @@ describe('Workflow Queries Handlers', () => {
       findByWorkflowId: jest.fn(),
       findLatestByWorkflowId: jest.fn(),
       saveAsCurrent: jest.fn(),
+      restoreVersion: jest.fn(),
     };
   });
 

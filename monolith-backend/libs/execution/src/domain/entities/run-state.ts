@@ -89,44 +89,99 @@ export function createExpressionContext(params: {
     currentItem,
 
     getNodeAll(nodeName: string): ItemJson[] {
-      return runs[findRunIndex(runs, names, nodeName)].output.map(
-        (item) => item.json,
-      );
+      const runIndex = findRunIndex(runs, names, nodeName);
+      return runs[runIndex].output.map((item) => item.json);
     },
 
     getPairedJson(nodeName: string): ItemJson {
-      const targetPos = findRunIndex(runs, names, nodeName);
-      const noItem = () =>
-        new PairedItemError(`There is no item to pair with node "${nodeName}"`);
-      const last = runs[runs.length - 1];
-      // Walk from the current item back through the nodes that produced it.
-      let source: ItemSource | undefined =
-        currentSources?.[currentIndex] ??
-        (last ? { nodeId: last.nodeId, index: currentIndex } : undefined);
-      while (source) {
-        const sourceNodeId: string = source.nodeId;
-        const pos = runs.findIndex((run) => run.nodeId === sourceNodeId);
-        const item = pos === -1 ? undefined : runs[pos].output[source.index];
-        if (item === undefined) throw noItem();
-        if (pos === targetPos) return item.json;
-        if (item.pairedItem === undefined) {
-          // A node that ran once has nothing to pair: its only item is the one meant.
-          if (runs[targetPos].output.length === 1) {
-            return runs[targetPos].output[0].json;
-          }
-          throw new PairedItemError(
-            `Cannot tell which item of node "${nodeName}" matches the current item. Use $node["${nodeName}"].all to read all of its items`,
-          );
-        }
-        const run = runs[pos];
-        const parent: NodeRun | undefined = runs[pos - 1];
-        source =
-          run.inputSources?.[item.pairedItem] ??
-          (parent
-            ? { nodeId: parent.nodeId, index: item.pairedItem }
-            : undefined);
-      }
-      throw noItem();
+      const targetRunIndex = findRunIndex(runs, names, nodeName);
+      return findPairedJson({
+        runs,
+        targetRunIndex,
+        nodeName,
+        currentIndex,
+        currentSources,
+      });
     },
   };
+}
+
+interface PairedJsonParams {
+  runs: readonly NodeRun[];
+  targetRunIndex: number;
+  nodeName: string;
+  currentIndex: number;
+  currentSources?: readonly ItemSource[];
+}
+
+function findPairedJson(params: PairedJsonParams): ItemJson {
+  const { runs, targetRunIndex, nodeName, currentIndex, currentSources } =
+    params;
+  const noMatchingItem = () =>
+    new PairedItemError(`There is no item to pair with node "${nodeName}"`);
+
+  let source = initialItemSource(runs, currentIndex, currentSources);
+  while (source) {
+    const sourceNodeId = source.nodeId;
+    const sourceRunIndex = runs.findIndex((run) => run.nodeId === sourceNodeId);
+    const sourceItem =
+      sourceRunIndex === -1
+        ? undefined
+        : runs[sourceRunIndex].output[source.index];
+
+    if (!sourceItem) throw noMatchingItem();
+    if (sourceRunIndex === targetRunIndex) return sourceItem.json;
+
+    source = findParentSource({
+      runs,
+      sourceRunIndex,
+      sourceItem,
+      targetRunIndex,
+      nodeName,
+    });
+  }
+
+  throw noMatchingItem();
+}
+
+function initialItemSource(
+  runs: readonly NodeRun[],
+  currentIndex: number,
+  currentSources?: readonly ItemSource[],
+): ItemSource | undefined {
+  if (currentSources?.[currentIndex]) {
+    return currentSources[currentIndex];
+  }
+
+  const lastRun = runs[runs.length - 1];
+  return lastRun ? { nodeId: lastRun.nodeId, index: currentIndex } : undefined;
+}
+
+function findParentSource(params: {
+  runs: readonly NodeRun[];
+  sourceRunIndex: number;
+  sourceItem: Item;
+  targetRunIndex: number;
+  nodeName: string;
+}): ItemSource | undefined {
+  const { runs, sourceRunIndex, sourceItem, targetRunIndex, nodeName } = params;
+
+  if (sourceItem.pairedItem === undefined) {
+    const targetRun = runs[targetRunIndex];
+    if (targetRun.output.length === 1) {
+      return { nodeId: targetRun.nodeId, index: 0 };
+    }
+    throw new PairedItemError(
+      `Cannot tell which item of node "${nodeName}" matches the current item. Use $node["${nodeName}"].all to read all of its items`,
+    );
+  }
+
+  const sourceRun = runs[sourceRunIndex];
+  const parentRun = runs[sourceRunIndex - 1];
+  return (
+    sourceRun.inputSources?.[sourceItem.pairedItem] ??
+    (parentRun
+      ? { nodeId: parentRun.nodeId, index: sourceItem.pairedItem }
+      : undefined)
+  );
 }

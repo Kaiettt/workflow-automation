@@ -15,7 +15,6 @@ import {
 import { Item } from '../../domain/models/item';
 import {
   ExecutionEventPublisher,
-  ExecutionEvent,
   publishExecutionEventSafely,
 } from '../ports/execution-event-publisher.port';
 
@@ -54,24 +53,38 @@ export class ExecutionStarter {
     const existing = await this.findExisting(input);
     if (existing) return this.acceptExisting(existing, input.version.id);
 
-    // Reserve quota atomically from workflow owner [SCENARIO-SUB-02], [SCENARIO-SUB-03], [SCENARIO-SUB-04]
-    if (this.quotaReservation) {
-      const trigger =
-        input.triggerType === TriggerType.MANUAL
-          ? 'MANUAL'
-          : input.triggerType === TriggerType.WEBHOOK
-            ? 'WEBHOOK'
-            : 'SCHEDULE';
-      await this.quotaReservation.reserveExecutionQuota(
-        input.version.workflowOwnerId,
-        trigger,
-      );
-    }
+    await this.reserveQuota(input);
 
     const queuedAt = new Date();
-    let executionId: string;
+    const executionId = await this.createQueuedExecution(input, queuedAt);
+
+    await this.publishQueuedEvent(input, executionId, queuedAt);
+    await this.enqueueOrFail(input, executionId, queuedAt);
+
+    return this.buildAcceptance(input, executionId, queuedAt);
+  }
+
+  private async reserveQuota(input: StartQueuedExecutionInput): Promise<void> {
+    if (!this.quotaReservation) return;
+
+    const trigger =
+      input.triggerType === TriggerType.MANUAL
+        ? 'MANUAL'
+        : input.triggerType === TriggerType.WEBHOOK
+          ? 'WEBHOOK'
+          : 'SCHEDULE';
+    await this.quotaReservation.reserveExecutionQuota(
+      input.version.workflowOwnerId,
+      trigger,
+    );
+  }
+
+  private async createQueuedExecution(
+    input: StartQueuedExecutionInput,
+    queuedAt: Date,
+  ): Promise<string> {
     try {
-      executionId = await this.repository.createExecution({
+      return await this.repository.createExecution({
         workflowId: input.version.workflowId,
         workflowVersionId: input.version.id,
         triggerType: input.triggerType,
@@ -84,11 +97,18 @@ export class ExecutionStarter {
       });
     } catch (error) {
       const concurrent = await this.findExisting(input);
-      if (concurrent) return this.acceptExisting(concurrent, input.version.id);
+      if (concurrent)
+        return this.acceptExisting(concurrent, input.version.id).id;
       throw error;
     }
+  }
 
-    const queuedEvent: ExecutionEvent = {
+  private async publishQueuedEvent(
+    input: StartQueuedExecutionInput,
+    executionId: string,
+    queuedAt: Date,
+  ): Promise<void> {
+    await publishExecutionEventSafely(this.eventPublisher, {
       event: 'execution.queued',
       executionId,
       workflowId: input.version.workflowId,
@@ -97,9 +117,14 @@ export class ExecutionStarter {
       startedAt: null,
       finishedAt: null,
       ts: queuedAt.toISOString(),
-    };
-    await publishExecutionEventSafely(this.eventPublisher, queuedEvent);
+    });
+  }
 
+  private async enqueueOrFail(
+    input: StartQueuedExecutionInput,
+    executionId: string,
+    queuedAt: Date,
+  ): Promise<void> {
     try {
       await this.queue.enqueue({
         executionId,
@@ -108,20 +133,33 @@ export class ExecutionStarter {
         queuedAt: queuedAt.toISOString(),
       });
     } catch (error) {
-      const finishedAt = new Date();
-      await this.repository.failUnfinishedExecution(executionId, finishedAt);
-      await publishExecutionEventSafely(this.eventPublisher, {
-        event: 'execution.failed',
-        executionId,
-        workflowId: input.version.workflowId,
-        workflowVersionId: input.version.id,
-        status: ExecutionStatus.FAILED,
-        finishedAt: finishedAt.toISOString(),
-        ts: finishedAt.toISOString(),
-      });
+      await this.markQueueFailure(input, executionId);
       throw error;
     }
+  }
 
+  private async markQueueFailure(
+    input: StartQueuedExecutionInput,
+    executionId: string,
+  ): Promise<void> {
+    const finishedAt = new Date();
+    await this.repository.failUnfinishedExecution(executionId, finishedAt);
+    await publishExecutionEventSafely(this.eventPublisher, {
+      event: 'execution.failed',
+      executionId,
+      workflowId: input.version.workflowId,
+      workflowVersionId: input.version.id,
+      status: ExecutionStatus.FAILED,
+      finishedAt: finishedAt.toISOString(),
+      ts: finishedAt.toISOString(),
+    });
+  }
+
+  private buildAcceptance(
+    input: StartQueuedExecutionInput,
+    executionId: string,
+    queuedAt: Date,
+  ): QueuedExecutionAcceptance {
     return {
       id: executionId,
       workflowId: input.version.workflowId,

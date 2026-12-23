@@ -75,28 +75,11 @@ export class GmailSendExecutor implements IPerItemExecutor<GmailSendConfig> {
   }): Promise<ItemJson> {
     const googleCredential = this.parseCredential(params.credential);
     const gmail = this.gmailClientFactory(googleCredential);
-
     const to = stripLineBreaks(params.config.to);
     const subject = stripLineBreaks(params.config.subject);
-    const body = params.config.body;
-    const bodyIsAscii = isAscii(body);
-    const raw = Buffer.from(
-      [
-        'Content-Type: text/plain; charset="UTF-8"',
-        'MIME-Version: 1.0',
-        `Content-Transfer-Encoding: ${bodyIsAscii ? '7bit' : 'base64'}`,
-        `To: ${to}`,
-        `Subject: ${encodeHeader(subject)}`,
-        '',
-        bodyIsAscii ? body : wrapBase64(Buffer.from(body).toString('base64')),
-      ].join('\r\n'),
-    ).toString('base64url');
+    const raw = buildMimeMessage(to, subject, params.config.body);
 
-    const response = await gmail.users.messages.send({
-      userId: 'me',
-      requestBody: { raw },
-    });
-
+    const response = await sendEmail(gmail, raw);
     return { to, status: 'sent', message_id: readMessageId(response) };
   }
 }
@@ -125,4 +108,30 @@ function wrapBase64(value: string): string {
 function readMessageId(response: unknown): string | null {
   const data = (response as { data?: { id?: unknown } } | null)?.data;
   return typeof data?.id === 'string' ? data.id : null;
+}
+
+// Constructs the raw MIME message for sending via Gmail API.
+function buildMimeMessage(to: string, subject: string, body: string): string {
+  const bodyIsAscii = isAscii(body);
+  const lines = [
+    'Content-Type: text/plain; charset="UTF-8"',
+    'MIME-Version: 1.0',
+    `Content-Transfer-Encoding: ${bodyIsAscii ? '7bit' : 'base64'}`,
+    `To: ${to}`,
+    `Subject: ${encodeHeader(subject)}`,
+    '',
+    bodyIsAscii ? body : wrapBase64(Buffer.from(body).toString('base64')),
+  ];
+  return Buffer.from(lines.join('\r\n')).toString('base64url');
+}
+
+// Sends the email using the Gmail API client.
+async function sendEmail(
+  gmail: ReturnType<GmailClientFactory>,
+  raw: string,
+): Promise<unknown> {
+  return gmail.users.messages.send({
+    userId: 'me',
+    requestBody: { raw },
+  });
 }

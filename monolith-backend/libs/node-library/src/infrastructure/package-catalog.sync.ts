@@ -24,51 +24,84 @@ export class PackageCatalogSync implements OnApplicationBootstrap {
   }
 
   async sync(): Promise<void> {
+    const connectorIds = await this.syncCredentialTypes();
+    const nodes = await this.syncNodeTypes(connectorIds);
+
+    this.logger.log(
+      `Synced ${nodes.length} node types and ${connectorIds.size} credential types from ${this.registry.packages.length} packages`,
+    );
+  }
+
+  private async syncCredentialTypes(): Promise<Map<string, string>> {
     const connectorIds = new Map<string, string>();
+
     for (const credential of this.registry.allCredentialTypes()) {
-      const data = {
-        name: credential.displayName,
-        authType: credential.oauth2
-          ? ConnectorAuthType.OAUTH2
-          : ConnectorAuthType.API_KEY,
-        configSchema: credentialConfigSchema(credential) as object,
-        isActive: true,
-      };
       const row = await this.prisma.connector.upsert({
         where: { key: credential.key },
-        update: data,
-        create: { key: credential.key, ...data },
+        update: this.buildCredentialData(credential),
+        create: {
+          key: credential.key,
+          ...this.buildCredentialData(credential),
+        },
       });
       connectorIds.set(credential.key, row.id);
     }
 
+    return connectorIds;
+  }
+
+  private buildCredentialData(
+    credential: ReturnType<PackageRegistry['allCredentialTypes']>[number],
+  ) {
+    return {
+      name: credential.displayName,
+      authType: credential.oauth2
+        ? ConnectorAuthType.OAUTH2
+        : ConnectorAuthType.API_KEY,
+      configSchema: credentialConfigSchema(credential) as object,
+      isActive: true,
+    };
+  }
+
+  private async syncNodeTypes(
+    connectorIds: Map<string, string>,
+  ): Promise<ReturnType<PackageRegistry['allNodes']>> {
     const nodes = this.registry.allNodes();
+
     for (const node of nodes) {
-      const data = {
-        displayName: node.displayName,
-        icon: node.icon,
-        color: node.color,
-        category:
-          node.kind === 'trigger'
-            ? NodeCategory.TRIGGER
-            : NodeCategory.INTEGRATION,
-        description: node.description,
-        configSchema: nodeConfigSchema(node) as object,
-        inputSchema: { type: 'object' },
-        outputSchema: { type: 'object' },
-        connectorId: node.credentialType
-          ? (connectorIds.get(node.credentialType) ?? null)
-          : null,
-        isActive: true,
-      };
       await this.prisma.nodeTypeDefinition.upsert({
         where: { key: node.key },
-        update: data,
-        create: { key: node.key, ...data },
+        update: this.buildNodeData(node, connectorIds),
+        create: {
+          key: node.key,
+          ...this.buildNodeData(node, connectorIds),
+        },
       });
     }
-    this.logger.log(
-      `Synced ${nodes.length} node types and ${connectorIds.size} credential types from ${this.registry.packages.length} packages`,
-    );
+
+    return nodes;
+  }
+
+  private buildNodeData(
+    node: ReturnType<PackageRegistry['allNodes']>[number],
+    connectorIds: Map<string, string>,
+  ) {
+    return {
+      displayName: node.displayName,
+      icon: node.icon,
+      color: node.color,
+      category:
+        node.kind === 'trigger'
+          ? NodeCategory.TRIGGER
+          : NodeCategory.INTEGRATION,
+      description: node.description,
+      configSchema: nodeConfigSchema(node) as object,
+      inputSchema: { type: 'object' },
+      outputSchema: { type: 'object' },
+      connectorId: node.credentialType
+        ? (connectorIds.get(node.credentialType) ?? null)
+        : null,
+      isActive: true,
+    };
   }
 }

@@ -125,6 +125,9 @@ class InMemoryWorkflowVersionRepo extends WorkflowVersionRepository {
     return list.length > 0 ? list[list.length - 1] : null;
   });
   findByWorkflowIdAndVersionNumber = jest.fn();
+  restoreVersion = jest.fn(async () => ({
+    draftUpdatedAt: new Date(),
+  }));
 }
 
 describe('PublishWorkflowHandler (TDD)', () => {

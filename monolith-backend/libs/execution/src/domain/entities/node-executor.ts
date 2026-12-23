@@ -1,7 +1,7 @@
 import type { ItemSource } from './run-state';
 import { Item, ItemJson, RoutedItem } from '../models/item';
 
-interface NodeExecutorBase<TConfig> {
+export interface NodeExecutorBase<TConfig> {
   readonly key: string;
 
   // Receives the config after expressions were resolved.
@@ -62,3 +62,19 @@ export interface IOnceExecutor<
 
 export type INodeExecutor<TConfig = unknown> =
   IPerItemExecutor<TConfig> | IOnceExecutor<TConfig>;
+
+export interface PerItemExecutionParams<TConfig> {
+  config: TConfig;
+  item: Item;
+  credential: unknown;
+  context?: ExecutionContext;
+}
+
+export interface OnceExecutionParams<TConfig> {
+  config: TConfig;
+  items: Item[];
+  inputSources?: readonly ItemSource[];
+  configs?: TConfig[];
+  reportProgress?: (progress: Record<string, unknown>) => Promise<void>;
+  credential: unknown;
+}

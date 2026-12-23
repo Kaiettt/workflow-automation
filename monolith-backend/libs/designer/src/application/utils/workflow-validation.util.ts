@@ -222,78 +222,20 @@ function validateRequiredFields(
   nodeType: NodeCatalogTypeMetadata,
   config: Record<string, unknown>,
 ): PublishValidationIssue[] {
-  const schema =
-    nodeType.configSchema &&
-    typeof nodeType.configSchema === 'object' &&
-    'required' in nodeType.configSchema
-      ? (nodeType.configSchema as { required?: unknown })
-      : null;
+  const requiredFields = getRequiredFields(nodeType);
 
-  const requiredFields = Array.isArray(schema?.required)
-    ? schema.required.filter(
-        (field): field is string => typeof field === 'string',
-      )
-    : [];
+  if (nodeLabel === 'integration.google_sheet.readRows') {
+    requiredFields.push(...getSheetsRequiredFields(config));
+  }
 
   const issues: PublishValidationIssue[] = [];
   if (nodeLabel === 'integration.google_sheet.readRows') {
-    const op = config.operation ?? 'read';
-    if (op === 'find' || op === 'update')
-      requiredFields.push('keyColumn', 'keyValue');
-    if (op === 'update') requiredFields.push('rowNumber');
-    if (op === 'append' || op === 'update') {
-      requiredFields.push('columns');
-      if (Array.isArray(config.columns) && config.columns.length) {
-        const names = new Set<string>();
-        for (const entry of config.columns as unknown[]) {
-          if (
-            !entry ||
-            typeof entry !== 'object' ||
-            !('name' in entry) ||
-            typeof entry.name !== 'string' ||
-            !entry.name.trim() ||
-            names.has(entry.name) ||
-            !('value' in entry) ||
-            entry.value == null ||
-            (op === 'update' && entry.name === config.keyColumn)
-          ) {
-            issues.push({
-              code: 'INVALID_SHEETS_COLUMNS',
-              severity: 'error',
-              nodeId: node.id,
-              field: 'columns',
-              message:
-                'Mỗi cột cần tên duy nhất và giá trị. Không sửa cột khóa khi cập nhật.',
-            });
-            break;
-          }
-          names.add(entry.name);
-        }
-      }
-    }
-    if (
-      typeof op !== 'string' ||
-      !['read', 'find', 'append', 'update'].includes(op)
-    )
-      issues.push({
-        code: 'REQUIRED_FIELD_MISSING',
-        severity: 'error',
-        nodeId: node.id,
-        field: 'operation',
-        message: 'Thao tác Google Sheets không hợp lệ.',
-      });
+    issues.push(...validateSheetsOperation(node, config));
+    issues.push(...validateSheetsColumns(node, config));
   }
-  for (const field of requiredFields) {
-    const value = config[field];
-    const isMissing =
-      (nodeLabel === 'integration.google_sheet.readRows' &&
-        Array.isArray(value) &&
-        !value.length) ||
-      value === undefined ||
-      value === null ||
-      (typeof value === 'string' && value.trim().length === 0);
 
-    if (isMissing) {
+  for (const field of requiredFields) {
+    if (isRequiredFieldMissing(nodeLabel, field, config)) {
       issues.push({
         code: 'REQUIRED_FIELD_MISSING',
         severity: 'error',
@@ -304,6 +246,95 @@ function validateRequiredFields(
     }
   }
   return issues;
+}
+
+function getRequiredFields(nodeType: NodeCatalogTypeMetadata): string[] {
+  const schema =
+    nodeType.configSchema &&
+    typeof nodeType.configSchema === 'object' &&
+    'required' in nodeType.configSchema
+      ? (nodeType.configSchema as { required?: unknown })
+      : null;
+
+  return Array.isArray(schema?.required)
+    ? schema.required.filter(
+        (field): field is string => typeof field === 'string',
+      )
+    : [];
+}
+
+function getSheetsRequiredFields(config: Record<string, unknown>): string[] {
+  const operation = config.operation ?? 'read';
+  if (operation === 'find') return ['keyColumn', 'keyValue'];
+  if (operation === 'update') {
+    return ['keyColumn', 'keyValue', 'rowNumber', 'columns'];
+  }
+  if (operation === 'append') return ['columns'];
+  return [];
+}
+
+function validateSheetsColumns(
+  node: ValidationWorkflowNode,
+  config: Record<string, unknown>,
+): PublishValidationIssue[] {
+  const operation = config.operation ?? 'read';
+  if (operation !== 'append' && operation !== 'update') return [];
+
+  if (!Array.isArray(config.columns) || config.columns.length === 0) return [];
+
+  const names = new Set<string>();
+  for (const entry of config.columns as unknown[]) {
+    if (!isValidSheetsColumn(entry, names, operation, config.keyColumn)) {
+      names.add(
+        typeof entry === 'object' && entry && 'name' in entry
+          ? String(entry.name)
+          : '',
+      );
+      return [
+        {
+          code: 'INVALID_SHEETS_COLUMNS',
+          severity: 'error',
+          nodeId: node.id,
+          field: 'columns',
+          message:
+            'Mỗi cột cần tên duy nhất và giá trị. Không sửa cột khóa khi cập nhật.',
+        },
+      ];
+    }
+  }
+  return [];
+}
+
+function isValidSheetsColumn(
+  entry: unknown,
+  names: Set<string>,
+  operation: unknown,
+  keyColumn: unknown,
+): boolean {
+  if (!entry || typeof entry !== 'object' || !('name' in entry)) return false;
+  if (typeof entry.name !== 'string' || !entry.name.trim()) return false;
+  if (names.has(entry.name)) return false;
+  if (!('value' in entry) || entry.value == null) return false;
+  if (operation === 'update' && entry.name === keyColumn) return false;
+
+  names.add(entry.name);
+  return true;
+}
+
+function isRequiredFieldMissing(
+  nodeLabel: string,
+  field: string,
+  config: Record<string, unknown>,
+): boolean {
+  const value = config[field];
+  return (
+    (nodeLabel === 'integration.google_sheet.readRows' &&
+      Array.isArray(value) &&
+      !value.length) ||
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim().length === 0)
+  );
 }
 
 function validateScheduleNode(
@@ -476,4 +507,27 @@ function validateEdgeOutputHandles(
   }
 
   return issues;
+}
+
+function validateSheetsOperation(
+  node: ValidationWorkflowNode,
+  config: Record<string, unknown>,
+): PublishValidationIssue[] {
+  const operation = config.operation ?? 'read';
+  if (
+    typeof operation === 'string' &&
+    ['read', 'find', 'append', 'update'].includes(operation)
+  ) {
+    return [];
+  }
+
+  return [
+    {
+      code: 'REQUIRED_FIELD_MISSING',
+      severity: 'error',
+      nodeId: node.id,
+      field: 'operation',
+      message: 'Thao tác Google Sheets không hợp lệ.',
+    },
+  ];
 }

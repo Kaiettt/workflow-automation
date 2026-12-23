@@ -18,7 +18,7 @@ jobs:
   # 1. Lint + typecheck (chạy song song frontend / backend)
   # ---------------------------------------------------------------
   lint-and-typecheck:
-    name: Lint & typecheck (${{ matrix.dir }})
+    name: Lint & Type Check (${{ matrix.dir }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -47,7 +47,7 @@ jobs:
         run: npx prisma generate
       - name: Lint
         run: ${{ matrix.lint }}
-      - name: Typecheck
+      - name: Type Check
         run: ${{ matrix.typecheck }}
 
   # ---------------------------------------------------------------

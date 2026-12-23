@@ -57,24 +57,66 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
     // reason when the new version could not listen (see SwitchActiveVersionResult).
     activation?: NonNullable<SwitchActiveVersionResult>;
   }> {
-    const { workflowId, publishedById } = command;
+    const workflow = await this.findWorkflow(command.workflowId);
+    const draft = await this.findDraft(command.workflowId);
 
-    const existingWorkflow = await this.workflowRepo.findById(workflowId);
-    if (!existingWorkflow) {
-      throw new NotFoundException(`Workflow with ID ${workflowId} not found.`);
+    const issues = await this.collectPublishIssues(
+      command.workflowId,
+      workflow.ownerId,
+      draft,
+    );
+    if (issues.length > 0) {
+      await this.saveValidationErrors(draft, issues);
+      throw new BadRequestException({
+        message: 'Workflow validation failed.',
+        issues,
+      });
     }
 
+    await this.clearValidationErrors(draft);
+
+    const newVersion = await this.createPublishedVersion(
+      command.workflowId,
+      command.publishedById,
+      draft,
+    );
+
+    this.publishPublishedEvent(command.workflowId, newVersion, draft);
+
+    const activation = await switchActiveVersion(
+      this.commandBus,
+      command.workflowId,
+    );
+
+    return {
+      versionId: newVersion.id,
+      versionNumber: newVersion.versionNumber,
+      ...(activation ? { activation } : {}),
+    };
+  }
+
+  private async findWorkflow(workflowId: string) {
+    const workflow = await this.workflowRepo.findById(workflowId);
+    if (!workflow) {
+      throw new NotFoundException(`Workflow with ID ${workflowId} not found.`);
+    }
+    return workflow;
+  }
+
+  private async findDraft(workflowId: string): Promise<WorkflowDraft> {
     const draft = await this.workflowDraftRepo.findById(workflowId);
     if (!draft || !draft.definition) {
       throw new BadRequestException('Workflow draft is empty or not found.');
     }
+    return draft;
+  }
 
-    const nodeKeys = extractNodeCatalogKeys(draft.definition.nodes || []);
-    const nodeTypes = await this.queryBus.execute<
-      GetNodeConfigSchemasQuery,
-      NodeCatalogTypeInfo[]
-    >(new GetNodeConfigSchemasQuery(nodeKeys));
-
+  private async collectPublishIssues(
+    workflowId: string,
+    ownerId: string,
+    draft: WorkflowDraft,
+  ): Promise<PublishValidationIssue[]> {
+    const nodeTypes = await this.loadNodeCatalog(draft);
     const nodeTypesByKey = new Map(
       nodeTypes.map((nodeType) => [nodeType.key, nodeType]),
     );
@@ -84,65 +126,88 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
       nodeTypesByKey,
     );
     const triggerIssues = await this.checkTriggers(
-      new CheckPublishTriggersQuery(
-        workflowId,
-        existingWorkflow.ownerId,
-        draft.definition,
-      ),
+      new CheckPublishTriggersQuery(workflowId, ownerId, draft.definition),
     );
-    const issues = [...validationReport.issues, ...triggerIssues];
+    const sheetsIssues = await this.checkSheetsWriteAccess(ownerId, draft);
+
+    return [...validationReport.issues, ...triggerIssues, ...sheetsIssues];
+  }
+
+  private async loadNodeCatalog(
+    draft: WorkflowDraft,
+  ): Promise<NodeCatalogTypeInfo[]> {
+    const nodeKeys = extractNodeCatalogKeys(draft.definition.nodes ?? []);
+    return this.queryBus.execute<
+      GetNodeConfigSchemasQuery,
+      NodeCatalogTypeInfo[]
+    >(new GetNodeConfigSchemasQuery(nodeKeys));
+  }
+
+  private async checkSheetsWriteAccess(
+    ownerId: string,
+    draft: WorkflowDraft,
+  ): Promise<PublishValidationIssue[]> {
+    const issues: PublishValidationIssue[] = [];
 
     for (const node of (draft.definition.nodes ?? []) as Array<{
       id: string;
       data?: { key?: string; config?: Record<string, unknown> };
     }>) {
-      const config = node.data?.config;
+      if (!this.needsSheetsWriteCheck(node)) continue;
+
+      const credentialId = node.data?.config?.credential_id;
       if (
-        node.data?.key !== 'integration.google_sheet.readRows' ||
-        !config ||
-        (config.operation !== 'append' && config.operation !== 'update')
-      )
-        continue;
-      if (
-        typeof config.credential_id === 'string' &&
-        config.credential_id &&
+        typeof credentialId === 'string' &&
+        credentialId &&
         !(await this.queryBus.execute<CheckSheetsWriteQuery, boolean>(
-          new CheckSheetsWriteQuery(
-            config.credential_id,
-            existingWorkflow.ownerId,
-          ),
+          new CheckSheetsWriteQuery(credentialId, ownerId),
         ))
       ) {
-        issues.push({
-          code: 'SHEETS_WRITE_ACCESS_REQUIRED',
-          severity: 'error',
-          nodeId: node.id,
-          field: 'credential_id',
-          message: 'Hãy kết nối Google có quyền ghi bảng tính.',
-        });
+        issues.push(this.createSheetsWriteIssue(node.id));
       }
     }
-    if (issues.length > 0) {
-      await this.saveValidationErrors(draft, issues);
-      throw new BadRequestException({
-        message: 'Workflow validation failed.',
-        issues,
-      });
-    }
 
-    // Success - clear validation errors
-    if (draft.validationErrors) {
-      draft.validationErrors = null;
-      await this.workflowDraftRepo.upsert(draft);
-    }
+    return issues;
+  }
 
-    // Create version
+  private needsSheetsWriteCheck(node: {
+    data?: { key?: string; config?: Record<string, unknown> };
+  }): boolean {
+    const config = node.data?.config;
+    return (
+      node.data?.key === 'integration.google_sheet.readRows' &&
+      !!config &&
+      (config.operation === 'append' || config.operation === 'update')
+    );
+  }
+
+  private createSheetsWriteIssue(nodeId: string): PublishValidationIssue {
+    return {
+      code: 'SHEETS_WRITE_ACCESS_REQUIRED',
+      severity: 'error',
+      nodeId,
+      field: 'credential_id',
+      message: 'Hãy kết nối Google có quyền ghi bảng tính.',
+    };
+  }
+
+  private async clearValidationErrors(draft: WorkflowDraft): Promise<void> {
+    if (!draft.validationErrors) return;
+
+    draft.validationErrors = null;
+    await this.workflowDraftRepo.upsert(draft);
+  }
+
+  private async createPublishedVersion(
+    workflowId: string,
+    publishedById: string,
+    draft: WorkflowDraft,
+  ): Promise<WorkflowVersion> {
     const latestVersion =
       await this.workflowVersionRepo.findLatestByWorkflowId(workflowId);
     const newVersionNumber = latestVersion
       ? latestVersion.versionNumber + 1
       : 1;
-
     const newVersion = WorkflowVersion.create({
       workflowId,
       versionNumber: newVersionNumber,
@@ -150,6 +215,13 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
       publishedById,
     });
 
+    await this.savePublishedVersion(newVersion);
+    return newVersion;
+  }
+
+  private async savePublishedVersion(
+    newVersion: WorkflowVersion,
+  ): Promise<void> {
     try {
       await this.workflowVersionRepo.saveAsCurrent(newVersion);
     } catch (error) {
@@ -160,22 +232,18 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
       }
       throw error;
     }
-
-    this.eventBus.publish(
-      new WorkflowPublishedEvent(workflowId, newVersion.id, draft.definition),
-    );
-
-    const activation = await switchActiveVersion(this.commandBus, workflowId);
-
-    return {
-      versionId: newVersion.id,
-      versionNumber: newVersion.versionNumber,
-      ...(activation ? { activation } : {}),
-    };
   }
 
-  // Answered by the triggers module (credentials and channels of trigger
-  // nodes). A missing handler is a wiring bug and fails the publish.
+  private publishPublishedEvent(
+    workflowId: string,
+    version: WorkflowVersion,
+    draft: WorkflowDraft,
+  ): void {
+    this.eventBus.publish(
+      new WorkflowPublishedEvent(workflowId, version.id, draft.definition),
+    );
+  }
+
   private async checkTriggers(
     query: CheckPublishTriggersQuery,
   ): Promise<PublishValidationIssue[]> {
@@ -189,7 +257,7 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
   private async saveValidationErrors(
     draft: WorkflowDraft,
     issues: PublishValidationIssue[],
-  ) {
+  ): Promise<void> {
     draft.validationErrors = { issues };
     await this.workflowDraftRepo.upsert(draft);
   }
