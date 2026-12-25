@@ -4,6 +4,11 @@ import { AdminController } from '@app/admin/presentation/admin.controller';
 import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
 import { ChangeConnectorPolicyCommand } from '@app/connector/application/commands/change-connector-policy.command';
 import { AdminReadQuery } from '@app/admin/application/admin-read.query';
+import {
+  readAdminConnector,
+  readAdminConnectors,
+} from '@app/admin/infrastructure/prisma-admin-connectors';
+import type { PrismaService } from '@app/database';
 import { Reflector } from '@nestjs/core';
 
 describe('Admin Connectors API (Slice 5 & 6)', () => {
@@ -177,5 +182,73 @@ describe('Admin Connectors API (Slice 5 & 6)', () => {
 
       expect(() => guard.canActivate(context)).toThrow(BadRequestException);
     });
+  });
+});
+
+describe('Admin connector usage', () => {
+  it('counts distinct workflows consistently in list and detail', async () => {
+    const createdAt = new Date('2026-01-01');
+    const connector = {
+      id: 'c1',
+      key: 'google',
+      name: 'Google',
+      authType: 'OAUTH2',
+      isActive: true,
+      policy: null,
+      _count: { credentials: 1 },
+      createdAt,
+    };
+    const nodeType = { key: 'google.gmail.send', connectorId: connector.id };
+    const credential = { id: 'credential-1', connectorId: connector.id };
+    const workflows = [
+      {
+        id: 'workflow-1',
+        currentVersion: {
+          definition: {
+            nodes: [
+              { data: { nodeType: nodeType.key, credentialId: credential.id } },
+              { data: { nodeKey: nodeType.key } },
+            ],
+          },
+        },
+      },
+      {
+        id: 'workflow-2',
+        currentVersion: {
+          definition: { nodes: [{ data: { credentialId: credential.id } }] },
+        },
+      },
+      { id: 'workflow-3', currentVersion: null },
+    ];
+    const prisma = {
+      $transaction: jest.fn((queries: Promise<unknown>[]) =>
+        Promise.all(queries),
+      ),
+      connector: {
+        findMany: jest.fn().mockResolvedValue([connector]),
+        count: jest.fn().mockResolvedValue(1),
+        findUnique: jest.fn().mockResolvedValue({
+          ...connector,
+          nodeTypes: [nodeType],
+        }),
+      },
+      workflow: { findMany: jest.fn().mockResolvedValue(workflows) },
+      nodeTypeDefinition: { findMany: jest.fn().mockResolvedValue([nodeType]) },
+      connectorCredential: {
+        findMany: jest.fn().mockResolvedValue([credential]),
+      },
+    } as unknown as PrismaService;
+
+    const list = await readAdminConnectors(prisma, { page: 1, pageSize: 20 });
+    const detail = await readAdminConnector(prisma, connector.id);
+
+    expect(list.items[0]).toMatchObject({
+      credentialCount: 1,
+      workflowCount: 2,
+      allowNewCredentials: true,
+      revision: 0,
+      updatedAt: createdAt,
+    });
+    expect(detail).toEqual({ ...list.items[0], nodeTypes: [nodeType] });
   });
 });

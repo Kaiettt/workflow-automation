@@ -1,19 +1,22 @@
 import { Logger } from '@nestjs/common';
 import { CommandBus, CommandHandler, ICommandHandler } from '@nestjs/cqrs';
-import { PackageRegistry, TriggerEvent, WebhookRequest } from '@app/apps';
+import {
+  PackageRegistry,
+  type TriggerEvent,
+  type WebhookRequest,
+  type WebhookResult,
+  type WebhookSpec,
+} from '@app/apps';
 import { CredentialVault } from '@app/connector/application/credential-vault';
 import { EnqueueExecutionCommand } from '@app/execution/application/commands/enqueue-execution/enqueue-execution.command';
 import { TriggerRepository } from '../../domain/trigger.repository';
-import {
-  Listener,
-  TestListen,
-  WebhookEndpoint,
-} from '../../domain/trigger.types';
+import type { Listener, TestListen } from '../../domain/trigger.types';
 import { WebhookDedupPort } from '../ports/webhook-dedup.port';
 import { TestEventStore } from '../ports/test-event.store';
 import { SessionAccessPort } from '@app/auth/application/session-access.port';
 
 const DEDUP_TTL_SECONDS = 24 * 60 * 60;
+type AcceptsEvent = NonNullable<WebhookSpec['accepts']>;
 
 export class ReceiveWebhookCommand {
   constructor(
@@ -68,85 +71,61 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
       credential,
       data: endpoint.data,
     });
-    if (result.events.length === 0) {
-      return {
-        outcome: 'handled',
-        status: result.status,
-        contentType: result.contentType,
-        body: result.body ?? {
-          success: true,
-          data: { started: [], ignored: 0 },
-        },
-      };
-    }
+    if (result.events.length === 0) return webhookResponse(result);
 
+    return this.deliverWebhookEvents(endpoint.id, trigger.webhook, result);
+  }
+
+  private async deliverWebhookEvents(
+    endpointId: string,
+    webhook: WebhookSpec,
+    result: WebhookResult,
+  ): Promise<ReceiveWebhookResult> {
     const [listeners, tests] = await Promise.all([
-      this.repository.listenersOfEndpoint(endpoint.id),
-      this.tests.waitingFor(endpoint.id),
+      this.repository.listenersOfEndpoint(endpointId),
+      this.tests.waitingFor(endpointId),
     ]);
     // A per-node URL nobody listens on is the caller's mistake (or the
     // workflow is off): worth a 404. Shared URLs (one Meta App) keep acking.
     if (
       listeners.length === 0 &&
       tests.length === 0 &&
-      trigger.webhook.scope === 'node'
+      webhook.scope === 'node'
     ) {
       return { outcome: 'not-found' };
     }
 
-    const accepts = (
-      event: TriggerEvent,
-      parameters: Record<string, unknown>,
-    ) => trigger.webhook.accepts?.(event, parameters) ?? true;
-    const { started, ignored, anyQuotaExceeded } = await this.dispatchEvents(
-      endpoint,
+    const accepts: AcceptsEvent = (event, parameters) =>
+      webhook.accepts?.(event, parameters) ?? true;
+    const { started, ignored, quotaExceeded } = await this.dispatchEvents(
+      endpointId,
       result.events,
       listeners,
       [...tests],
       accepts,
     );
 
-    if (started.length === 0 && anyQuotaExceeded) {
-      return {
-        outcome: 'handled',
-        status: 429,
-        body: {
-          statusCode: 429,
-          error: 'QUOTA_EXCEEDED',
-          message:
-            'Monthly execution quota exceeded. Please upgrade your plan.',
-        },
-      };
-    }
-
-    return {
-      outcome: 'handled',
-      status: result.status,
-      contentType: result.contentType,
-      body: result.body ?? { success: true, data: { started, ignored } },
-    };
+    if (started.length === 0 && quotaExceeded) return quotaExceededResponse();
+    return webhookResponse(result, started, ignored);
   }
 
   private async dispatchEvents(
-    endpoint: WebhookEndpoint,
+    endpointId: string,
     events: TriggerEvent[],
     listeners: Listener[],
     pendingTests: TestListen[],
-    accepts: (
-      event: TriggerEvent,
-      parameters: Record<string, unknown>,
-    ) => boolean,
+    accepts: AcceptsEvent,
   ): Promise<{
     started: string[];
     ignored: number;
-    anyQuotaExceeded: boolean;
+    quotaExceeded: boolean;
   }> {
     const started: string[] = [];
     let ignored = 0;
-    let anyQuotaExceeded = false;
+    let quotaExceeded = false;
 
     for (const event of events) {
-      await this.deliverTests(pendingTests, event, accepts);
+      await this.deliverToWaitingTests(pendingTests, event, accepts);
 
       const matching = listeners.filter((listener) =>
         accepts(event, listener.parameters),
@@ -158,31 +137,26 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
       if (
         event.id &&
         !(await this.dedup.claim(
-          `dedup:${endpoint.id}:${event.id}`,
+          `dedup:${endpointId}:${event.id}`,
           DEDUP_TTL_SECONDS,
         ))
       ) {
         ignored += 1;
         continue;
       }
-      const runResult = await this.run(matching, event);
-      started.push(...runResult.started);
-      if (runResult.hadQuotaExceeded) {
-        anyQuotaExceeded = true;
-      }
+      const queued = await this.enqueueMatchingWorkflows(matching, event);
+      started.push(...queued.started);
+      quotaExceeded ||= queued.quotaExceeded;
     }
 
-    return { started, ignored, anyQuotaExceeded };
+    return { started, ignored, quotaExceeded };
   }
 
   // Each waiting test takes the first event it accepts, then stops.
-  private async deliverTests(
+  private async deliverToWaitingTests(
     pending: TestListen[],
     event: TriggerEvent,
-    accepts: (
-      event: TriggerEvent,
-      parameters: Record<string, unknown>,
-    ) => boolean,
+    accepts: AcceptsEvent,
   ) {
     for (const listen of [...pending]) {
       if (!(await this.access.isActive(listen.userId))) {
@@ -199,12 +173,12 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
     }
   }
 
-  private async run(
+  private async enqueueMatchingWorkflows(
     listeners: Listener[],
     event: TriggerEvent,
-  ): Promise<{ started: string[]; hadQuotaExceeded: boolean }> {
+  ): Promise<{ started: string[]; quotaExceeded: boolean }> {
     const started: string[] = [];
-    let hadQuotaExceeded = false;
+    let quotaExceeded = false;
     for (const listener of listeners) {
       const workflow = await this.repository.findWorkflow(listener.workflowId);
       if (!workflow || !(await this.access.isActive(workflow.ownerId)))
@@ -219,7 +193,7 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
         );
       } catch (error) {
         if (isQuotaExceededError(error)) {
-          hadQuotaExceeded = true;
+          quotaExceeded = true;
         }
         // One workflow failing to start must not stop the others.
         this.logger.error(
@@ -229,8 +203,33 @@ export class ReceiveWebhookHandler implements ICommandHandler<ReceiveWebhookComm
         );
       }
     }
-    return { started, hadQuotaExceeded };
+    return { started, quotaExceeded };
   }
+}
+
+function webhookResponse(
+  result: WebhookResult,
+  started: string[] = [],
+  ignored = 0,
+): ReceiveWebhookResult {
+  return {
+    outcome: 'handled',
+    status: result.status,
+    contentType: result.contentType,
+    body: result.body ?? { success: true, data: { started, ignored } },
+  };
+}
+
+function quotaExceededResponse(): ReceiveWebhookResult {
+  return {
+    outcome: 'handled',
+    status: 429,
+    body: {
+      statusCode: 429,
+      error: 'QUOTA_EXCEEDED',
+      message: 'Monthly execution quota exceeded. Please upgrade your plan.',
+    },
+  };
 }
 
 function isQuotaExceededError(error: unknown): boolean {
