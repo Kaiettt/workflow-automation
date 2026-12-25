@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
 import type { ConnectorFilter } from '../application/admin-read.port';
 import { AdminConnectorNotFoundError } from '../application/errors/admin.errors';
@@ -12,6 +12,36 @@ interface WorkflowDefinitionShape {
       credentialId?: string;
     };
   }>;
+}
+
+type ConnectorWithUsageFields = Prisma.ConnectorGetPayload<{
+  include: { policy: true; _count: { select: { credentials: true } } };
+}>;
+
+function connectorSummary(
+  connector: ConnectorWithUsageFields,
+  workflowCount: number,
+) {
+  return {
+    id: connector.id,
+    key: connector.key,
+    name: connector.name,
+    authType: connector.authType,
+    isActive: connector.isActive,
+    allowNewCredentials: connector.policy?.allowNewCredentials ?? true,
+    revision: connector.policy?.revision ?? 0,
+    credentialCount: connector._count.credentials,
+    workflowCount,
+    createdAt: connector.createdAt,
+    updatedAt: connector.policy?.updatedAt ?? connector.createdAt,
+  };
+}
+
+function findPublishedWorkflowDefinitions(prisma: PrismaService) {
+  return prisma.workflow.findMany({
+    where: { status: 'PUBLISHED', currentVersionId: { not: null } },
+    select: { id: true, currentVersion: { select: { definition: true } } },
+  });
 }
 
 function forEachWorkflowNodeRef(
@@ -72,10 +102,7 @@ export async function readAdminConnectors(
   ]);
 
   const [publishedWorkflows, nodeTypes, credentials] = await Promise.all([
-    prisma.workflow.findMany({
-      where: { status: 'PUBLISHED', currentVersionId: { not: null } },
-      select: { id: true, currentVersion: { select: { definition: true } } },
-    }),
+    findPublishedWorkflowDefinitions(prisma),
     prisma.nodeTypeDefinition.findMany({
       where: { connectorId: { not: null } },
       select: { key: true, connectorId: true },
@@ -106,19 +133,12 @@ export async function readAdminConnectors(
     if (credId) recordUsage(connectorByCredId.get(credId), wfId);
   });
 
-  const items = connectors.map((c) => ({
-    id: c.id,
-    key: c.key,
-    name: c.name,
-    authType: c.authType,
-    isActive: c.isActive,
-    allowNewCredentials: c.policy?.allowNewCredentials ?? true,
-    revision: c.policy?.revision ?? 0,
-    credentialCount: c._count.credentials,
-    workflowCount: workflowIdsByConnector.get(c.id)?.size ?? 0,
-    createdAt: c.createdAt,
-    updatedAt: c.policy?.updatedAt ?? c.createdAt,
-  }));
+  const items = connectors.map((connector) =>
+    connectorSummary(
+      connector,
+      workflowIdsByConnector.get(connector.id)?.size ?? 0,
+    ),
+  );
 
   return { items, total, page: filter.page, pageSize: filter.pageSize };
 }
@@ -143,10 +163,7 @@ export async function readAdminConnector(prisma: PrismaService, id: string) {
   if (!connector) throw new AdminConnectorNotFoundError();
 
   const [publishedWorkflows, credentials] = await Promise.all([
-    prisma.workflow.findMany({
-      where: { status: 'PUBLISHED', currentVersionId: { not: null } },
-      select: { id: true, currentVersion: { select: { definition: true } } },
-    }),
+    findPublishedWorkflowDefinitions(prisma),
     prisma.connectorCredential.findMany({
       where: { connectorId: id },
       select: { id: true },
@@ -167,17 +184,7 @@ export async function readAdminConnector(prisma: PrismaService, id: string) {
   });
 
   return {
-    id: connector.id,
-    key: connector.key,
-    name: connector.name,
-    authType: connector.authType,
-    isActive: connector.isActive,
-    allowNewCredentials: connector.policy?.allowNewCredentials ?? true,
-    revision: connector.policy?.revision ?? 0,
-    credentialCount: connector._count.credentials,
-    workflowCount: distinctWorkflows.size,
+    ...connectorSummary(connector, distinctWorkflows.size),
     nodeTypes: connector.nodeTypes,
-    createdAt: connector.createdAt,
-    updatedAt: connector.policy?.updatedAt ?? connector.createdAt,
   };
 }

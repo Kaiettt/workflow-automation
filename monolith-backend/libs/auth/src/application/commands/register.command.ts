@@ -15,7 +15,9 @@ import { UserRepository } from '../../domain/repositories/user.repository';
 import { OtpRepository } from '../../domain/repositories/otp.repository';
 import { RefreshTokenRepository } from '../../domain/repositories/refresh-token.repository';
 import { OtpType } from '../../domain/enums/otp-type.enum';
-import { AuthResultDto } from '../dtos/auth-result.dto';
+import type { AuthResultDto, TokenResponseDto } from '../dtos/auth-result.dto';
+
+const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export class RegisterCommand {
   constructor(
@@ -44,38 +46,11 @@ export class RegisterHandler implements ICommandHandler<
 
   async execute(command: RegisterCommand): Promise<AuthResultDto> {
     const email = command.email.toLowerCase().trim();
-
-    // 1. Verify OTP: check either separate verification status in Redis or direct OTP code
-    const isAlreadyVerified = await this.otpRepository.isVerified(
-      email,
-      OtpType.REGISTER,
-    );
-
-    if (isAlreadyVerified) {
-      await this.otpRepository.consumeVerified(email, OtpType.REGISTER);
-    } else if (command.otp) {
-      const validOtp = await this.otpRepository.findLatestValid(
-        email,
-        command.otp.trim(),
-        OtpType.REGISTER,
-      );
-      if (!validOtp) {
-        throw new BadRequestException('Invalid or expired verification code');
-      }
-      await this.otpRepository.markAsUsed(validOtp.id);
-    } else {
-      throw new BadRequestException(
-        'Please verify your email with the OTP code before registering',
-      );
-    }
-
-    // 2. Check if user already exists
-    const existing = await this.userRepository.findByEmail(email);
-    if (existing) {
+    await this.consumeRegistrationVerification(email, command.otp);
+    if (await this.userRepository.findByEmail(email)) {
       throw new ConflictException('User with this email already exists');
     }
 
-    // 3. Hash password and create user
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(command.password, salt);
 
@@ -96,7 +71,45 @@ export class RegisterHandler implements ICommandHandler<
       );
     }
 
-    // 4. Generate JWT tokens
+    const tokens = await this.issueSessionTokens(userId, user);
+    return {
+      ...tokens,
+      user: {
+        id: userId,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        isActive: user.isActive,
+      },
+    };
+  }
+
+  private async consumeRegistrationVerification(email: string, otp?: string) {
+    if (await this.otpRepository.isVerified(email, OtpType.REGISTER)) {
+      await this.otpRepository.consumeVerified(email, OtpType.REGISTER);
+      return;
+    }
+    if (!otp) {
+      throw new BadRequestException(
+        'Please verify your email with the OTP code before registering',
+      );
+    }
+
+    const validOtp = await this.otpRepository.findLatestValid(
+      email,
+      otp.trim(),
+      OtpType.REGISTER,
+    );
+    if (!validOtp) {
+      throw new BadRequestException('Invalid or expired verification code');
+    }
+    await this.otpRepository.markAsUsed(validOtp.id);
+  }
+
+  private async issueSessionTokens(
+    userId: string,
+    user: User,
+  ): Promise<TokenResponseDto> {
     const payload = {
       sub: userId,
       email: user.email,
@@ -110,23 +123,11 @@ export class RegisterHandler implements ICommandHandler<
       { expiresIn: '7d' },
     );
 
-    const sevenDaysInSeconds = 7 * 24 * 60 * 60;
     await this.refreshTokenRepository.save(
       userId,
       refreshToken,
-      sevenDaysInSeconds,
+      REFRESH_TOKEN_TTL_SECONDS,
     );
-
-    return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: userId,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        isActive: user.isActive,
-      },
-    };
+    return { accessToken, refreshToken };
   }
 }
