@@ -1,18 +1,18 @@
 import { BadRequestException, ExecutionContext } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
-import { AdminController } from '@app/admin/presentation/admin.controller';
-import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
+import { AdminConnectorsController } from '@app/admin/presentation/http/controllers/admin-connectors.controller';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
 import { ChangeConnectorPolicyCommand } from '@app/connector/application/commands/change-connector-policy.command';
-import { AdminReadQuery } from '@app/admin/application/admin-read.query';
+import { AdminReadQuery } from '@app/admin/application/queries/admin-read.query';
 import {
   readAdminConnector,
   readAdminConnectors,
-} from '@app/admin/infrastructure/prisma-admin-connectors';
+} from '@app/admin/infrastructure/persistence/prisma-admin-connectors';
 import type { PrismaService } from '@app/database';
 import { Reflector } from '@nestjs/core';
 
 describe('Admin Connectors API (Slice 5 & 6)', () => {
-  let controller: AdminController;
+  let controller: AdminConnectorsController;
   let queries: jest.Mocked<QueryBus>;
   let commands: jest.Mocked<CommandBus>;
 
@@ -25,7 +25,7 @@ describe('Admin Connectors API (Slice 5 & 6)', () => {
       execute: jest.fn(),
     } as unknown as jest.Mocked<CommandBus>;
 
-    controller = new AdminController(queries, commands);
+    controller = new AdminConnectorsController(queries, commands);
   });
 
   describe('GET /api/admin/connectors', () => {

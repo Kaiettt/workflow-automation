@@ -3,7 +3,7 @@ import type {
   AdminAuditField,
   AdminAuditSnapshot,
   AdminAuditSummary,
-} from './admin-audit.types';
+} from '@app/admin/application/types/admin-audit.types';
 
 const fieldsByAction: Record<AdminAuditAction, readonly AdminAuditField[]> = {
   USER_SUSPENDED: ['role', 'isActive', 'revision'],

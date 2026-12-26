@@ -4,16 +4,22 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { AuthModule } from '@app/auth';
 import { PrismaModule } from '@app/database';
 import { ConnectorModule } from '@app/connector';
-import { AdminReadPort } from './application/admin-read.port';
-import { AdminReadHandler } from './application/admin-read.query';
-import { PrismaAdminRead } from './infrastructure/prisma-admin-read';
-import { AdminController } from './presentation/admin.controller';
-import { AdminMutationFieldsGuard } from './presentation/admin-mutation-fields.guard';
+import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
+import { AdminReadHandler } from '@app/admin/application/queries/admin-read.query';
+import { PrismaAdminRead } from '@app/admin/infrastructure/persistence/prisma-admin-read';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
 import {
   UpdateSubscriptionPlanHandler,
   SubscriptionPlanAdminPort,
-} from './application/update-subscription-plan.command';
-import { PrismaSubscriptionPlanAdminRepository } from './infrastructure/prisma-subscription-plan-admin.repository';
+} from '@app/admin/application/commands/update-subscription-plan.command';
+import { PrismaSubscriptionPlanAdminRepository } from '@app/admin/infrastructure/persistence/prisma-subscription-plan-admin.repository';
+import { AdminAuditController } from '@app/admin/presentation/http/controllers/admin-audit.controller';
+import { AdminExecutionsController } from '@app/admin/presentation/http/controllers/admin-executions.controller';
+import { AdminNodeTypesController } from '@app/admin/presentation/http/controllers/admin-node-types.controller';
+import { AdminUsersController } from '@app/admin/presentation/http/controllers/admin-users.controller';
+import { AdminDashboardController } from '@app/admin/presentation/http/controllers/admin-dashboard.controller';
+import { AdminConnectorsController } from '@app/admin/presentation/http/controllers/admin-connectors.controller';
+import { AdminBillingController } from '@app/admin/presentation/http/controllers/admin-billing.controller';
 
 @Module({
   imports: [
@@ -23,7 +29,15 @@ import { PrismaSubscriptionPlanAdminRepository } from './infrastructure/prisma-s
     ConnectorModule,
     NodeLibraryModule,
   ],
-  controllers: [AdminController],
+  controllers: [
+    AdminAuditController,
+    AdminExecutionsController,
+    AdminNodeTypesController,
+    AdminUsersController,
+    AdminDashboardController,
+    AdminConnectorsController,
+    AdminBillingController,
+  ],
   providers: [
     AdminMutationFieldsGuard,
     AdminReadHandler,

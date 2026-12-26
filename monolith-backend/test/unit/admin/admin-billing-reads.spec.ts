@@ -1,4 +1,4 @@
-import { PrismaAdminRead } from '@app/admin/infrastructure/prisma-admin-read';
+import { PrismaAdminRead } from '@app/admin/infrastructure/persistence/prisma-admin-read';
 import { PrismaService } from '@app/database';
 
 describe('PrismaAdminRead billing queries', () => {

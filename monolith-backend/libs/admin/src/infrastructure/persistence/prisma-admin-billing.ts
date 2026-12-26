@@ -4,7 +4,7 @@ import type {
   AdminBillingPaymentFilter,
   AdminBillingRevenueFilter,
   AdminBillingSubscriptionFilter,
-} from '../application/admin-billing.types';
+} from '@app/admin/application/types/admin-billing.types';
 
 export function readAdminBillingPlans(prisma: PrismaService) {
   return prisma.subscriptionPlan.findMany({

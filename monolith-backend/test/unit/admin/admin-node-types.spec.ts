@@ -7,16 +7,16 @@ import {
 } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
-import { AdminController } from '@app/admin/presentation/admin.controller';
+import { AdminNodeTypesController } from '@app/admin/presentation/http/controllers/admin-node-types.controller';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { NodeTypePolicyError } from '@app/node-library';
-import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
 
 describe('Admin node type HTTP (BDD-NM-09)', () => {
   let app: INestApplication;
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [AdminController],
+      controllers: [AdminNodeTypesController],
       providers: [
         AdminMutationFieldsGuard,
         {

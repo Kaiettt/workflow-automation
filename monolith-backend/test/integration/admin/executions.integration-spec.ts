@@ -15,11 +15,11 @@ import { PrismaUserRepository } from '@app/auth/infrastructure/persistence/prism
 import { JwtStrategy } from '@app/auth/infrastructure/strategies/jwt.strategy';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '@app/auth/infrastructure/guards/roles.guard';
-import { AdminController } from '@app/admin/presentation/admin.controller';
-import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
-import { AdminReadHandler } from '@app/admin/application/admin-read.query';
-import { AdminReadPort } from '@app/admin/application/admin-read.port';
-import { PrismaAdminRead } from '@app/admin/infrastructure/prisma-admin-read';
+import { AdminExecutionsController } from '@app/admin/presentation/http/controllers/admin-executions.controller';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
+import { AdminReadHandler } from '@app/admin/application/queries/admin-read.query';
+import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
+import { PrismaAdminRead } from '@app/admin/infrastructure/persistence/prisma-admin-read';
 
 const testClient = (url: string) =>
   new PrismaClient({
@@ -91,7 +91,7 @@ describe('Admin executions — real JWT and isolated PostgreSQL', () => {
             'flowpilot-secret-key-for-jwt-signing-minimum-32-chars',
         }),
       ],
-      controllers: [AdminController],
+      controllers: [AdminExecutionsController],
       providers: [
         { provide: PrismaService, useValue: prisma },
         JwtStrategy,

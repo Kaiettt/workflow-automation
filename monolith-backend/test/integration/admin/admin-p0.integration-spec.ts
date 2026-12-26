@@ -17,7 +17,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import request from 'supertest';
-import { PrismaAdminRead } from '../../../libs/admin/src/infrastructure/prisma-admin-read';
+import { PrismaAdminRead } from '@app/admin/infrastructure/persistence/prisma-admin-read';
 import type { AccountSummary } from '@app/auth/application/ports/account-administration.port';
 import {
   seedDevelopmentAdmin,

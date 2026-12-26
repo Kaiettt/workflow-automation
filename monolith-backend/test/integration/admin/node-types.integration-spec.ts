@@ -15,15 +15,15 @@ import { PrismaUserRepository } from '@app/auth/infrastructure/persistence/prism
 import { JwtStrategy } from '@app/auth/infrastructure/strategies/jwt.strategy';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '@app/auth/infrastructure/guards/roles.guard';
-import { AdminController } from '@app/admin/presentation/admin.controller';
-import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
-import { AdminReadHandler } from '@app/admin/application/admin-read.query';
-import { AdminReadPort } from '@app/admin/application/admin-read.port';
-import { PrismaAdminRead } from '@app/admin/infrastructure/prisma-admin-read';
+import { AdminNodeTypesController } from '@app/admin/presentation/http/controllers/admin-node-types.controller';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
+import { AdminReadHandler } from '@app/admin/application/queries/admin-read.query';
+import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
+import { PrismaAdminRead } from '@app/admin/infrastructure/persistence/prisma-admin-read';
 import type {
   NodeTypeAdminDetail,
   NodeTypeAdminPage,
-} from '@app/admin/application/node-type-admin.types';
+} from '@app/admin/application/types/node-type-admin.types';
 import {
   NodeTypePolicyPort,
   ChangeNodeTypeStatusHandler,
@@ -122,7 +122,7 @@ describe('Node types — isolated PostgreSQL, real JWT and HTTP', () => {
         JwtModule.register({ secret }),
       ],
       controllers: [
-        AdminController,
+        AdminNodeTypesController,
         NodeTypesController,
         WorkflowDraftsController,
       ],

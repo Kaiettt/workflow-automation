@@ -18,21 +18,21 @@ import {
 import {
   ADMIN_EXECUTION_STATUSES,
   ADMIN_TRIGGER_TYPES,
-} from '../application/admin-execution.types';
+} from '@app/admin/application/types/admin-execution.types';
 import {
   ADMIN_AUDIT_ACTIONS,
   ADMIN_AUDIT_ACTOR_TYPES,
   ADMIN_AUDIT_TARGET_TYPES,
-} from '../application/admin-audit.types';
+} from '@app/admin/application/types/admin-audit.types';
 import type {
   AdminAuditAction,
   AdminAuditActorType,
   AdminAuditTargetType,
-} from '../application/admin-audit.types';
+} from '@app/admin/application/types/admin-audit.types';
 import type {
   AdminExecutionStatus,
   AdminTriggerType,
-} from '../application/admin-execution.types';
+} from '@app/admin/application/types/admin-execution.types';
 
 export class PageDto {
   @Type(() => Number) @IsInt() @Min(1) page = 1;
