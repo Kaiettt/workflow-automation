@@ -355,6 +355,20 @@ describe('Messenger chatbot features', () => {
       ).toThrow('not a file type');
     });
 
+    it('defaults attachments to image and does not require message text', () => {
+      expect(
+        buildMessage({
+          message_type: 'attachment',
+          attachment_url: 'https://cdn.test/a.png',
+        }),
+      ).toEqual({
+        attachment: {
+          type: 'image',
+          payload: { url: 'https://cdn.test/a.png', is_reusable: true },
+        },
+      });
+    });
+
     it('rejects an unknown message type', () => {
       expect(() =>
         buildMessage({ message_type: 'carousel', text: 'x' }),

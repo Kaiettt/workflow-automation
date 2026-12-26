@@ -98,6 +98,37 @@ describe('PrismaSubscriptionPlanAdminRepository', () => {
     );
   });
 
+  it('rejects a revision changed between the read and write without auditing', async () => {
+    const tx = {
+      subscriptionPlan: {
+        findUnique: jest.fn().mockResolvedValue(plan),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+        findUniqueOrThrow: jest.fn(),
+      },
+      adminAuditEvent: { create: jest.fn() },
+    };
+    const prisma = {
+      $transaction: jest.fn((run: (client: typeof tx) => unknown) => run(tx)),
+    } as unknown as PrismaService;
+    const repository = new PrismaSubscriptionPlanAdminRepository(prisma);
+
+    await expect(
+      repository.updatePlan({
+        planId: plan.id,
+        isActive: false,
+        expectedRevision: plan.revision,
+        reason: 'Retire this plan',
+        adminId: 'admin-id',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'STALE_REVISION' } });
+    expect(tx.subscriptionPlan.updateMany).toHaveBeenCalledWith({
+      where: { id: plan.id, revision: plan.revision },
+      data: { isActive: false, revision: { increment: 1 } },
+    });
+    expect(tx.subscriptionPlan.findUniqueOrThrow).not.toHaveBeenCalled();
+    expect(tx.adminAuditEvent.create).not.toHaveBeenCalled();
+  });
+
   it('does not increment revision or audit unchanged values', async () => {
     const tx = {
       subscriptionPlan: {

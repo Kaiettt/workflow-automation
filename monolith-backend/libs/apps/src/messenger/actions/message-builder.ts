@@ -33,84 +33,97 @@ export function buildMessage(
   }
 
   if (type === 'attachment') {
-    const kind = asText(parameters.attachment_type) || 'image';
-    if (!ATTACHMENT_TYPES.includes(kind)) {
-      throw new Error(`"${kind}" is not a file type`);
-    }
-    const url = httpUrl(
-      required(asText(parameters.attachment_url), 'File URL'),
-      'The file URL',
+    return buildAttachment(
+      parameters.attachment_type,
+      parameters.attachment_url,
     );
-    return { attachment: { type: kind, payload: { url, is_reusable: true } } };
   }
 
   const text = required(asText(parameters.text), 'Text');
-
-  if (type === 'quick_replies') {
-    limited(text, MAX_TEXT_LENGTH, 'A Messenger message');
-    const rows = rowsOf(parameters.quick_replies);
-    if (rows.length === 0) throw new Error('Add at least one quick reply');
-    if (rows.length > MAX_QUICK_REPLIES) {
-      throw new Error(`At most ${MAX_QUICK_REPLIES} quick replies are allowed`);
-    }
-    return {
-      text,
-      quick_replies: rows.map((row) => ({
-        content_type: 'text',
-        title: limited(
-          required(asText(row.title), 'A quick reply title'),
-          MAX_TITLE_LENGTH,
-          'A quick reply title',
-        ),
-        payload: limited(
-          required(asText(row.payload), 'A quick reply payload'),
-          MAX_PAYLOAD_LENGTH,
-          'A quick reply payload',
-        ),
-      })),
-    };
-  }
-
-  if (type === 'buttons') {
-    limited(text, MAX_BUTTON_TEXT_LENGTH, 'The text above buttons');
-    const rows = rowsOf(parameters.buttons);
-    if (rows.length === 0) throw new Error('Add at least one button');
-    if (rows.length > MAX_BUTTONS) {
-      throw new Error(`At most ${MAX_BUTTONS} buttons are allowed`);
-    }
-    const buttons = rows.map((row) => {
-      const title = limited(
-        required(asText(row.title), 'A button title'),
-        MAX_TITLE_LENGTH,
-        'A button title',
-      );
-      return asText(row.type) === 'web_url'
-        ? {
-            type: 'web_url',
-            title,
-            url: httpUrl(
-              required(asText(row.url), 'A button link'),
-              'A button link',
-            ),
-          }
-        : {
-            type: 'postback',
-            title,
-            payload: limited(
-              required(asText(row.payload), 'A button payload'),
-              MAX_PAYLOAD_LENGTH,
-              'A button payload',
-            ),
-          };
-    });
-    return {
-      attachment: {
-        type: 'template',
-        payload: { template_type: 'button', text, buttons },
-      },
-    };
-  }
+  if (type === 'quick_replies')
+    return buildQuickReplies(text, parameters.quick_replies);
+  if (type === 'buttons') return buildButtonTemplate(text, parameters.buttons);
 
   limited(text, MAX_TEXT_LENGTH, 'A Messenger message');
   return { text };
+}
+
+function buildAttachment(attachmentType: unknown, attachmentUrl: unknown) {
+  const type = asText(attachmentType) || 'image';
+  if (!ATTACHMENT_TYPES.includes(type)) {
+    throw new Error(`"${type}" is not a file type`);
+  }
+  const url = httpUrl(
+    required(asText(attachmentUrl), 'File URL'),
+    'The file URL',
+  );
+  return { attachment: { type, payload: { url, is_reusable: true } } };
+}
+
+function buildQuickReplies(text: string, quickReplies: unknown) {
+  limited(text, MAX_TEXT_LENGTH, 'A Messenger message');
+  const rows = rowsOf(quickReplies);
+  if (rows.length === 0) throw new Error('Add at least one quick reply');
+  if (rows.length > MAX_QUICK_REPLIES) {
+    throw new Error(`At most ${MAX_QUICK_REPLIES} quick replies are allowed`);
+  }
+  return {
+    text,
+    quick_replies: rows.map((row) => ({
+      content_type: 'text',
+      title: limited(
+        required(asText(row.title), 'A quick reply title'),
+        MAX_TITLE_LENGTH,
+        'A quick reply title',
+      ),
+      payload: limited(
+        required(asText(row.payload), 'A quick reply payload'),
+        MAX_PAYLOAD_LENGTH,
+        'A quick reply payload',
+      ),
+    })),
+  };
+}
+
+function buildButtonTemplate(text: string, buttonRows: unknown) {
+  limited(text, MAX_BUTTON_TEXT_LENGTH, 'The text above buttons');
+  const rows = rowsOf(buttonRows);
+  if (rows.length === 0) throw new Error('Add at least one button');
+  if (rows.length > MAX_BUTTONS) {
+    throw new Error(`At most ${MAX_BUTTONS} buttons are allowed`);
+  }
+  return {
+    attachment: {
+      type: 'template',
+      payload: {
+        template_type: 'button',
+        text,
+        buttons: rows.map(buildButton),
+      },
+    },
+  };
+}
+
+function buildButton(row: Record<string, unknown>) {
+  const title = limited(
+    required(asText(row.title), 'A button title'),
+    MAX_TITLE_LENGTH,
+    'A button title',
+  );
+  if (asText(row.type) === 'web_url') {
+    return {
+      type: 'web_url',
+      title,
+      url: httpUrl(required(asText(row.url), 'A button link'), 'A button link'),
+    };
+  }
+  return {
+    type: 'postback',
+    title,
+    payload: limited(
+      required(asText(row.payload), 'A button payload'),
+      MAX_PAYLOAD_LENGTH,
+      'A button payload',
+    ),
+  };
 }
