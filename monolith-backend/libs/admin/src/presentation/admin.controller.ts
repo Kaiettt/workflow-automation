@@ -13,7 +13,7 @@ import {
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import { CommandBus, QueryBus } from '@nestjs/cqrs';
+import { CommandBus, type ICommand, QueryBus } from '@nestjs/cqrs';
 import {
   ChangeNodeTypeStatusCommand,
   NodeTypePolicyExceptionFilter,
@@ -32,13 +32,16 @@ import {
   AdminBodyFields,
   AdminMutationFieldsGuard,
 } from './admin-mutation-fields.guard';
-import { AdminReadQuery } from '../application/admin-read.query';
+import {
+  AdminReadQuery,
+  type AdminReadRequest,
+} from '../application/admin-read.query';
 import { UpdateSubscriptionPlanCommand } from '../application/update-subscription-plan.command';
 import type {
   AdminAuditPage,
   AdminAuditDetail,
 } from '../application/admin-audit.types';
-import { adminListRange } from './admin-read-validation';
+import { adminListRange, dashboardFilter } from './admin-read-validation';
 import type {
   AdminExecutionPage,
   AdminExecutionDetail,
@@ -79,75 +82,60 @@ export class AdminController {
     private readonly queries: QueryBus,
     private readonly commands: CommandBus,
   ) {}
+
   @Get('audit-events')
   async auditEvents(@Query() query: AdminAuditFilterDto) {
-    const range = adminListRange(query);
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, AdminAuditPage>(
-        new AdminReadQuery({
-          kind: 'auditEvents',
-          filter: { ...query, ...range },
-        }),
-      ),
-    };
+    return this.read<AdminAuditPage>({
+      kind: 'auditEvents',
+      filter: { ...query, ...adminListRange(query) },
+    });
   }
+
   @Get('audit-events/:id')
   async auditEvent(@Param('id', ParseUUIDPipe) id: string) {
-    const data = await this.queries.execute<
-      AdminReadQuery,
-      AdminAuditDetail | null
-    >(new AdminReadQuery({ kind: 'auditEvent', id }));
+    const { data } = await this.read<AdminAuditDetail | null>({
+      kind: 'auditEvent',
+      id,
+    });
     if (!data) throw new NotFoundException('Audit event not found');
     return { success: true, data };
   }
+
   @Get('executions')
   async executions(@Query() query: AdminExecutionFilterDto) {
-    const { from, to } = adminListRange(query);
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, AdminExecutionPage>(
-        new AdminReadQuery({
-          kind: 'executions',
-          filter: { ...query, from, to },
-        }),
-      ),
-    };
+    return this.read<AdminExecutionPage>({
+      kind: 'executions',
+      filter: { ...query, ...adminListRange(query) },
+    });
   }
+
   @Get('executions/:id')
   async execution(@Param('id', ParseUUIDPipe) id: string) {
-    const data = await this.queries.execute<
-      AdminReadQuery,
-      AdminExecutionDetail | null
-    >(new AdminReadQuery({ kind: 'execution', id }));
+    const { data } = await this.read<AdminExecutionDetail | null>({
+      kind: 'execution',
+      id,
+    });
     if (!data) throw new NotFoundException('Execution not found');
     return { success: true, data };
   }
+
   @Get('node-types')
   async nodeTypes(@Query() query: NodeTypesDto) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({
-          kind: 'nodeTypes',
-          filter: {
-            ...query,
-            isCatalogVisible: parseOptionalBoolean(query.isCatalogVisible),
-            isExecutionAllowed: parseOptionalBoolean(query.isExecutionAllowed),
-          },
-        }),
-      ),
-    };
+    return this.read({
+      kind: 'nodeTypes',
+      filter: {
+        ...query,
+        isCatalogVisible: parseOptionalBoolean(query.isCatalogVisible),
+        isExecutionAllowed: parseOptionalBoolean(query.isExecutionAllowed),
+      },
+    });
   }
+
   @Get('node-types/:key')
   async nodeType(@Param() params: NodeTypeKeyDto) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({ kind: 'nodeType', key: params.key }),
-      ),
-    };
+    return this.read({ kind: 'nodeType', key: params.key });
   }
+
   @AdminBodyFields('isCatalogVisible', 'isExecutionAllowed')
   @Patch('node-types/:key/status')
   async nodeTypeStatus(
@@ -160,50 +148,36 @@ export class AdminController {
       change.isExecutionAllowed === undefined
     )
       throw new BadRequestException('Provide at least one policy flag');
-    return {
-      success: true,
-      data: await this.commands.execute<ChangeNodeTypeStatusCommand, unknown>(
-        new ChangeNodeTypeStatusCommand({
-          ...change,
-          nodeTypeKey: params.key,
-          adminId: user.id,
-        }),
-      ),
-    };
+    return this.mutate(
+      new ChangeNodeTypeStatusCommand({
+        ...change,
+        nodeTypeKey: params.key,
+        adminId: user.id,
+      }),
+    );
   }
-  @Get('users') async users(@Query() query: UsersDto) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({
-          kind: 'users',
-          filter: {
-            ...query,
-            isActive: parseOptionalBoolean(query.isActive),
-          },
-        }),
-      ),
-    };
+
+  @Get('users')
+  async users(@Query() query: UsersDto) {
+    return this.read({
+      kind: 'users',
+      filter: { ...query, isActive: parseOptionalBoolean(query.isActive) },
+    });
   }
-  @Get('users/:id') async user(@Param('id', ParseUUIDPipe) id: string) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({ kind: 'user', id }),
-      ),
-    };
+
+  @Get('users/:id')
+  async user(@Param('id', ParseUUIDPipe) id: string) {
+    return this.read({ kind: 'user', id });
   }
-  @Get('users/:id/workflows') async workflows(
+
+  @Get('users/:id/workflows')
+  async workflows(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() filter: PageDto,
   ) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({ kind: 'workflows', id, filter }),
-      ),
-    };
+    return this.read({ kind: 'workflows', id, filter });
   }
+
   @AdminBodyFields('isActive')
   @Patch('users/:id/active')
   async active(
@@ -211,13 +185,11 @@ export class AdminController {
     @Body() change: ActiveDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return {
-      success: true,
-      data: await this.commands.execute<ManageAccountCommand, unknown>(
-        new ManageAccountCommand({ ...change, targetId, actorId: user.id }),
-      ),
-    };
+    return this.mutate(
+      new ManageAccountCommand({ ...change, targetId, actorId: user.id }),
+    );
   }
+
   @AdminBodyFields('role')
   @Patch('users/:id/role')
   async role(
@@ -225,63 +197,31 @@ export class AdminController {
     @Body() change: RoleDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return {
-      success: true,
-      data: await this.commands.execute<ManageAccountCommand, unknown>(
-        new ManageAccountCommand({ ...change, targetId, actorId: user.id }),
-      ),
-    };
+    return this.mutate(
+      new ManageAccountCommand({ ...change, targetId, actorId: user.id }),
+    );
   }
-  @Get('dashboard') async dashboard(@Query() query: DashboardDto) {
-    const to = query.to ? new Date(query.to) : new Date();
-    const from = query.from
-      ? new Date(query.from)
-      : new Date(to.getTime() - 7 * 86400000);
-    if (from >= to || to.getTime() - from.getTime() > 90 * 86400000)
-      throw new BadRequestException('Select a valid range of up to 90 days');
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: query.timezone });
-    } catch {
-      throw new BadRequestException('Invalid timezone');
-    }
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({
-          kind: 'dashboard',
-          filter: { from, to, timezone: query.timezone },
-        }),
-      ),
-    };
+
+  @Get('dashboard')
+  async dashboard(@Query() query: DashboardDto) {
+    return this.read({ kind: 'dashboard', filter: dashboardFilter(query) });
   }
 
   @Get('connectors')
   async connectors(@Query() query: ConnectorsDto) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({
-          kind: 'connectors',
-          filter: {
-            ...query,
-            isActive: parseOptionalBoolean(query.isActive),
-            allowNewCredentials: parseOptionalBoolean(
-              query.allowNewCredentials,
-            ),
-          },
-        }),
-      ),
-    };
+    return this.read({
+      kind: 'connectors',
+      filter: {
+        ...query,
+        isActive: parseOptionalBoolean(query.isActive),
+        allowNewCredentials: parseOptionalBoolean(query.allowNewCredentials),
+      },
+    });
   }
 
   @Get('connectors/:id')
   async connector(@Param('id', ParseUUIDPipe) id: string) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({ kind: 'connector', id }),
-      ),
-    };
+    return this.read({ kind: 'connector', id });
   }
 
   @AdminBodyFields('allowNewCredentials')
@@ -291,28 +231,20 @@ export class AdminController {
     @Body() change: ChangeConnectorPolicyDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
-    return {
-      success: true,
-      data: await this.commands.execute<ChangeConnectorPolicyCommand, unknown>(
-        new ChangeConnectorPolicyCommand({
-          connectorId: targetId,
-          allowNewCredentials: change.allowNewCredentials,
-          reason: change.reason,
-          expectedRevision: change.expectedRevision,
-          adminId: user.id,
-        }),
-      ),
-    };
+    return this.mutate(
+      new ChangeConnectorPolicyCommand({
+        connectorId: targetId,
+        allowNewCredentials: change.allowNewCredentials,
+        reason: change.reason,
+        expectedRevision: change.expectedRevision,
+        adminId: user.id,
+      }),
+    );
   }
 
   @Get('billing/plans')
   async billingPlans() {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({ kind: 'billingPlans' }),
-      ),
-    };
+    return this.read({ kind: 'billingPlans' });
   }
 
   @AdminBodyFields('priceVnd', 'monthlyQuota', 'isActive')
@@ -329,29 +261,21 @@ export class AdminController {
     ) {
       throw new BadRequestException('Provide at least one plan field');
     }
-    return {
-      success: true,
-      data: await this.commands.execute<UpdateSubscriptionPlanCommand, unknown>(
-        new UpdateSubscriptionPlanCommand({
-          ...change,
-          planId,
-          adminId: user.id,
-        }),
-      ),
-    };
+    return this.mutate(
+      new UpdateSubscriptionPlanCommand({
+        ...change,
+        planId,
+        adminId: user.id,
+      }),
+    );
   }
 
   @Get('billing/subscriptions')
   async billingSubscriptions(@Query() query: AdminBillingSubscriptionsDto) {
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({
-          kind: 'billingSubscriptions',
-          filter: { ...query, q: query.q?.trim() || undefined },
-        }),
-      ),
-    };
+    return this.read({
+      kind: 'billingSubscriptions',
+      filter: { ...query, q: query.q?.trim() || undefined },
+    });
   }
 
   @Get('billing/payments')
@@ -359,15 +283,10 @@ export class AdminController {
     const from = query.from ? new Date(query.from) : undefined;
     const to = query.to ? new Date(query.to) : undefined;
     validateBillingRange(from, to, false);
-    return {
-      success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({
-          kind: 'billingPayments',
-          filter: { ...query, from, to },
-        }),
-      ),
-    };
+    return this.read({
+      kind: 'billingPayments',
+      filter: { ...query, from, to },
+    });
   }
 
   @Get('billing/revenue')
@@ -375,11 +294,22 @@ export class AdminController {
     const from = new Date(query.from);
     const to = new Date(query.to);
     validateBillingRange(from, to, true);
+    return this.read({ kind: 'billingRevenue', filter: { from, to } });
+  }
+
+  private async read<TResult = unknown>(request: AdminReadRequest) {
     return {
       success: true,
-      data: await this.queries.execute<AdminReadQuery, unknown>(
-        new AdminReadQuery({ kind: 'billingRevenue', filter: { from, to } }),
+      data: await this.queries.execute<AdminReadQuery, TResult>(
+        new AdminReadQuery(request),
       ),
+    };
+  }
+
+  private async mutate(command: ICommand) {
+    return {
+      success: true,
+      data: await this.commands.execute<ICommand, unknown>(command),
     };
   }
 }

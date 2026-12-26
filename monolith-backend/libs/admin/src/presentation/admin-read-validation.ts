@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import type { DashboardFilter } from '../application/admin-read.port';
 
 const DAY_MS = 86_400_000;
 const MAX_QUERY_OFFSET = 2_147_483_647;
@@ -23,4 +24,24 @@ export function adminListRange(query: {
   )
     throw new BadRequestException('Select a valid range of up to 90 days');
   return { from, to };
+}
+
+export function dashboardFilter(query: {
+  from?: string;
+  to?: string;
+  timezone: string;
+}): DashboardFilter {
+  const to = query.to ? new Date(query.to) : new Date();
+  const from = query.from
+    ? new Date(query.from)
+    : new Date(to.getTime() - 7 * DAY_MS);
+  if (from >= to || to.getTime() - from.getTime() > 90 * DAY_MS) {
+    throw new BadRequestException('Select a valid range of up to 90 days');
+  }
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: query.timezone });
+  } catch {
+    throw new BadRequestException('Invalid timezone');
+  }
+  return { from, to, timezone: query.timezone };
 }

@@ -14,7 +14,7 @@ import type {
   AdminBillingRevenueFilter,
   AdminBillingSubscriptionFilter,
 } from './admin-billing.types';
-type AdminReadRequest =
+export type AdminReadRequest =
   | { kind: 'auditEvents'; filter: AdminAuditFilter }
   | { kind: 'auditEvent'; id: string }
   | { kind: 'executions'; filter: AdminExecutionFilter }

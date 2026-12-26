@@ -8,6 +8,7 @@ import { UserRepository } from '@app/auth/domain/repositories/user.repository';
 import { OtpRepository } from '@app/auth/domain/repositories/otp.repository';
 import { RefreshTokenRepository } from '@app/auth/domain/repositories/refresh-token.repository';
 import { UserRole } from '@app/auth/domain/enums/user-role.enum';
+import { OtpType } from '@app/auth/domain/enums/otp-type.enum';
 import {
   SUBSCRIPTION_PROVISIONING_PORT,
   SubscriptionProvisioningPort,
@@ -85,6 +86,11 @@ describe('RegisterHandler [SCENARIO-SUB-01]', () => {
 
     const result = await handler.execute(command);
 
+    expect(otpRepo.consumeVerified).toHaveBeenCalledWith(
+      command.email,
+      OtpType.REGISTER,
+    );
+    expect(otpRepo.findLatestValid).not.toHaveBeenCalled();
     expect(userRepo.create).toHaveBeenCalled();
     expect(
       subscriptionProvisioning.allocateDefaultFreeSubscription,
@@ -92,4 +98,80 @@ describe('RegisterHandler [SCENARIO-SUB-01]', () => {
     expect(result.user.id).toBe('new-client-user-id');
     expect(result.user.role).toBe(UserRole.CLIENT);
   });
+
+  it('consumes a supplied OTP before creating the account and saving its session', async () => {
+    const email = 'newclient@example.com';
+    otpRepo.isVerified.mockResolvedValue(false);
+    otpRepo.findLatestValid.mockResolvedValue({
+      id: 'otp-id',
+      email,
+      code: '123456',
+      type: OtpType.REGISTER,
+      isUsed: false,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      expiresAt: new Date('2026-01-01T00:05:00Z'),
+    });
+    userRepo.findByEmail.mockResolvedValue(null);
+    userRepo.create.mockResolvedValue('client-id');
+    jwtService.sign.mockReturnValueOnce('access-token');
+    jwtService.sign.mockReturnValueOnce('refresh-token');
+
+    const result = await handler.execute(
+      new RegisterCommand(
+        ' NewClient@example.com ',
+        'SecurePass123!',
+        'Client',
+        ' 123456 ',
+      ),
+    );
+
+    expect(otpRepo.findLatestValid).toHaveBeenCalledWith(
+      email,
+      '123456',
+      OtpType.REGISTER,
+    );
+    expect(otpRepo.markAsUsed).toHaveBeenCalledWith('otp-id');
+    expect(otpRepo.consumeVerified).not.toHaveBeenCalled();
+    expect(otpRepo.markAsUsed.mock.invocationCallOrder[0]).toBeLessThan(
+      userRepo.create.mock.invocationCallOrder[0],
+    );
+    expect(refreshTokenRepo.save).toHaveBeenCalledWith(
+      'client-id',
+      'refresh-token',
+      604800,
+    );
+    expect(result).toMatchObject({
+      accessToken: 'access-token',
+      refreshToken: 'refresh-token',
+      user: { email },
+    });
+  });
+
+  it.each([
+    [
+      undefined,
+      'Please verify your email with the OTP code before registering',
+    ],
+    ['expired', 'Invalid or expired verification code'],
+  ])(
+    'rejects registration with an unverified email and OTP %s',
+    async (otp, message) => {
+      otpRepo.isVerified.mockResolvedValue(false);
+      otpRepo.findLatestValid.mockResolvedValue(null);
+
+      await expect(
+        handler.execute(
+          new RegisterCommand(
+            'newclient@example.com',
+            'SecurePass123!',
+            'Client',
+            otp,
+          ),
+        ),
+      ).rejects.toThrow(message);
+
+      expect(userRepo.create).not.toHaveBeenCalled();
+      expect(refreshTokenRepo.save).not.toHaveBeenCalled();
+    },
+  );
 });
