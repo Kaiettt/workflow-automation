@@ -1,12 +1,12 @@
 import { Prisma } from '@prisma/client';
-import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/database';
 import {
   NodeTypeAdminDetail,
   NodeTypeAdminPage,
   NodeTypeAdminSummary,
   NodeTypeFilter,
-} from '../application/node-type-admin.types';
+} from '@app/admin/application/types/node-type-admin.types';
+import { AdminNodeTypeNotFoundError } from '@app/admin/application/errors/admin.errors';
 
 const joins = Prisma.sql`FROM node_type_definitions n LEFT JOIN node_type_policies p ON p.node_type_key = n.key LEFT JOIN connectors c ON c.id = n.connector_id`;
 const columns = Prisma.sql`n.id, n.key, n.display_name AS "displayName", n.icon, n.color, n.category,
@@ -82,7 +82,7 @@ export async function readAdminNodeType(
       >`
       SELECT ${columns}, n.config_schema AS "configSchema", n.input_schema AS "inputSchema", n.output_schema AS "outputSchema" ${joins} WHERE n.key = ${key}`;
       const node = rows[0];
-      if (!node) throw new NotFoundException('Node type not found');
+      if (!node) throw new AdminNodeTypeNotFoundError();
       const contains = JSON.stringify({ nodes: [{ data: { key } }] });
       const workflows = await tx.$queryRaw<NodeTypeAdminDetail['workflows']>`
       SELECT w.id, w.name, u.email AS "ownerEmail", w.status FROM workflows w JOIN users u ON u.id = w.owner_id

@@ -1,6 +1,6 @@
-import { AdminController } from '@app/admin/presentation/admin.controller';
-import { AdminReadQuery } from '@app/admin/application/admin-read.query';
-import { UpdateSubscriptionPlanCommand } from '@app/admin/application/update-subscription-plan.command';
+import { AdminBillingController } from '@app/admin/presentation/http/controllers/admin-billing.controller';
+import { AdminReadQuery } from '@app/admin/application/queries/admin-read.query';
+import { UpdateSubscriptionPlanCommand } from '@app/admin/application/commands/update-subscription-plan.command';
 import { ROLES_KEY } from '@app/auth/infrastructure/decorators/roles.decorator';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
@@ -9,19 +9,22 @@ import { RolesGuard } from '@app/auth/infrastructure/guards/roles.guard';
 describe('Admin billing endpoints (SCENARIO-SUB-12, SCENARIO-SUB-12-SEARCH)', () => {
   const queries = { execute: jest.fn() };
   const commands = { execute: jest.fn() };
-  const controller = new AdminController(queries as never, commands as never);
+  const controller = new AdminBillingController(
+    queries as never,
+    commands as never,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('protects billing routes with JWT and ADMIN role guards', () => {
-    expect(Reflect.getMetadata(ROLES_KEY, AdminController)).toEqual(['ADMIN']);
-    expect(Reflect.getMetadata(GUARDS_METADATA, AdminController)).toEqual([
-      JwtAuthGuard,
-      RolesGuard,
-      expect.any(Function),
+    expect(Reflect.getMetadata(ROLES_KEY, AdminBillingController)).toEqual([
+      'ADMIN',
     ]);
+    expect(
+      Reflect.getMetadata(GUARDS_METADATA, AdminBillingController),
+    ).toEqual([JwtAuthGuard, RolesGuard, expect.any(Function)]);
   });
 
   it('dispatches subscription search filters through the admin read query', async () => {

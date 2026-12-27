@@ -1,19 +1,46 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { AdminReadPort } from './admin-read.port';
+import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
 import type {
   ConnectorFilter,
   DashboardFilter,
   UserFilter,
-} from './admin-read.port';
+} from '@app/admin/application/ports/admin-read.port';
 
-import type { NodeTypeFilter } from './node-type-admin.types';
-import type { AdminExecutionFilter } from './admin-execution.types';
-import type { AdminAuditFilter } from './admin-audit.types';
+import type { NodeTypeFilter } from '@app/admin/application/types/node-type-admin.types';
+import type { AdminExecutionFilter } from '@app/admin/application/types/admin-execution.types';
+import type { AdminAuditFilter } from '@app/admin/application/types/admin-audit.types';
 import type {
   AdminBillingPaymentFilter,
   AdminBillingRevenueFilter,
   AdminBillingSubscriptionFilter,
-} from './admin-billing.types';
+} from '@app/admin/application/types/admin-billing.types';
+import type {
+  AdminAuditDetail,
+  AdminAuditPage,
+} from '@app/admin/application/types/admin-audit.types';
+import type {
+  AdminExecutionDetail,
+  AdminExecutionPage,
+} from '@app/admin/application/types/admin-execution.types';
+import type {
+  NodeTypeAdminDetail,
+  NodeTypeAdminPage,
+} from '@app/admin/application/types/node-type-admin.types';
+import type {
+  AdminConnectorDetail,
+  AdminConnectorPage,
+  AdminDashboard,
+  AdminUserDetail,
+  AdminUserPage,
+  AdminUserWorkflowPage,
+} from '@app/admin/application/ports/admin-read.port';
+import type {
+  AdminBillingPlan,
+  AdminBillingPage,
+  AdminBillingPayment,
+  AdminBillingRevenue,
+  AdminBillingSubscription,
+} from '@app/admin/application/types/admin-billing.types';
 export type AdminReadRequest =
   | { kind: 'auditEvents'; filter: AdminAuditFilter }
   | { kind: 'auditEvent'; id: string }
@@ -34,10 +61,31 @@ export type AdminReadRequest =
 export class AdminReadQuery {
   constructor(readonly request: AdminReadRequest) {}
 }
+export type AdminReadResult =
+  | AdminAuditPage
+  | AdminAuditDetail
+  | AdminExecutionPage
+  | AdminExecutionDetail
+  | NodeTypeAdminPage
+  | NodeTypeAdminDetail
+  | AdminUserPage
+  | AdminUserDetail
+  | AdminUserWorkflowPage
+  | AdminDashboard
+  | AdminConnectorPage
+  | AdminConnectorDetail
+  | AdminBillingPlan[]
+  | AdminBillingPage<AdminBillingSubscription>
+  | AdminBillingPage<AdminBillingPayment>
+  | AdminBillingRevenue[]
+  | null;
 @QueryHandler(AdminReadQuery)
-export class AdminReadHandler implements IQueryHandler<AdminReadQuery> {
+export class AdminReadHandler implements IQueryHandler<
+  AdminReadQuery,
+  AdminReadResult
+> {
   constructor(private readonly reads: AdminReadPort) {}
-  execute(query: AdminReadQuery): Promise<unknown> {
+  execute(query: AdminReadQuery): Promise<AdminReadResult> {
     const request = query.request;
     switch (request.kind) {
       case 'auditEvents':

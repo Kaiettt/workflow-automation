@@ -2,7 +2,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import type {
   AdminBillingPlan,
   UpdateSubscriptionPlanParams,
-} from './admin-billing.types';
+} from '@app/admin/application/types/admin-billing.types';
 
 export abstract class SubscriptionPlanAdminPort {
   abstract updatePlan(

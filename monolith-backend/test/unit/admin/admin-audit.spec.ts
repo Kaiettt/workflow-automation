@@ -7,10 +7,10 @@ import {
 } from '@nestjs/common';
 import type { Server } from 'node:http';
 import request from 'supertest';
-import { AdminController } from '@app/admin/presentation/admin.controller';
+import { AdminAuditController } from '@app/admin/presentation/http/controllers/admin-audit.controller';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
-import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
-import { AdminReadQuery } from '@app/admin/application/admin-read.query';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
+import { AdminReadQuery } from '@app/admin/application/queries/admin-read.query';
 type TestRequest = {
   headers: Record<string, string>;
   user?: { id: string; role: string };
@@ -29,7 +29,7 @@ describe('BDD-AL-03: Admin audit HTTP validation', () => {
   });
   beforeAll(async () => {
     const module = await Test.createTestingModule({
-      controllers: [AdminController],
+      controllers: [AdminAuditController],
       providers: [
         AdminMutationFieldsGuard,
         { provide: QueryBus, useValue: { execute: dispatch } },

@@ -1,5 +1,5 @@
-import { ConflictException } from '@nestjs/common';
-import { PrismaSubscriptionPlanAdminRepository } from '@app/admin/infrastructure/prisma-subscription-plan-admin.repository';
+import { PrismaSubscriptionPlanAdminRepository } from '@app/admin/infrastructure/persistence/prisma-subscription-plan-admin.repository';
+import { AdminStaleRevisionError } from '@app/admin/application/errors/admin.errors';
 import { PrismaService } from '@app/database';
 
 describe('PrismaSubscriptionPlanAdminRepository', () => {
@@ -36,7 +36,7 @@ describe('PrismaSubscriptionPlanAdminRepository', () => {
         reason: 'Pricing update',
         adminId: 'admin-id',
       }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toBeInstanceOf(AdminStaleRevisionError);
     expect(tx.subscriptionPlan.updateMany).not.toHaveBeenCalled();
     expect(tx.adminAuditEvent.create).not.toHaveBeenCalled();
   });
@@ -120,7 +120,7 @@ describe('PrismaSubscriptionPlanAdminRepository', () => {
         reason: 'Retire this plan',
         adminId: 'admin-id',
       }),
-    ).rejects.toMatchObject({ response: { code: 'STALE_REVISION' } });
+    ).rejects.toMatchObject({ code: 'STALE_REVISION' });
     expect(tx.subscriptionPlan.updateMany).toHaveBeenCalledWith({
       where: { id: plan.id, revision: plan.revision },
       data: { isActive: false, revision: { increment: 1 } },

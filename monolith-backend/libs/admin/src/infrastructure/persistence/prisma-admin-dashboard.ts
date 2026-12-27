@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
 import { safeExecutionErrorCode } from '@app/execution';
-import type { DashboardFilter } from '../application/admin-read.port';
+import type { DashboardFilter } from '@app/admin/application/ports/admin-read.port';
 
 export function readAdminDashboard(
   prisma: PrismaService,

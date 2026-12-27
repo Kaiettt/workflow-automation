@@ -1,29 +1,35 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
-import { AdminReadPort } from '../application/admin-read.port';
+import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
 import type {
   ConnectorFilter,
   DashboardFilter,
+  AdminConnectorDetail,
+  AdminConnectorPage,
+  AdminDashboard,
+  AdminUserDetail,
+  AdminUserPage,
+  AdminUserWorkflowPage,
   UserFilter,
-} from '../application/admin-read.port';
+} from '@app/admin/application/ports/admin-read.port';
 import type {
   AdminBillingPaymentFilter,
   AdminBillingRevenueFilter,
   AdminBillingSubscriptionFilter,
-} from '../application/admin-billing.types';
-import { AdminAccountNotFoundError } from '../application/errors/admin.errors';
+} from '@app/admin/application/types/admin-billing.types';
+import { AdminAccountNotFoundError } from '@app/admin/application/errors/admin.errors';
 import {
   readAdminNodeTypes,
   readAdminNodeType,
 } from './prisma-admin-node-types';
-import type { NodeTypeFilter } from '../application/node-type-admin.types';
-import type { AdminExecutionFilter } from '../application/admin-execution.types';
+import type { NodeTypeFilter } from '@app/admin/application/types/node-type-admin.types';
+import type { AdminExecutionFilter } from '@app/admin/application/types/admin-execution.types';
 import {
   readAdminExecutions,
   readAdminExecution,
 } from './prisma-admin-executions';
-import type { AdminAuditFilter } from '../application/admin-audit.types';
+import type { AdminAuditFilter } from '@app/admin/application/types/admin-audit.types';
 import {
   readAdminAuditEvents,
   readAdminAuditEvent,
@@ -81,7 +87,7 @@ export class PrismaAdminRead extends AdminReadPort {
     return readAdminNodeType(this.prisma, key);
   }
 
-  async users(filter: UserFilter) {
+  async users(filter: UserFilter): Promise<AdminUserPage> {
     const where: Prisma.UserWhereInput = {
       ...(filter.role ? { role: filter.role } : {}),
       ...(filter.isActive !== undefined ? { isActive: filter.isActive } : {}),
@@ -107,7 +113,7 @@ export class PrismaAdminRead extends AdminReadPort {
     return { items, total, page: filter.page, pageSize: filter.pageSize };
   }
 
-  async user(id: string) {
+  async user(id: string): Promise<AdminUserDetail> {
     const user = await this.prisma.user.findUnique({
       where: { id },
       select: {
@@ -132,7 +138,10 @@ export class PrismaAdminRead extends AdminReadPort {
     };
   }
 
-  async workflows(id: string, filter: UserFilter) {
+  async workflows(
+    id: string,
+    filter: UserFilter,
+  ): Promise<AdminUserWorkflowPage> {
     if (!(await this.prisma.user.count({ where: { id } }))) {
       throw new AdminAccountNotFoundError();
     }
@@ -156,15 +165,15 @@ export class PrismaAdminRead extends AdminReadPort {
     return { items, total, page: filter.page, pageSize: filter.pageSize };
   }
 
-  dashboard(filter: DashboardFilter) {
+  dashboard(filter: DashboardFilter): Promise<AdminDashboard> {
     return readAdminDashboard(this.prisma, filter);
   }
 
-  connectors(filter: ConnectorFilter) {
+  connectors(filter: ConnectorFilter): Promise<AdminConnectorPage> {
     return readAdminConnectors(this.prisma, filter);
   }
 
-  connector(id: string) {
+  connector(id: string): Promise<AdminConnectorDetail> {
     return readAdminConnector(this.prisma, id);
   }
 
