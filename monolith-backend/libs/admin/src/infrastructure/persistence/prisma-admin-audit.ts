@@ -1,13 +1,13 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
-import { isAdminAuditAction } from '../application/admin-audit.types';
+import { isAdminAuditAction } from '@app/admin/application/types/admin-audit.types';
 import type {
   AdminAuditDetail,
   AdminAuditFilter,
   AdminAuditPage,
   AdminAuditSummary,
-} from '../application/admin-audit.types';
-import { projectAdminAuditSnapshot } from '../application/admin-audit-snapshot';
+} from '@app/admin/application/types/admin-audit.types';
+import { projectAdminAuditSnapshot } from '@app/admin/application/services/admin-audit-snapshot';
 
 const auditSelect = {
   id: true,

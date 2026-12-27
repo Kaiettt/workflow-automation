@@ -1,15 +1,15 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@app/database';
-import { SubscriptionPlanAdminPort } from '../application/update-subscription-plan.command';
+import { SubscriptionPlanAdminPort } from '@app/admin/application/commands/update-subscription-plan.command';
 import type {
   AdminBillingPlan,
   UpdateSubscriptionPlanParams,
-} from '../application/admin-billing.types';
+} from '@app/admin/application/types/admin-billing.types';
+import {
+  AdminInvalidMutationError,
+  AdminStaleRevisionError,
+  AdminSubscriptionPlanNotFoundError,
+} from '@app/admin/application/errors/admin.errors';
 
 type PlanChanges = Partial<
   Pick<AdminBillingPlan, 'priceVnd' | 'monthlyQuota' | 'isActive'>
@@ -31,7 +31,7 @@ export class PrismaSubscriptionPlanAdminRepository extends SubscriptionPlanAdmin
 
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.subscriptionPlan.findUnique({ where });
-      if (!current) throw new NotFoundException('Subscription plan not found');
+      if (!current) throw new AdminSubscriptionPlanNotFoundError();
       if (current.revision !== expectedRevision) throw staleRevision();
       if (!hasPlanChanges(current, changes)) return current;
 
@@ -62,7 +62,7 @@ export class PrismaSubscriptionPlanAdminRepository extends SubscriptionPlanAdmin
 function validateReason(value: string): string {
   const reason = value.trim();
   if (reason.length < 5 || reason.length > 500) {
-    throw new BadRequestException('Reason must contain 5-500 characters');
+    throw new AdminInvalidMutationError('Reason must contain 5-500 characters');
   }
   return reason;
 }
@@ -78,7 +78,9 @@ function requestedPlanChanges({
   if (isActive !== undefined) changes.isActive = isActive;
 
   if (Object.keys(changes).length === 0) {
-    throw new BadRequestException('Provide at least one plan field to update');
+    throw new AdminInvalidMutationError(
+      'Provide at least one plan field to update',
+    );
   }
   return changes;
 }
@@ -101,9 +103,6 @@ function planAuditSnapshot({
   return { priceVnd, monthlyQuota, isActive, revision };
 }
 
-function staleRevision(): ConflictException {
-  return new ConflictException({
-    code: 'STALE_REVISION',
-    message: 'Plan changed; reload before continuing',
-  });
+function staleRevision(): AdminStaleRevisionError {
+  return new AdminStaleRevisionError();
 }

@@ -1,7 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/database';
-import type { ConnectorFilter } from '../application/admin-read.port';
-import { AdminConnectorNotFoundError } from '../application/errors/admin.errors';
+import type { ConnectorFilter } from '@app/admin/application/ports/admin-read.port';
+import { AdminConnectorNotFoundError } from '@app/admin/application/errors/admin.errors';
 
 interface WorkflowDefinitionShape {
   nodes?: Array<{

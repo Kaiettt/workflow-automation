@@ -6,7 +6,7 @@ import type {
   AdminExecutionFilter,
   AdminExecutionPage,
   AdminExecutionSummary,
-} from '../application/admin-execution.types';
+} from '@app/admin/application/types/admin-execution.types';
 
 // Keep this projection explicit: Admin never loads client payloads or definitions.
 const executionSelect = {

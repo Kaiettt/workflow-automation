@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { DashboardFilter } from '../application/admin-read.port';
+import type { DashboardFilter } from '@app/admin/application/ports/admin-read.port';
 
 const DAY_MS = 86_400_000;
 const MAX_QUERY_OFFSET = 2_147_483_647;
@@ -44,4 +44,28 @@ export function dashboardFilter(query: {
     throw new BadRequestException('Invalid timezone');
   }
   return { from, to, timezone: query.timezone };
+}
+
+export function parseOptionalBoolean(
+  value: string | undefined,
+): boolean | undefined {
+  return value === undefined ? undefined : value === 'true';
+}
+
+export function validateBillingRange(
+  from: Date | undefined,
+  to: Date | undefined,
+  required: boolean,
+): void {
+  if ((!from || !to) && required)
+    throw new BadRequestException('Both date bounds are required');
+  if (
+    from &&
+    to &&
+    (from >= to || to.getTime() - from.getTime() > 366 * 86400000)
+  ) {
+    throw new BadRequestException(
+      'Select a valid date range of up to 366 days',
+    );
+  }
 }

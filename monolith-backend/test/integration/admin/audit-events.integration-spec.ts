@@ -15,11 +15,11 @@ import { PrismaUserRepository } from '@app/auth/infrastructure/persistence/prism
 import { JwtStrategy } from '@app/auth/infrastructure/strategies/jwt.strategy';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '@app/auth/infrastructure/guards/roles.guard';
-import { AdminController } from '@app/admin/presentation/admin.controller';
-import { AdminMutationFieldsGuard } from '@app/admin/presentation/admin-mutation-fields.guard';
-import { AdminReadHandler } from '@app/admin/application/admin-read.query';
-import { AdminReadPort } from '@app/admin/application/admin-read.port';
-import { PrismaAdminRead } from '@app/admin/infrastructure/prisma-admin-read';
+import { AdminAuditController } from '@app/admin/presentation/http/controllers/admin-audit.controller';
+import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
+import { AdminReadHandler } from '@app/admin/application/queries/admin-read.query';
+import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
+import { PrismaAdminRead } from '@app/admin/infrastructure/persistence/prisma-admin-read';
 import { ConnectorPolicyPort } from '@app/connector/application/ports/connector-policy.port';
 import { PrismaConnectorPolicyRepository } from '@app/connector/infrastructure/persistence/prisma-connector-policy.repository';
 import { ChangeConnectorPolicyHandler } from '@app/connector/application/commands/change-connector-policy.command';
@@ -93,7 +93,7 @@ describe('Admin audit events — real JWT and isolated PostgreSQL', () => {
             'flowpilot-secret-key-for-jwt-signing-minimum-32-chars',
         }),
       ],
-      controllers: [AdminController],
+      controllers: [AdminAuditController],
       providers: [
         { provide: PrismaService, useValue: prisma },
         JwtStrategy,
