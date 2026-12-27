@@ -116,7 +116,6 @@ export class WorkflowEngine {
     triggerItems: Item[],
     startedAt: Date,
     resume?: WaitSnapshot,
-    leaseToken?: string,
   ): Promise<ExecutionStatus> {
     let finalStatus = ExecutionStatus.FAILED;
     try {
@@ -125,7 +124,6 @@ export class WorkflowEngine {
         version,
         triggerItems,
         resume,
-        leaseToken,
       );
     } finally {
       await this.finishRunIfTerminal(
@@ -221,7 +219,6 @@ export class WorkflowEngine {
     version: WorkflowVersionForExecution,
     triggerItems: Item[],
     resume?: WaitSnapshot,
-    leaseToken?: string,
   ): Promise<ExecutionStatus> {
     const { order, incoming } = this.plan(version.definition);
     const definition = version.definition as WorkflowDefinition;
@@ -263,7 +260,6 @@ export class WorkflowEngine {
         continue;
       }
 
-      if (leaseToken) await this.waits?.heartbeat(executionId, leaseToken);
       const outputDefs = resolveOutputs(configSchema, extractNodeConfig(node));
       const result = await this.runner.run({
         node,

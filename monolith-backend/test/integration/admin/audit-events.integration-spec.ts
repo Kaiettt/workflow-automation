@@ -16,6 +16,7 @@ import { JwtStrategy } from '@app/auth/infrastructure/strategies/jwt.strategy';
 import { JwtAuthGuard } from '@app/auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from '@app/auth/infrastructure/guards/roles.guard';
 import { AdminAuditController } from '@app/admin/presentation/http/controllers/admin-audit.controller';
+import { AdminConnectorsController } from '@app/admin/presentation/http/controllers/admin-connectors.controller';
 import { AdminMutationFieldsGuard } from '@app/admin/presentation/http/guards/admin-mutation-fields.guard';
 import { AdminReadHandler } from '@app/admin/application/queries/admin-read.query';
 import { AdminReadPort } from '@app/admin/application/ports/admin-read.port';
@@ -93,7 +94,7 @@ describe('Admin audit events — real JWT and isolated PostgreSQL', () => {
             'flowpilot-secret-key-for-jwt-signing-minimum-32-chars',
         }),
       ],
-      controllers: [AdminAuditController],
+      controllers: [AdminAuditController, AdminConnectorsController],
       providers: [
         { provide: PrismaService, useValue: prisma },
         JwtStrategy,
