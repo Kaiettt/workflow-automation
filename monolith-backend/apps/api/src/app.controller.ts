@@ -1,6 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
-import { HealthResponse, HealthService } from './health.service';
+import { HealthService } from './health.service';
+import type { HealthLiveResponse, HealthResponse } from './health.service';
 
 @Controller('api')
 export class AppController {
@@ -12,6 +13,16 @@ export class AppController {
   @Get()
   getHello(): string {
     return this.appService.getHello();
+  }
+
+  @Get('health/live')
+  getLive(): HealthLiveResponse {
+    return this.healthService.live();
+  }
+
+  @Get('health/ready')
+  getReady(): Promise<HealthResponse> {
+    return this.healthService.check();
   }
 
   @Get('health')

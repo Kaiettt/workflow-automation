@@ -159,8 +159,10 @@ const enabled =
           worker.once('completed', (_, result: unknown) => resolve(result));
           worker.once('failed', (_, error) => reject(error));
         });
+        const heartbeat = jest.spyOn(store, 'heartbeat');
         await processor.recoverWaits();
         expect(await done).toBe('SUCCESS');
+        expect(heartbeat).not.toHaveBeenCalled();
         const result = await repo.findExecutionResult(row.id);
         expect(result?.nodeLogs).toHaveLength(3);
         expect(

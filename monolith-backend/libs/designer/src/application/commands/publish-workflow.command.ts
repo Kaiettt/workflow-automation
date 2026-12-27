@@ -36,7 +36,7 @@ export class PublishWorkflowCommand {
   constructor(
     public readonly workflowId: string,
     public readonly publishedById: string,
-  ) {}
+  ) { }
 }
 
 @CommandHandler(PublishWorkflowCommand)
@@ -48,7 +48,7 @@ export class PublishWorkflowHandler implements ICommandHandler<PublishWorkflowCo
     private readonly queryBus: QueryBus,
     private readonly eventBus: EventBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   async execute(command: PublishWorkflowCommand): Promise<{
     versionId: string;

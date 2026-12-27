@@ -10,7 +10,7 @@ import { ExecutionStarter } from '../../application/services/execution-starter';
 import { ScheduleRegistrar } from '../../application/ports/schedule-registrar.port';
 import { SCHEDULE_QUEUE, ScheduledTickJob } from './schedule-queue.module';
 
-@Processor(SCHEDULE_QUEUE)
+@Processor(SCHEDULE_QUEUE, { drainDelay: 30 })
 export class ScheduleProcessor extends WorkerHost {
   private readonly logger = new Logger(ScheduleProcessor.name);
 

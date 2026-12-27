@@ -22,11 +22,16 @@ import { EXECUTION_QUEUE } from './execution-queue.module';
 
 const DEFAULT_CONCURRENCY = 5;
 const DEFAULT_STALE_MINUTES = 15;
+const WAIT_RECOVERY_INTERVAL_MS = 60_000;
+const WAIT_LEASE_HEARTBEAT_INTERVAL_MS = 30_000;
 
 // A run is never replayed: nodes may already have sent emails or messages.
 // maxStalledCount 0 makes BullMQ fail a job whose worker died (instead of
 // running it again); the `failed` event then marks its execution FAILED.
-@Processor(EXECUTION_QUEUE, { maxStalledCount: 0 })
+@Processor(EXECUTION_QUEUE, {
+  maxStalledCount: 0,
+  drainDelay: 30,
+})
 export class ExecutionProcessor
   extends WorkerHost
   implements OnApplicationBootstrap, OnModuleDestroy
@@ -68,11 +73,17 @@ export class ExecutionProcessor
         (await this.repository.findExecutionResult(id))?.status ??
         ExecutionStatus.FAILED
       );
+    let renewalInProgress = false;
     const renewal = setInterval(() => {
+      if (renewalInProgress) return;
+      renewalInProgress = true;
       void waits
         .heartbeat(id, token)
-        .catch(() => this.logger.warn('Không gia hạn được lượt đang chạy.'));
-    }, 30000);
+        .catch(() => this.logger.warn('Không gia hạn được lượt đang chạy.'))
+        .finally(() => {
+          renewalInProgress = false;
+        });
+    }, WAIT_LEASE_HEARTBEAT_INTERVAL_MS);
     try {
       const version = await this.repository.findVersion(claim.versionId);
       if (!version) throw new Error('Không tìm thấy phiên bản đã chạy.');
@@ -91,7 +102,6 @@ export class ExecutionProcessor
         [],
         claim.startedAt,
         claim.snapshot,
-        token,
       );
     } catch {
       await waits.failClaim(id, token);
@@ -108,7 +118,10 @@ export class ExecutionProcessor
 
     if (this.waits && this.queue) {
       void this.recoverWaits();
-      this.timer = setInterval(() => void this.recoverWaits(), 15000);
+      this.timer = setInterval(
+        () => void this.recoverWaits(),
+        WAIT_RECOVERY_INTERVAL_MS,
+      );
       this.timer.unref();
     }
     // Manual runs left RUNNING by a process that died will never finish.
