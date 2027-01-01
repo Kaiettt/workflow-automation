@@ -25,6 +25,19 @@ describe('HealthService', () => {
     expect(ping).toHaveBeenCalledTimes(1);
   });
 
+  it('reports liveness without checking dependencies', () => {
+    expect(service.live()).toEqual({ status: 'ok' });
+    expect(queryRaw).not.toHaveBeenCalled();
+    expect(ping).not.toHaveBeenCalled();
+  });
+
+  it('caches Redis readiness for repeated health checks', async () => {
+    await service.check();
+    await service.check();
+
+    expect(ping).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['PostgreSQL', () => queryRaw.mockRejectedValueOnce(new Error('offline'))],
     ['Redis', () => ping.mockRejectedValueOnce(new Error('offline'))],

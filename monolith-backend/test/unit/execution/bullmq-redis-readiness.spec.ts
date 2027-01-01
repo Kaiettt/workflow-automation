@@ -3,19 +3,19 @@ import { BullMqRedisReadiness } from '../../../libs/execution/src/infrastructure
 
 describe('BullMqRedisReadiness', () => {
   it('checks Redis through the execution queue connection', async () => {
-    const getJobCounts = jest.fn().mockResolvedValue({ waiting: 0 });
+    const ping = jest.fn().mockResolvedValue('PONG');
     const readiness = new BullMqRedisReadiness({
-      getJobCounts,
+      client: Promise.resolve({ ping }),
     } as unknown as Queue);
 
     await expect(readiness.ping()).resolves.toBeUndefined();
-    expect(getJobCounts).toHaveBeenCalledTimes(1);
+    expect(ping).toHaveBeenCalledTimes(1);
   });
 
   it('propagates Redis connection failures', async () => {
-    const getJobCounts = jest.fn().mockRejectedValue(new Error('offline'));
+    const ping = jest.fn().mockRejectedValue(new Error('offline'));
     const readiness = new BullMqRedisReadiness({
-      getJobCounts,
+      client: Promise.resolve({ ping }),
     } as unknown as Queue);
 
     await expect(readiness.ping()).rejects.toThrow('offline');

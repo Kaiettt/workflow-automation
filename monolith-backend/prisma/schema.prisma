@@ -312,6 +312,7 @@ model Execution {
   @@index([status, queuedAt(sort: Desc), id(sort: Desc)])
   @@index([status])
   @@index([status, wakeAt])
+  @@index([status, resumeLease])
   @@map("executions")
 }
 

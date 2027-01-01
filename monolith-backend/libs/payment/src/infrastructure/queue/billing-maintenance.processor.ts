@@ -32,7 +32,7 @@ function isEventJobData(value: unknown): value is { eventId: string } {
   );
 }
 
-@Processor(BILLING_MAINTENANCE_QUEUE)
+@Processor(BILLING_MAINTENANCE_QUEUE, { drainDelay: 30 })
 export class BillingMaintenanceProcessor
   extends WorkerHost
   implements OnModuleInit
